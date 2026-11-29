@@ -495,6 +495,14 @@ export function ResourceNodeRenderer({
         </Paragraph>
       );
     case resourceVocabulary.nodes.callout.nodeType:
+      if (node.role === "instruction") {
+        return (
+          <Paragraph>
+            <strong>{CalloutLabels[node.role]}: </strong>
+            <InlineContentRenderer content={node.content} />
+          </Paragraph>
+        );
+      }
       return (
         <OakBox
           $background="bg-neutral"
