@@ -7,7 +7,7 @@ import shared from "../shared/shared.module.css";
 
 export function SmokeTestsView() {
   return (
-    <article className={shared.smokeTests}>
+    <article className={shared.page}>
       <p className={shared.eyebrow}>Harness diagnostics</p>
       <h1>Smoke tests</h1>
       <WorkerSmokeTest />

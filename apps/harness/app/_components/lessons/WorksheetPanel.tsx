@@ -2,6 +2,7 @@ import { ResourceDocumentRenderer } from "@oaknational/resource-adapter";
 
 import { ExtractionNotes } from "../shared/ExtractionNotes";
 import shared from "../shared/shared.module.css";
+import page from "./LessonScenarioView.module.css";
 import styles from "./WorksheetPanel.module.css";
 import type { LessonScenario } from "../../scenario-types";
 
@@ -21,17 +22,19 @@ export function WorksheetPanel({ scenario }: Readonly<{ scenario: LessonScenario
 
   return (
     <section aria-labelledby="worksheet-heading" className={styles.worksheet}>
-      <div className={shared.sectionHeadingRow}>
+      <div className={page.sectionHeadingRow}>
         <div>
           <p className={shared.eyebrow}>Selected resource</p>
-          <h2 id="worksheet-heading">Worksheet data</h2>
+          <h2 className={shared.sectionHeading} id="worksheet-heading">
+            Worksheet data
+          </h2>
         </div>
         <span className={styles.verifiedBadge}>
           Rights checked {formatCheckDate(scenario.rightsCheckedOn)}
         </span>
       </div>
       <p>{scenario.rights}</p>
-      <dl className={shared.documentSummary}>
+      <dl className={styles.documentSummary}>
         <div>
           <dt>Profile</dt>
           <dd>{summary.profile}</dd>

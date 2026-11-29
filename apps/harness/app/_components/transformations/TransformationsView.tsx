@@ -8,6 +8,7 @@ import { useTransformationWorkbench } from "./useTransformationWorkbench";
 import { ScenarioLayout } from "../shared/ScenarioLayout";
 import { lessonNavigationItems } from "../shared/ScenarioNavigation";
 import shared from "../shared/shared.module.css";
+import styles from "./TransformationsView.module.css";
 import type {
   LessonScenario,
   LessonScenarioNavigationItem,
@@ -31,7 +32,7 @@ export function TransformationsView({
       label="Transformation fixtures"
       selectedId={scenario.id}
     >
-      <article className={shared.transformations}>
+      <article className={`${shared.page} ${styles.view}`}>
         <p className={shared.eyebrow}>Individual prompt tools</p>
         <h1>Test transformations</h1>
         <p>

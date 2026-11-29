@@ -5,6 +5,13 @@
   min-width: 0;
 }
 
+.scenarioSelectControls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .scenarioSelect label {
   font-weight: 600;
 }
