@@ -421,6 +421,38 @@ describe("WorksheetScaffoldingWorkflow", () => {
     ).resolves.toBe("clerk-token");
   });
 
+  it("leaves the learning objective out of the worksheet", async () => {
+    openWorksheetScaffoldingMock.mockResolvedValueOnce(
+      opened(
+        readyState({
+          document: {
+            ...sourceDocument,
+            content: [
+              {
+                id: "learning-objective",
+                type: "callout",
+                role: "learning-objective",
+                content: [{ type: "text", text: "I can add fractions." }],
+              },
+              ...sourceDocument.content,
+            ],
+          },
+        }),
+      ),
+    );
+    renderDialog();
+
+    const worksheet = await screen.findByRole("article", {
+      name: "Adding fractions worksheet",
+    });
+    expect(
+      within(worksheet).getByText("What is one half plus one quarter?"),
+    ).toBeVisible();
+    expect(
+      within(worksheet).queryByText("I can add fractions."),
+    ).not.toBeInTheDocument();
+  });
+
   it("heads the summary panel with the capability and holds the download in it", async () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(opened(readyWithSuggestion));
     renderDialog();
