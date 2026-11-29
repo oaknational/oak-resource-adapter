@@ -196,10 +196,17 @@ const headingFonts = {
 
 function Heading({
   children,
+  isTitle = false,
   level,
-}: Readonly<{ children: ReactNode; level: ContentHeadingLevel }>) {
+}: Readonly<{ children: ReactNode; isTitle?: boolean; level: ContentHeadingLevel }>) {
   return (
-    <OakHeading $font={headingFonts[level]} $ma="spacing-0" tag={`h${level}`}>
+    <OakHeading
+      $font={headingFonts[level]}
+      $ma="spacing-0"
+      // With the list's 24px gap, the designs' 32px after the worksheet title.
+      $mb={isTitle ? "spacing-8" : "spacing-0"}
+      tag={`h${level}`}
+    >
       {children}
     </OakHeading>
   );
@@ -451,7 +458,7 @@ export function ResourceNodeRenderer({
     }
     case resourceVocabulary.nodes.heading.nodeType:
       return (
-        <Heading level={headingLevel(node.level)}>
+        <Heading isTitle={node.level === 1} level={headingLevel(node.level)}>
           <InlineContentRenderer content={node.content} />
         </Heading>
       );
