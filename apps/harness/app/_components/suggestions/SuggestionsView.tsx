@@ -31,7 +31,7 @@ export function SuggestionsView({
       label="Suggestion fixtures"
       selectedId={scenario.id}
     >
-      <article className={shared.suggestions}>
+      <article className={`${shared.page} ${styles.view}`}>
         <p className={shared.eyebrow}>Suggestion-agent tools</p>
         <h1>Test suggestions</h1>
         <p>
