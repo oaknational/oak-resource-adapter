@@ -17,7 +17,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <ClerkProvider dynamic>
+    <ClerkProvider dynamic signInUrl="/sign-in" signUpUrl="/sign-in">
       <html lang="en">
         <body>
           <HarnessProviders>{children}</HarnessProviders>
