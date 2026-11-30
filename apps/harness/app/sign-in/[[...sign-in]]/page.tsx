@@ -8,8 +8,7 @@ export const metadata: Metadata = {
   title: "Sign in | Resource Adapter harness",
 };
 
-// Clerk returns here to finish a Google or Microsoft sign-in, at
-// `/sign-in#/sso-callback`, so the route must catch every path below it.
+// Clerk returns here to finish OAuth and email-link sign-ins (`#/sso-callback`, `#/verify`).
 export default function SignInPage() {
   return (
     <>
