@@ -3,13 +3,26 @@ import { expect, test } from "@playwright/test";
 // @deployment-safe criteria: docs/DEVELOPMENT.md, "Testing a deployed candidate".
 
 test(
-  "serves the sign-in page Clerk returns to after a Google or Microsoft sign-in",
+  "serves the sign-in page Clerk returns to from Google, Microsoft and email links",
   { tag: "@deployment-safe" },
   async ({ page }) => {
-    for (const path of ["/sign-in/sso-callback", "/sign-in"]) {
+    for (const path of ["/sign-in/sso-callback", "/sign-in/verify", "/sign-in"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
     }
+    await expect(page.getByLabel("Email address")).toBeVisible();
+  },
+);
+
+test(
+  "sends a signed-out visit to account setup to the harness's sign-in page",
+  { tag: "@deployment-safe" },
+  async ({ page, baseURL }) => {
+    const signInPage = new URL("/sign-in", baseURL).href;
+    await page.goto("/onboarding");
+    await expect(page).toHaveURL(
+      (url) => `${url.origin}${url.pathname}` === signInPage,
+    );
     await expect(page.getByLabel("Email address")).toBeVisible();
   },
 );
