@@ -101,6 +101,57 @@ function ResumeChoiceWorkflow({
   );
 }
 
+function NeedsSetupWorkflow({
+  frameRef,
+  lesson,
+  onFinishSetup,
+}: Readonly<{
+  frameRef: RefObject<HTMLDivElement | null>;
+  lesson: LessonContext;
+  onFinishSetup: () => void;
+}>) {
+  return (
+    <WorkflowFrame frameRef={frameRef} status={NEEDS_SETUP_STATUS}>
+      <WorkflowStatusBanner
+        cta={
+          <OakPrimaryButton
+            onClick={() => {
+              rememberOnboardingTrip(lesson);
+              onFinishSetup();
+            }}
+          >
+            Finish setup
+          </OakPrimaryButton>
+        }
+        status={NEEDS_SETUP_STATUS}
+      />
+    </WorkflowFrame>
+  );
+}
+
+function ErrorWorkflow({
+  frameRef,
+  onTryAgain,
+}: Readonly<{
+  frameRef: RefObject<HTMLDivElement | null>;
+  onTryAgain: () => void;
+}>) {
+  return (
+    <WorkflowFrame frameRef={frameRef} status={null}>
+      <ResourceAdapterUnavailableMessage
+        focusOnMount
+        message="Worksheet scaffolding could not be loaded."
+        onTryAgain={onTryAgain}
+        testId="resource-adapter-worksheet-scaffolding-error"
+      />
+    </WorkflowFrame>
+  );
+}
+
+function frameInQuestionCard(children: ReactNode) {
+  return <QuestionCard>{children}</QuestionCard>;
+}
+
 /**
  * The loading screen's heading takes focus, so focus needs a new home when it
  * goes: the next view's target, or else its frame. A view that focuses itself
@@ -238,34 +289,15 @@ function WorkflowContent({
   }
   if (state.status === "needsSetup") {
     return (
-      <WorkflowFrame frameRef={focusAfter.frame} status={NEEDS_SETUP_STATUS}>
-        <WorkflowStatusBanner
-          cta={
-            <OakPrimaryButton
-              onClick={() => {
-                rememberOnboardingTrip(workflowProps.lesson);
-                workflowProps.onFinishSetup();
-              }}
-            >
-              Finish setup
-            </OakPrimaryButton>
-          }
-          status={NEEDS_SETUP_STATUS}
-        />
-      </WorkflowFrame>
+      <NeedsSetupWorkflow
+        frameRef={focusAfter.frame}
+        lesson={workflowProps.lesson}
+        onFinishSetup={workflowProps.onFinishSetup}
+      />
     );
   }
   if (state.status === "error") {
-    return (
-      <WorkflowFrame frameRef={focusAfter.frame} status={null}>
-        <ResourceAdapterUnavailableMessage
-          focusOnMount
-          message="Worksheet scaffolding could not be loaded."
-          onTryAgain={tryAgain}
-          testId="resource-adapter-worksheet-scaffolding-error"
-        />
-      </WorkflowFrame>
-    );
+    return <ErrorWorkflow frameRef={focusAfter.frame} onTryAgain={tryAgain} />;
   }
 
   const { applyingSuggestion } = state;
@@ -367,7 +399,7 @@ function WorkflowContent({
         : removeControl(contributionId),
     frameNode: (node: ResourceNode) =>
       node.type === "question" && contributionIdOf(node.extensions) === undefined
-        ? (children: ReactNode) => <QuestionCard>{children}</QuestionCard>
+        ? frameInQuestionCard
         : undefined,
   };
 
