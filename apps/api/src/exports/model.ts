@@ -4,7 +4,6 @@
 import type { ResourceNode } from "@oaknational/resource-document";
 
 const calloutLabels = {
-  "learning-objective": "Learning objective",
   instruction: "Instructions",
   note: "Note",
   warning: "Warning",
