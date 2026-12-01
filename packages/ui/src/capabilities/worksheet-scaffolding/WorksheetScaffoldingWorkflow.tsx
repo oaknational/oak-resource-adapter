@@ -50,11 +50,10 @@ import {
   worksheetWasRefreshed,
 } from "./workflowState.js";
 import {
-  FAILURE_TITLES,
   LOADING_STATUS,
   NEEDS_SETUP_STATUS,
   PREPARING_SCAFFOLDS_STATUS,
-  failureMessage,
+  failureNotice,
   foundNoScaffolds,
   readyStatus,
 } from "./workflowStatus.js";
@@ -435,11 +434,10 @@ function WorkflowContent({
                 <OakSecondaryButton onClick={tryAgain}>Start again</OakSecondaryButton>
               </ActionRow>
             }
-            message={failureMessage(failedJob.kind, {
+            {...failureNotice(failedJob.kind, {
               canTryAgain: tryFailedJobAgain !== null,
               hasPendingReview: pendingReview !== null,
             })}
-            title={FAILURE_TITLES[failedJob.kind]}
             titleTag="h3"
             type="error"
             variant="regular"

@@ -93,7 +93,7 @@ function modelJobLimitStatus({
   };
 }
 
-export const FAILURE_TITLES = {
+const FAILURE_TITLES = {
   "suggestions.apply": "We couldn't apply that scaffold",
   "suggestions.generate": "We couldn't find scaffolds",
   "transformations.dismiss": "We couldn't update your scaffold choices",
@@ -101,26 +101,38 @@ export const FAILURE_TITLES = {
   "transformations.retry": "We couldn't try that scaffold again",
 } as const satisfies Record<WorksheetScaffoldingJobKind, string>;
 
-export function failureMessage(
+export function failureNotice(
   kind: WorksheetScaffoldingJobKind,
   {
     canTryAgain,
     hasPendingReview,
   }: Readonly<{ canTryAgain: boolean; hasPendingReview: boolean }>,
-): string {
+): Readonly<{ message: string; title: string }> {
+  const title = FAILURE_TITLES[kind];
   if (kind === "transformations.retry" && hasPendingReview) {
-    return "You can retry again, accept this version, undo it, or start again.";
+    return {
+      message: "You can retry again, accept this version, undo it, or start again.",
+      title,
+    };
   }
   if (
     canTryAgain &&
     (kind === "suggestions.apply" || kind === "transformations.retry")
   ) {
-    return "Try again for a new version of that scaffold, or start again to reopen the original worksheet.";
+    return {
+      message:
+        "Try again for a new version of that scaffold, or start again to reopen the original worksheet.",
+      title,
+    };
   }
   if (canTryAgain) {
-    return "Try again to keep the scaffolds you have added, or start again to reopen the original worksheet.";
+    return {
+      message:
+        "Try again to keep the scaffolds you have added, or start again to reopen the original worksheet.",
+      title,
+    };
   }
-  return "Start again to reopen the original worksheet.";
+  return { message: "Start again to reopen the original worksheet.", title };
 }
 
 export function foundNoScaffolds(
