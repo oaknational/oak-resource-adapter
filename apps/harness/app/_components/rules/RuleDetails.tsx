@@ -58,7 +58,7 @@ export function RuleDetails({
   return (
     <Details>
       <DetailsItem term="Rule">
-        {rule.label} (<code>{rule.id}</code>
+        {rule.label} (<code className={styles.code}>{rule.id}</code>
         {rule.kind === rule.id ? "" : `, ${rule.kind}`})
       </DetailsItem>
       {rule.description !== undefined && (

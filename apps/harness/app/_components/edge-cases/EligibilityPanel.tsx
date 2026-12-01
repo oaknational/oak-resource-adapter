@@ -13,6 +13,7 @@ import {
   type EvaluatedEligibility,
 } from "./eligibility";
 import { useKeepViewAs } from "../shared/ViewAs";
+import shared from "../shared/shared.module.css";
 import styles from "./EligibilityPanel.module.css";
 
 function perspective(
@@ -72,7 +73,9 @@ export function EligibilityPanel({
 
   return (
     <section aria-labelledby="eligibility-heading" className={styles.panel}>
-      <h2 id="eligibility-heading">ORA&apos;s decision</h2>
+      <h2 className={shared.sectionHeading} id="eligibility-heading">
+        ORA&apos;s decision
+      </h2>
       {account === "needsSetup" ? (
         <p className={styles.setup}>
           <strong>Finish onboarding before ORA is available.</strong>
@@ -109,7 +112,10 @@ export function EligibilityPanel({
                 {refusedBy !== undefined && (
                   <>
                     {": "}
-                    <Link href={keepViewAs(`/?view=rules#${refusedBy.anchor}`)}>
+                    <Link
+                      className={shared.textLink}
+                      href={keepViewAs(`/?view=rules#${refusedBy.anchor}`)}
+                    >
                       {refusedBy.condition}
                     </Link>{" "}
                     ({refusedBy.reason})

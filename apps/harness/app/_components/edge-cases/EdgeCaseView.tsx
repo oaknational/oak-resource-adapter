@@ -92,7 +92,7 @@ export function EdgeCaseView({
         label="Edge cases"
         selectedId={edgeCase.id}
       >
-        <article className={shared.lesson}>
+        <article className={shared.page}>
           <p className={shared.eyebrow}>{edgeCase.expectation}</p>
           <h1>{edgeCase.title}</h1>
           <p>{edgeCase.reason}</p>
@@ -140,7 +140,9 @@ export function EdgeCaseView({
           />
 
           <section aria-labelledby="details-heading">
-            <h2 id="details-heading">Details</h2>
+            <h2 className={shared.sectionHeading} id="details-heading">
+              Details
+            </h2>
             <p data-testid="capability-outcome">{capabilityOutcome}</p>
             <dl className={shared.metadataGrid}>
               {edgeCase.facts.map((fact) => (

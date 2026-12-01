@@ -32,7 +32,7 @@ export function ScenarioSelect({
   return (
     <div className={styles.scenarioSelect}>
       <label htmlFor={id}>{label}</label>
-      <div className={shared.scenarioSelectControls}>
+      <div className={styles.scenarioSelectControls}>
         <select
           id={id}
           value={choice}
@@ -51,7 +51,7 @@ export function ScenarioSelect({
           ))}
         </select>
         <button
-          className={shared.primaryButton}
+          className={`${shared.button} ${shared.primaryButton}`}
           type="button"
           disabled={choice === selectedId}
           onClick={() => router.push(keepViewAs(hrefFor(choice)))}

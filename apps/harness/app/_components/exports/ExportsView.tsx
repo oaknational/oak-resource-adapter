@@ -74,7 +74,7 @@ export function ExportsView({
   }
 
   return (
-    <article className={shared.smokeTests}>
+    <article className={shared.page}>
       <p className={shared.eyebrow}>Download scenarios</p>
       <h1>Exports</h1>
       <nav
@@ -146,7 +146,7 @@ export function ExportsView({
               <fieldset className={shared.primaryActions}>
                 <legend className={shared.visuallyHidden}>Export actions</legend>
                 <button
-                  className={shared.primaryButton}
+                  className={`${shared.button} ${shared.primaryButton}`}
                   disabled={loading}
                   onClick={() => void download()}
                   type="button"
