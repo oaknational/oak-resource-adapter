@@ -97,7 +97,9 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
     timeout: 30_000,
   });
   await expect(notice).toHaveCount(0);
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(2);
+  await expect(
+    worksheet.getByText("Scaffolding suggestion", { exact: true }),
+  ).toBeVisible();
 });
 
 test("withholds a toxic scaffold with its own reason", async ({
