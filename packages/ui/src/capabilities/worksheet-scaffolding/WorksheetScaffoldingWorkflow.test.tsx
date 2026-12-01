@@ -2363,14 +2363,11 @@ describe("moderation results", () => {
     );
     renderDialog();
 
-    expect(
-      await screen.findByText(
-        (_, element) =>
-          element?.tagName === "P" &&
-          element.textContent ===
-            "Guidance required: This content may require additional consideration before delivery.",
-      ),
-    ).toBeVisible();
+    const leadIn = await screen.findByText("Guidance required:");
+    expect(leadIn).toBeVisible();
+    expect(leadIn.parentElement).toHaveTextContent(
+      /^Guidance required: This content may require additional consideration before delivery\.$/,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Add to worksheet" }));
 

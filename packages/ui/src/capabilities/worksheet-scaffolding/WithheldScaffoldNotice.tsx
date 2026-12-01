@@ -1,12 +1,23 @@
 "use client";
 
-import { OakInlineBanner, OakP, OakSecondaryButton } from "@oaknational/oak-components";
+import { OakSmallSecondaryButton } from "@oaknational/oak-components";
 
 import type { WithheldSafetyResult } from "@oaknational/resource-adapter-contracts/internal";
 
-const REASONS: Readonly<Record<WithheldSafetyResult, string>> = {
-  "highly-sensitive": "This content may cover a highly sensitive topic.",
-  toxic: "This content may not be suitable for use in the classroom.",
+import { ScaffoldNotice, type ScaffoldNoticeTone } from "./ScaffoldNotice.js";
+import { ActionRow } from "./styles.js";
+
+const RESULTS: Readonly<
+  Record<WithheldSafetyResult, Readonly<{ reason: string; tone: ScaffoldNoticeTone }>>
+> = {
+  "highly-sensitive": {
+    reason: "This content may cover a highly sensitive topic.",
+    tone: "sensitive",
+  },
+  toxic: {
+    reason: "This content may not be suitable for use in the classroom.",
+    tone: "error",
+  },
 };
 
 /** It sits inside the worksheet's own heading outline, so its title is not a heading. */
@@ -22,30 +33,30 @@ export function WithheldScaffoldNotice({
   onTryAgain: () => void;
   safetyResult: WithheldSafetyResult;
 }>) {
-  const reason = REASONS[safetyResult];
+  const { reason, tone } = RESULTS[safetyResult];
   return (
     <div aria-atomic="true" role="alert">
-      <OakInlineBanner
-        isOpen
-        cta={
-          keepsEarlierVersion ? null : (
-            <OakSecondaryButton disabled={disabled} onClick={onTryAgain}>
-              Try again
-            </OakSecondaryButton>
+      <ScaffoldNotice
+        actions={
+          keepsEarlierVersion ? undefined : (
+            <ActionRow>
+              <OakSmallSecondaryButton
+                disabled={disabled}
+                iconName="retake"
+                onClick={onTryAgain}
+              >
+                Try again
+              </OakSmallSecondaryButton>
+            </ActionRow>
           )
         }
+        leadIn="We can't show this scaffold"
         message={
-          <>
-            <OakP $font="heading-7">We can&apos;t show this scaffold</OakP>
-            <OakP $font="body-2">
-              {keepsEarlierVersion
-                ? `${reason} Your earlier version is still here for you to review.`
-                : `${reason} Choose another suggestion, or try again.`}
-            </OakP>
-          </>
+          keepsEarlierVersion
+            ? `${reason} Your earlier version is still here for you to review.`
+            : `${reason} Choose another suggestion, or try again.`
         }
-        type="warning"
-        variant="regular"
+        tone={tone}
       />
     </div>
   );
