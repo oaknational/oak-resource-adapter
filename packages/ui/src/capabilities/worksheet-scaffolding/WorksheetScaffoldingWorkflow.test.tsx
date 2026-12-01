@@ -1344,6 +1344,34 @@ describe("WorksheetScaffoldingWorkflow", () => {
     );
   });
 
+  it.each([
+    ["succeeds", "succeeded", null],
+    ["fails", "failed", "The retry failed."],
+  ] as const)(
+    "returns focus to the review controls when a retry %s",
+    async (_outcome, status, failureMessage) => {
+      openWorksheetScaffoldingMock.mockResolvedValueOnce(
+        opened(readyWithPendingReview),
+      );
+      getWorksheetScaffoldingMock.mockResolvedValue({
+        ...readyWithPendingReview,
+        job: {
+          failureMessage,
+          id: "retry-job-1",
+          kind: "transformations.retry",
+          status,
+        },
+      });
+      renderDialog();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("Working on it…")).toBeVisible();
+
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      await waitFor(() => expect(retry.closest("[tabindex='-1']")).toHaveFocus());
+    },
+  );
+
   it("keeps local review actions available after a retry fails", async () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(
       opened({

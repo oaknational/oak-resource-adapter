@@ -153,6 +153,30 @@ function frameInQuestionCard(children: ReactNode) {
   return <QuestionCard>{children}</QuestionCard>;
 }
 
+function PendingScaffoldFrame({
+  children,
+  isRetryingReview,
+  reviewControls,
+}: Readonly<{
+  children: ReactNode;
+  isRetryingReview: boolean;
+  reviewControls: ReactNode;
+}>) {
+  const focusAfter = useFocusAfterLoadingScreen(isRetryingReview);
+
+  return (
+    <OakBox ref={focusAfter.frame} tabIndex={-1}>
+      <ScaffoldProgress isWorking={isRetryingReview} />
+      {!isRetryingReview && (
+        <ScaffoldingSuggestion>
+          {children}
+          {reviewControls}
+        </ScaffoldingSuggestion>
+      )}
+    </OakBox>
+  );
+}
+
 function frameQuestionContribution(
   {
     isRetryingReview,
@@ -168,15 +192,12 @@ function frameQuestionContribution(
   children: ReactNode,
 ) {
   return pendingReview ? (
-    <OakBox>
-      <ScaffoldProgress isWorking={isRetryingReview} />
-      {!isRetryingReview && (
-        <ScaffoldingSuggestion>
-          {children}
-          {reviewControls}
-        </ScaffoldingSuggestion>
-      )}
-    </OakBox>
+    <PendingScaffoldFrame
+      isRetryingReview={isRetryingReview}
+      reviewControls={reviewControls}
+    >
+      {children}
+    </PendingScaffoldFrame>
   ) : (
     <OakFlex $flexDirection="column" $gap="spacing-24">
       {children}
