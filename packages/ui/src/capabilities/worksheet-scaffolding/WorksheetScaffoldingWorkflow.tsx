@@ -177,7 +177,7 @@ function PendingScaffoldFrame({
   );
 }
 
-function frameQuestionContribution(
+function frameContributionContent(
   {
     isRetryingReview,
     pendingReview,
@@ -447,8 +447,8 @@ function renderReadyWorkflow({
         {renderSuggestionGroup(node.id)}
       </>
     ),
-    frameQuestionContribution: (contributionId: string, children: ReactNode) =>
-      frameQuestionContribution(
+    frameContribution: (contributionId: string, children: ReactNode) =>
+      frameContributionContent(
         {
           isRetryingReview,
           pendingReview: pendingReview?.contributionId === contributionId,
@@ -457,10 +457,6 @@ function renderReadyWorkflow({
         },
         children,
       ),
-    renderContributionControls: (contributionId: string) =>
-      pendingReview?.contributionId === contributionId
-        ? reviewControls
-        : removeControl(contributionId),
     frameNode: (node: ResourceNode) =>
       node.type === "question" && contributionIdOf(node.extensions) === undefined
         ? frameInQuestionCard

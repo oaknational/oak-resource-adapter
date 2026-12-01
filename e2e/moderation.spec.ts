@@ -78,7 +78,9 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
   const notice = withheldNotice(drawer);
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText("it covers a highly sensitive topic");
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(1);
+  await expect(
+    worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
+  ).toHaveCount(1);
   await expect(worksheet.getByText(glossaryDefinition)).toHaveCount(0);
   await expect(
     drawer.getByRole("button", { name: "Add a word bank", exact: true }).first(),

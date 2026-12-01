@@ -22,33 +22,6 @@ import { styled } from "styled-components";
 import { InlineContentRenderer } from "./InlineContentRenderer.js";
 import { TaskAccordion } from "./TaskAccordion.js";
 
-const AppliedTransformation = styled.div`
-  background: ${parseColor("bg-primary")};
-  border: 1px solid ${parseColor("border-neutral-lighter")};
-  border-left: 0.25rem solid ${parseColor("border-decorative2")};
-  border-radius: 0.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  padding: 1.5rem 1rem 1rem;
-  position: relative;
-`;
-
-const AppliedTransformationLabel = styled.span`
-  background: ${parseColor("bg-decorative2-very-subdued")};
-  border: 1px solid ${parseColor("border-decorative2")};
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  left: 0.75rem;
-  line-height: 1;
-  padding: 0.25rem 0.5rem;
-  position: absolute;
-  top: 0;
-  transform: translateY(-50%);
-`;
-
 function Paragraph({ children }: Readonly<{ children: ReactNode }>) {
   return <OakP $whiteSpace="pre-wrap">{children}</OakP>;
 }
@@ -241,10 +214,8 @@ export type ResourceDocumentDecorations = Readonly<{
    * start of a task.
    */
   renderAfterNode?: ((node: ResourceNode) => ReactNode) | undefined;
-  /** Wraps a contribution placed inside a question. */
-  frameQuestionContribution?: ContributionFrame | undefined;
-  /** Placed inside the default frame marking content one contribution added. */
-  renderContributionControls?: ((contributionId: string) => ReactNode) | undefined;
+  /** Wraps content one contribution added. */
+  frameContribution?: ContributionFrame | undefined;
   /**
    * Returns a frame to wrap a node in, including the slots placed inside it.
    * A framed question drops its own top rule.
@@ -265,7 +236,6 @@ function placesOwnTrailingSlot(node: ResourceNode): boolean {
 export function ResourceNodeListRenderer({
   assets,
   decorations,
-  frameContribution,
   nodes,
   parentContributionId,
   leadingContent,
@@ -274,7 +244,6 @@ export function ResourceNodeListRenderer({
 }: Readonly<{
   assets: readonly Asset[];
   decorations?: ResourceDocumentDecorations | undefined;
-  frameContribution?: ContributionFrame | undefined;
   /** Placed at the start of the first node when that node is a paragraph. */
   leadingContent?: ReactNode;
   nodes: readonly ResourceNode[];
@@ -283,16 +252,6 @@ export function ResourceNodeListRenderer({
   renderBeforeNode?: ((node: ResourceNode) => ReactNode) | undefined;
 }>) {
   let currentHeadingLevel = parentHeadingLevel;
-  const frameAddedContent: ContributionFrame =
-    frameContribution ??
-    ((contributionId, children) => (
-      <AppliedTransformation>
-        <AppliedTransformationLabel>Added support</AppliedTransformationLabel>
-        {children}
-        {decorations?.renderContributionControls?.(contributionId)}
-      </AppliedTransformation>
-    ));
-
   return nodes.map((node, index) => {
     const nodeParentHeadingLevel = currentHeadingLevel;
     const nodeContributionId = contributionIdOf(node.extensions);
@@ -319,8 +278,8 @@ export function ResourceNodeListRenderer({
     return (
       <Fragment key={node.id}>
         {renderBeforeNode?.(node)}
-        {startsContribution
-          ? frameAddedContent(nodeContributionId, renderedNode)
+        {startsContribution && decorations?.frameContribution
+          ? decorations.frameContribution(nodeContributionId, renderedNode)
           : renderedNode}
         {placesOwnTrailingSlot(node) ? null : decorations?.renderAfterNode?.(node)}
       </Fragment>
@@ -408,7 +367,6 @@ function QuestionNode({
           <ResourceNodeListRenderer
             assets={assets}
             decorations={decorations}
-            frameContribution={decorations?.frameQuestionContribution}
             leadingContent={opensWithParagraph ? number : null}
             nodes={node.children}
             parentContributionId={contributionIdOf(node.extensions)}
