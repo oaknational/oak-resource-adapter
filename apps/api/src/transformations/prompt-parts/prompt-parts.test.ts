@@ -19,13 +19,25 @@ describe("scaffoldPrinciplesPart", () => {
 describe("languagePart", () => {
   const ks2 = { id: "ks2", label: "Key stage 2" };
 
-  it("states the ages behind a key stage rather than implying them", () => {
+  it("states the ages of the year group when the resource names one", () => {
     const part = languagePart({
       keyStage: ks2,
       yearGroup: { id: "year-6", label: "Year 6" },
     });
 
-    expect(part).toContain("Year 6, Key stage 2, aged 7 to 11");
+    expect(part).toContain("Year 6, Key stage 2, typically aged 10 to 11");
+  });
+
+  it("states the year group's ages without a key stage", () => {
+    expect(languagePart({ yearGroup: { id: "year-4", label: "Year 4" } })).toContain(
+      "Year 4, typically aged 8 to 9",
+    );
+  });
+
+  it("falls back to the key stage's ages without a year group", () => {
+    expect(languagePart({ keyStage: ks2 })).toContain(
+      "Key stage 2, typically aged 7 to 11",
+    );
   });
 
   it("names the cohort it has when the key stage is unrecognised", () => {

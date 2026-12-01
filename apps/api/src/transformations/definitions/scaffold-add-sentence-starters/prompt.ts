@@ -19,8 +19,8 @@ If a task has a part that isn't written, such as drawing, making or performing, 
 Writing starters:
 
 - write one starter for each part of the task the pupil answers separately (for example, parts a and b), and do not offer alternatives for the same part;
-- write one clause only, and stop where the pupil's own thinking starts;
-- match the command word: for example, "The Romans built roads across Britain because…" for explain, "I predict that…" for predict, "One reason is…" for give a reason, and "The Romans built roads across Britain, but…" for compare;
+- write one clause only, and stop where the pupil's own thinking starts; for creative tasks, avoid imposing an opening that pre-empts the pupil's voice or interpretation;
+- match the command word: for example, "One reason for this is…" for explain, "I predict that…" for predict, "One reason is…" for give a reason, and "One difference is…" for compare;
 - use simple grammar and words from the task, and do not add new vocabulary.
 
 In a Key Stage 1 resource, keep starters short and use words pupils can read with their phonics.

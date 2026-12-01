@@ -29,19 +29,19 @@ Writing definitions:
 - keep definitions succinct and appropriate to the age and phase of the pupil;
 - start each definition in lower case unless it opens with a proper noun or an acronym.
 
-Define as many words as the pupil needs to understand the task instruction or question. In a Key Stage 1 resource, define at most three.
+Define only the small number of words that are genuine potential barriers to interpreting the task; do not produce a glossary by default. In a Key Stage 1 resource, define at most three.
 
 For example, for the art task "Create a slogan using block lettering", define:
 
 - slogan – a short phrase that is easy to remember;
 - block lettering – letters drawn as thick, solid shapes.
 
-For the biology task 'Andeep says: "Negative feedback is only used in the body when certain conditions increase. The body detects this increase and then decreases levels, reversing the change." What is correct and what has he misunderstood?', define:
+For the geography task 'Annotate the cross-section of a river valley', a glossary might define:
 
-- negative feedback – a mechanism where changes to conditions cause an action to reverse the change, keeping conditions stable;
-- conditions – the state of things inside the body;
-- detects – notices or senses a change;
-- reversing – changing something back to how it was before.
+- annotate – add short notes to a diagram;
+- cross-section – a diagram showing what something looks like if it were cut through.
+
+Do not define a concept in a way that supplies the scientific, historical or other explanation pupils must work out in their response.
 
 Never define:
 
