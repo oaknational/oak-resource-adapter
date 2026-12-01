@@ -133,6 +133,29 @@ describe("ResourceDocumentRenderer", () => {
     ).toBeVisible();
   });
 
+  it("leaves out the learning objective", () => {
+    renderDocument({
+      ...document,
+      content: [
+        {
+          id: "learning-objective",
+          type: "callout",
+          role: "learning-objective",
+          content: [{ type: "text", text: "I can add fractions." }],
+        },
+        {
+          id: "paragraph",
+          type: "paragraph",
+          content: [{ type: "text", text: "Answer every question." }],
+        },
+      ],
+      diagnostics: [],
+    });
+
+    expect(screen.getByText("Answer every question.")).toBeVisible();
+    expect(screen.queryByText("I can add fractions.")).not.toBeInTheDocument();
+  });
+
   it("sets instructions as a paragraph and boxes other callouts", () => {
     renderDocument({
       ...document,

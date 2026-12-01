@@ -163,7 +163,6 @@ const CodeBlock = styled(ScrollableRegion).attrs({ as: "pre" })`
 `;
 
 const CalloutLabels = {
-  "learning-objective": "Learning objective",
   instruction: "Instructions",
   note: "Note",
   warning: "Warning",
@@ -502,6 +501,7 @@ export function ResourceNodeRenderer({
         </Paragraph>
       );
     case resourceVocabulary.nodes.callout.nodeType:
+      if (node.role === "learning-objective") return null;
       if (node.role === "instruction") {
         return (
           <Paragraph>

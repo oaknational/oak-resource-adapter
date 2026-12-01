@@ -10,7 +10,6 @@ import {
 import {
   contributionIdOf,
   contributionIdsInDocument,
-  type ResourceDocument,
   type ResourceNode,
 } from "@oaknational/resource-document";
 
@@ -73,15 +72,6 @@ export type WorksheetScaffoldingWorkflowProps = Readonly<{
   onTermsRequired: () => void;
   track: TrackAnalyticsEvent;
 }>;
-
-function withoutLearningObjective(resource: ResourceDocument): ResourceDocument {
-  return {
-    ...resource,
-    content: resource.content.filter(
-      (node) => !(node.type === "callout" && node.role === "learning-objective"),
-    ),
-  };
-}
 
 function ResumeChoiceWorkflow({
   frameRef,
@@ -460,7 +450,7 @@ function WorkflowContent({
       {renderSuggestionGroup(null)}
       <ResourceDocumentRenderer
         decorations={decorations}
-        document={withoutLearningObjective(state.value.document)}
+        document={state.value.document}
       />
     </WorkflowFrame>
   );
