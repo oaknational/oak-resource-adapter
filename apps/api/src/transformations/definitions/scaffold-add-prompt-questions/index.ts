@@ -10,7 +10,7 @@ export const addPromptQuestionsTransformation = defineTransformation({
   status: "active",
   suggestion: {
     description:
-      "Adds questions at the start of a task that prompt pupils to recall the knowledge it needs.",
+      "Adds short questions at the start of a task to help pupils recall previously taught knowledge or processes they need.",
     offer: "always",
     reason: "Prompt pupils to recall what they need before they start this task.",
   },
