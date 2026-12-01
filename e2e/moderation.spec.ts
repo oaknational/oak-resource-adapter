@@ -43,11 +43,15 @@ test("shows a guidance scaffold with the areas to check until it is accepted", a
     "Content guidance: Practical equipment and activities",
   );
   await expect(guidance).toBeVisible({ timeout: 30_000 });
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(1);
+  const suggestion = worksheet.getByText("Scaffolding suggestion", { exact: true });
+  await expect(suggestion).toBeVisible();
 
   await worksheet.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(guidance).toHaveCount(0);
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(1);
+  await expect(suggestion).toHaveCount(0);
+  await expect(
+    worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
+  ).toBeVisible();
 });
 
 test("withholds a highly sensitive scaffold from the worksheet and its download until a retry passes", async ({
@@ -74,7 +78,9 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
   const notice = withheldNotice(drawer);
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText("it covers a highly sensitive topic");
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(1);
+  await expect(
+    worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
+  ).toHaveCount(1);
   await expect(worksheet.getByText(glossaryDefinition)).toHaveCount(0);
   await expect(
     drawer.getByRole("button", { name: "Add a word bank", exact: true }).first(),
@@ -93,7 +99,9 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
     timeout: 30_000,
   });
   await expect(notice).toHaveCount(0);
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(2);
+  await expect(
+    worksheet.getByText("Scaffolding suggestion", { exact: true }),
+  ).toBeVisible();
 });
 
 test("withholds a toxic scaffold with its own reason", async ({
@@ -114,7 +122,9 @@ test("withholds a toxic scaffold with its own reason", async ({
   const notice = withheldNotice(drawer);
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText("it doesn't meet Oak's community standards");
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(0);
+  await expect(
+    worksheet.getByRole("button", { name: "Accept", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("offers to try again when applying a scaffold fails", async ({
@@ -173,5 +183,7 @@ test("offers to try again when applying a scaffold fails", async ({
   await expect(
     failure.getByRole("button", { name: "Try again", exact: true }),
   ).toBeEnabled();
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(0);
+  await expect(
+    worksheet.getByRole("button", { name: "Accept", exact: true }),
+  ).toHaveCount(0);
 });
