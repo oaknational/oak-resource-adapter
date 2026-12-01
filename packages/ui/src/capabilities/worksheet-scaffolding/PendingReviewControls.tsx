@@ -13,6 +13,7 @@ import { styled } from "styled-components";
 
 import type { ContentGuidance } from "@oaknational/resource-adapter-contracts/internal";
 
+import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import { ActionRow } from "./styles.js";
 
 const ReviewDisclosure = styled.button`
@@ -46,17 +47,6 @@ const ReviewChevron = styled(OakIcon)<{ $isOpen: boolean }>`
   }
 `;
 
-const ContentGuidanceBadge = styled.p`
-  align-self: flex-start;
-  background: ${parseColor("bg-decorative5-very-subdued")};
-  border: 1px solid ${parseColor("border-decorative5-stronger")};
-  border-radius: 0.5rem;
-  color: ${parseColor("text-primary")};
-  line-height: 1.4;
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-`;
-
 export function PendingReviewControls({
   contentGuidance,
   disabled,
@@ -80,10 +70,11 @@ export function PendingReviewControls({
   return (
     <OakFlex $flexDirection="column" $gap="spacing-12">
       {contentGuidance.length > 0 && (
-        <ContentGuidanceBadge>
-          <strong>Guidance required:</strong> This content may require additional
-          consideration before delivery.
-        </ContentGuidanceBadge>
+        <ScaffoldNotice
+          leadIn="Guidance required"
+          message="This content may require additional consideration before delivery."
+          tone="guidance"
+        />
       )}
       <div>
         <ReviewDisclosure
