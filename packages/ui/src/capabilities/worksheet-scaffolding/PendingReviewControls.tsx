@@ -157,8 +157,8 @@ export function PendingReviewControls({
           $pv="spacing-4"
           as="p"
         >
-          <strong>Content guidance:</strong>{" "}
-          {contentGuidance.map(({ label }) => label).join(", ")}
+          <strong>Guidance required:</strong> This content may require additional
+          consideration before delivery.
         </OakFlex>
       )}
       <OakFlex $flexDirection="column" $gap="spacing-8">

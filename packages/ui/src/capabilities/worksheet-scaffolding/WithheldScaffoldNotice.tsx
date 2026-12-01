@@ -4,12 +4,9 @@ import { OakInlineBanner, OakP, OakSecondaryButton } from "@oaknational/oak-comp
 
 import type { WithheldSafetyResult } from "@oaknational/resource-adapter-contracts/internal";
 
-// Placeholder copy until design signs off the wording.
 const REASONS: Readonly<Record<WithheldSafetyResult, string>> = {
-  "highly-sensitive":
-    "We can't show this scaffold because it covers a highly sensitive topic.",
-  toxic:
-    "We can't show this scaffold because it doesn't meet Oak's community standards.",
+  "highly-sensitive": "This content may cover a highly sensitive topic.",
+  toxic: "This content may not be suitable for use in the classroom.",
 };
 
 /** It sits inside the worksheet's own heading outline, so its title is not a heading. */
@@ -39,11 +36,11 @@ export function WithheldScaffoldNotice({
         }
         message={
           <>
-            <OakP $font="heading-7">Sorry, we couldn&apos;t show that scaffold</OakP>
+            <OakP $font="heading-7">We can&apos;t show this scaffold</OakP>
             <OakP $font="body-2">
               {keepsEarlierVersion
                 ? `${reason} Your earlier version is still here for you to review.`
-                : `${reason} You can try again or choose another suggestion.`}
+                : `${reason} Choose another suggestion, or try again.`}
             </OakP>
           </>
         }
