@@ -232,6 +232,8 @@ function Heading({
   );
 }
 
+type ContributionFrame = (contributionId: string, children: ReactNode) => ReactNode;
+
 /** Slots a capability fills in while the teacher works on the document. */
 export type ResourceDocumentDecorations = Readonly<{
   /**
@@ -239,7 +241,9 @@ export type ResourceDocumentDecorations = Readonly<{
    * start of a task.
    */
   renderAfterNode?: ((node: ResourceNode) => ReactNode) | undefined;
-  /** Placed inside the frame marking content one contribution added. */
+  /** Wraps a contribution placed inside a question. */
+  frameQuestionContribution?: ContributionFrame | undefined;
+  /** Placed inside the default frame marking content one contribution added. */
   renderContributionControls?: ((contributionId: string) => ReactNode) | undefined;
   /**
    * Returns a frame to wrap a node in, including the slots placed inside it.
@@ -261,6 +265,7 @@ function placesOwnTrailingSlot(node: ResourceNode): boolean {
 export function ResourceNodeListRenderer({
   assets,
   decorations,
+  frameContribution,
   nodes,
   parentContributionId,
   leadingContent,
@@ -269,6 +274,7 @@ export function ResourceNodeListRenderer({
 }: Readonly<{
   assets: readonly Asset[];
   decorations?: ResourceDocumentDecorations | undefined;
+  frameContribution?: ContributionFrame | undefined;
   /** Placed at the start of the first node when that node is a paragraph. */
   leadingContent?: ReactNode;
   nodes: readonly ResourceNode[];
@@ -277,6 +283,15 @@ export function ResourceNodeListRenderer({
   renderBeforeNode?: ((node: ResourceNode) => ReactNode) | undefined;
 }>) {
   let currentHeadingLevel = parentHeadingLevel;
+  const frameAddedContent: ContributionFrame =
+    frameContribution ??
+    ((contributionId, children) => (
+      <AppliedTransformation>
+        <AppliedTransformationLabel>Added support</AppliedTransformationLabel>
+        {children}
+        {decorations?.renderContributionControls?.(contributionId)}
+      </AppliedTransformation>
+    ));
 
   return nodes.map((node, index) => {
     const nodeParentHeadingLevel = currentHeadingLevel;
@@ -304,15 +319,9 @@ export function ResourceNodeListRenderer({
     return (
       <Fragment key={node.id}>
         {renderBeforeNode?.(node)}
-        {startsContribution ? (
-          <AppliedTransformation>
-            <AppliedTransformationLabel>Added support</AppliedTransformationLabel>
-            {renderedNode}
-            {decorations?.renderContributionControls?.(nodeContributionId)}
-          </AppliedTransformation>
-        ) : (
-          renderedNode
-        )}
+        {startsContribution
+          ? frameAddedContent(nodeContributionId, renderedNode)
+          : renderedNode}
         {placesOwnTrailingSlot(node) ? null : decorations?.renderAfterNode?.(node)}
       </Fragment>
     );
@@ -399,6 +408,7 @@ function QuestionNode({
           <ResourceNodeListRenderer
             assets={assets}
             decorations={decorations}
+            frameContribution={decorations?.frameQuestionContribution}
             leadingContent={opensWithParagraph ? number : null}
             nodes={node.children}
             parentContributionId={contributionIdOf(node.extensions)}

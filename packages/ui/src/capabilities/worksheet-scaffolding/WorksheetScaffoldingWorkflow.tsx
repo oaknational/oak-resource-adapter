@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
+  OakBox,
   OakFlex,
   OakInlineBanner,
   OakPrimaryButton,
   OakSecondaryButton,
+  OakSmallSecondaryButton,
 } from "@oaknational/oak-components";
 import {
   contributionIdOf,
@@ -24,10 +26,14 @@ import type {
   ResourceAdapterErrorHandler,
 } from "../../publicTypes.js";
 import { LoadingScreen } from "./LoadingScreen.js";
-import { PendingReviewControls } from "./PendingReviewControls.js";
+import {
+  PendingReviewControls,
+  ScaffoldingSuggestion,
+} from "./PendingReviewControls.js";
 import { ResumeChoice } from "./ResumeChoice.js";
 import {
   QuestionCard,
+  ScaffoldProgress,
   SuggestionGroup,
   groupSuggestionsByTarget,
 } from "./SuggestionGroup.js";
@@ -307,6 +313,30 @@ function WorkflowContent({
       />
     );
 
+  const reviewControls = pendingReview !== null && (
+    <PendingReviewControls
+      contentGuidance={pendingReview.contentGuidance}
+      disabled={isWorking}
+      onAccept={acceptReview}
+      onRetry={retryTransformationReview}
+      onUndo={undoReview}
+      reason={pendingReview.reason}
+      retryDisabled={modelWorkRefused}
+    />
+  );
+  const isRetryingReview =
+    state.value.job?.kind === "transformations.retry" && jobIsBusy(state.value);
+  const removeControl = (contributionId: string) => (
+    <OakSmallSecondaryButton
+      // Removal waits for the pending scaffold to be accepted or undone.
+      disabled={isWorking || pendingReview !== null}
+      iconName="trash"
+      onClick={() => removeContribution(contributionId)}
+    >
+      Remove scaffold
+    </OakSmallSecondaryButton>
+  );
+
   const decorations = {
     renderAfterNode: (node: ResourceNode) => (
       <>
@@ -314,27 +344,27 @@ function WorkflowContent({
         {renderSuggestionGroup(node.id)}
       </>
     ),
-    renderContributionControls: (contributionId: string) =>
+    frameQuestionContribution: (contributionId: string, children: ReactNode) =>
       pendingReview?.contributionId === contributionId ? (
-        <PendingReviewControls
-          contentGuidance={pendingReview.contentGuidance}
-          disabled={isWorking}
-          onAccept={acceptReview}
-          onRetry={retryTransformationReview}
-          onUndo={undoReview}
-          reason={pendingReview.reason}
-          retryDisabled={modelWorkRefused}
-        />
+        <OakBox>
+          <ScaffoldProgress isWorking={isRetryingReview} />
+          {!isRetryingReview && (
+            <ScaffoldingSuggestion>
+              {children}
+              {reviewControls}
+            </ScaffoldingSuggestion>
+          )}
+        </OakBox>
       ) : (
-        <OakSecondaryButton
-          // Removal waits for the pending scaffold to be accepted or undone.
-          disabled={isWorking || pendingReview !== null}
-          iconName="trash"
-          onClick={() => removeContribution(contributionId)}
-        >
-          Remove
-        </OakSecondaryButton>
+        <OakFlex $flexDirection="column" $gap="spacing-24">
+          {children}
+          <ActionRow>{removeControl(contributionId)}</ActionRow>
+        </OakFlex>
       ),
+    renderContributionControls: (contributionId: string) =>
+      pendingReview?.contributionId === contributionId
+        ? reviewControls
+        : removeControl(contributionId),
     frameNode: (node: ResourceNode) =>
       node.type === "question" && contributionIdOf(node.extensions) === undefined
         ? (children: ReactNode) => <QuestionCard>{children}</QuestionCard>
