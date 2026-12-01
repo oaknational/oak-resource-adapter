@@ -52,6 +52,7 @@ import {
   downloadAvailability,
   jobIsBusy,
   suggestionGenerationIsBusy,
+  type ReadyWorkflow,
   type WorkflowState,
   worksheetWasRefreshed,
 } from "./workflowState.js";
@@ -152,6 +153,38 @@ function frameInQuestionCard(children: ReactNode) {
   return <QuestionCard>{children}</QuestionCard>;
 }
 
+function frameQuestionContribution(
+  {
+    isRetryingReview,
+    pendingReview,
+    reviewControls,
+    removeControl,
+  }: Readonly<{
+    isRetryingReview: boolean;
+    pendingReview: boolean;
+    reviewControls: ReactNode;
+    removeControl: ReactNode;
+  }>,
+  children: ReactNode,
+) {
+  return pendingReview ? (
+    <OakBox>
+      <ScaffoldProgress isWorking={isRetryingReview} />
+      {!isRetryingReview && (
+        <ScaffoldingSuggestion>
+          {children}
+          {reviewControls}
+        </ScaffoldingSuggestion>
+      )}
+    </OakBox>
+  ) : (
+    <OakFlex $flexDirection="column" $gap="spacing-24">
+      {children}
+      <ActionRow>{removeControl}</ActionRow>
+    </OakFlex>
+  );
+}
+
 /**
  * The loading screen's heading takes focus, so focus needs a new home when it
  * goes: the next view's target, or else its frame. A view that focuses itself
@@ -233,22 +266,7 @@ function WorkflowContent({
   workflowProps: WorksheetScaffoldingWorkflowProps;
   workflow: ReturnType<typeof useWorksheetScaffolding>;
 }>) {
-  const {
-    acceptReview,
-    applySuggestion,
-    confirmSpend,
-    removeContribution,
-    refresh,
-    resume,
-    retryAttempt,
-    retrySuggestions,
-    retryTransformationReview,
-    startFresh,
-    state,
-    dismissTarget,
-    tryAgain,
-    undoReview,
-  } = workflow;
+  const { confirmSpend, resume, startFresh, state, tryAgain } = workflow;
   const focusAfter = useFocusAfterLoadingScreen(showsLoadingScreen);
 
   if (state.status === "idle") {
@@ -299,6 +317,38 @@ function WorkflowContent({
   if (state.status === "error") {
     return <ErrorWorkflow frameRef={focusAfter.frame} onTryAgain={tryAgain} />;
   }
+
+  return renderReadyWorkflow({ focusAfter, state, workflow, workflowProps });
+}
+
+/**
+ * A render function rather than a component: WorkflowFrame must stay the same
+ * element as the loading screen's, or its status region remounts.
+ */
+function renderReadyWorkflow({
+  focusAfter,
+  state,
+  workflow,
+  workflowProps,
+}: Readonly<{
+  focusAfter: ReturnType<typeof useFocusAfterLoadingScreen>;
+  state: ReadyWorkflow;
+  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflowProps: WorksheetScaffoldingWorkflowProps;
+}>) {
+  const {
+    acceptReview,
+    applySuggestion,
+    removeContribution,
+    refresh,
+    retryAttempt,
+    retrySuggestions,
+    retryTransformationReview,
+    startFresh,
+    dismissTarget,
+    tryAgain,
+    undoReview,
+  } = workflow;
 
   const { applyingSuggestion } = state;
   const isWorking =
@@ -377,21 +427,14 @@ function WorkflowContent({
       </>
     ),
     frameQuestionContribution: (contributionId: string, children: ReactNode) =>
-      pendingReview?.contributionId === contributionId ? (
-        <OakBox>
-          <ScaffoldProgress isWorking={isRetryingReview} />
-          {!isRetryingReview && (
-            <ScaffoldingSuggestion>
-              {children}
-              {reviewControls}
-            </ScaffoldingSuggestion>
-          )}
-        </OakBox>
-      ) : (
-        <OakFlex $flexDirection="column" $gap="spacing-24">
-          {children}
-          <ActionRow>{removeControl(contributionId)}</ActionRow>
-        </OakFlex>
+      frameQuestionContribution(
+        {
+          isRetryingReview,
+          pendingReview: pendingReview?.contributionId === contributionId,
+          reviewControls,
+          removeControl: removeControl(contributionId),
+        },
+        children,
       ),
     renderContributionControls: (contributionId: string) =>
       pendingReview?.contributionId === contributionId
