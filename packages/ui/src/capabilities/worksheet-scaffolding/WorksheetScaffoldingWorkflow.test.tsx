@@ -1938,14 +1938,14 @@ describe("moderation results", () => {
     withheld,
   });
 
-  const withheldNoticeTitle = "Sorry, we couldn't show that scaffold";
+  const withheldNoticeTitle = "We can't show this scaffold";
   async function findWithheldNotice() {
     const notice = await screen.findByRole("alert");
     expect(notice).toHaveTextContent(withheldNoticeTitle);
     return notice;
   }
 
-  it("names the areas to check in text on a pending scaffold, until it is accepted", async () => {
+  it("shows content guidance on a pending scaffold until it is accepted", async () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(
       opened({
         ...readyWithPendingReview,
@@ -1963,19 +1963,16 @@ describe("moderation results", () => {
     );
     renderDialog();
 
-    expect(
-      await screen.findByText(
-        (_, element) =>
-          element?.tagName === "P" &&
-          element.textContent ===
-            "Content guidance: Practical equipment and activities, Outdoor learning",
-      ),
-    ).toBeVisible();
+    const leadIn = await screen.findByText("Guidance required:");
+    expect(leadIn).toBeVisible();
+    expect(leadIn.parentElement).toHaveTextContent(
+      /^Guidance required: This content may require additional consideration before delivery\.$/,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
 
     await waitFor(() =>
-      expect(screen.queryByText("Content guidance:")).not.toBeInTheDocument(),
+      expect(screen.queryByText("Guidance required:")).not.toBeInTheDocument(),
     );
   });
 
@@ -1984,12 +1981,18 @@ describe("moderation results", () => {
     renderDialog();
 
     await screen.findByRole("button", { name: "Accept" });
-    expect(screen.queryByText("Content guidance:")).not.toBeInTheDocument();
+    expect(screen.queryByText("Guidance required:")).not.toBeInTheDocument();
   });
 
   it.each([
-    ["toxic", "it doesn't meet Oak's community standards"],
-    ["highly-sensitive", "it covers a highly sensitive topic"],
+    [
+      "toxic",
+      "This content may not be suitable for use in the classroom. Choose another suggestion, or try again.",
+    ],
+    [
+      "highly-sensitive",
+      "This content may cover a highly sensitive topic. Choose another suggestion, or try again.",
+    ],
   ] as const)(
     "apologises for a %s scaffold at its question, beside the other suggestions",
     async (safetyResult, reason) => {
@@ -2086,8 +2089,10 @@ describe("moderation results", () => {
     renderDialog();
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("We couldn't apply that scaffold");
-    expect(alert).toHaveTextContent("Try again for a new version of that scaffold");
+    expect(alert).toHaveTextContent("We can't show this scaffold");
+    expect(alert).toHaveTextContent(
+      "Something went wrong. Try again, or start again from your original worksheet.",
+    );
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
 
     expect(retryTransformationMock).toHaveBeenCalledWith(
