@@ -1,6 +1,11 @@
+import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
 
 // @deployment-safe criteria: docs/DEVELOPMENT.md, "Testing a deployed candidate".
+
+test.beforeEach(async ({ page }) => {
+  await setupClerkTestingToken({ page });
+});
 
 test(
   "serves the sign-in page Clerk returns to from Google, Microsoft and email links",
