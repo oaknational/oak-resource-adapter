@@ -70,11 +70,10 @@ import {
 } from "./workflowState.js";
 import {
   APPLYING_SCAFFOLD_STATUS,
-  FAILURE_TITLES,
   LOADING_STATUS,
   NEEDS_SETUP_STATUS,
   PREPARING_SCAFFOLDS_STATUS,
-  failureMessage,
+  failureNotice,
   foundNoScaffolds,
   readyStatus,
   scaffoldCounts,
@@ -429,11 +428,10 @@ function FailedJobBanner({
         <OakInlineBanner
           isOpen
           cta={confirmation === null ? actions : undefined}
-          message={failureMessage(kind, {
+          {...failureNotice(kind, {
             canTryAgain: onTryAgain !== null,
             hasPendingReview,
           })}
-          title={FAILURE_TITLES[kind]}
           titleTag="h3"
           type="error"
           variant="regular"
