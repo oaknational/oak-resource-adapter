@@ -81,8 +81,8 @@ export function PendingReviewControls({
     <OakFlex $flexDirection="column" $gap="spacing-12">
       {contentGuidance.length > 0 && (
         <ContentGuidanceBadge>
-          <strong>Content guidance:</strong>{" "}
-          {contentGuidance.map(({ label }) => label).join(", ")}
+          <strong>Guidance required:</strong> This content may require additional
+          consideration before delivery.
         </ContentGuidanceBadge>
       )}
       <div>

@@ -121,8 +121,8 @@ export function failureNotice(
   ) {
     return {
       message:
-        "Try again for a new version of that scaffold, or start again to reopen the original worksheet.",
-      title,
+        "Something went wrong. Try again, or start again from your original worksheet.",
+      title: "We can't show this scaffold",
     };
   }
   if (canTryAgain) {
