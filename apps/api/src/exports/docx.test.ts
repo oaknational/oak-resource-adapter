@@ -393,11 +393,10 @@ describe("DOCX synthetic node semantics", () => {
   });
 
   it.each([
-    ["learning-objective", "Learning objective: Aim"],
-    ["instruction", "Instructions: Aim"],
-    ["note", "Note: Aim"],
-    ["warning", "Warning: Aim"],
-  ] as const)("labels a %s callout", async (role, expected) => {
+    ["instruction", "Instructions: Aim", "Normal"],
+    ["note", "Note: Aim", "Callout"],
+    ["warning", "Warning: Aim", "Callout"],
+  ] as const)("labels a %s callout", async (role, expected, style) => {
     const document = documentWith([
       { id: "callout", type: "callout", role, content: inline("Aim") },
     ]);
@@ -407,7 +406,25 @@ describe("DOCX synthetic node semantics", () => {
     );
 
     expect(paragraphs.map(text)).toEqual([expected]);
-    expect(paragraphStyle(paragraphs[0]!)).toBe("Callout");
+    expect(paragraphStyle(paragraphs[0]!)).toBe(style);
+  });
+
+  it("leaves out the learning objective", async () => {
+    const document = documentWith([
+      {
+        id: "objective",
+        type: "callout",
+        role: "learning-objective",
+        content: inline("Aim"),
+      },
+      paragraph("after", "After"),
+    ]);
+
+    const { paragraphs } = unpack(
+      await generateDocx(document, { embedFigures: false }),
+    );
+
+    expect(paragraphs.map(text)).toEqual(["After"]);
   });
 
   it.each([1, 2, 3, 4])(
