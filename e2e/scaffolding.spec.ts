@@ -134,16 +134,16 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await expect(
     worksheet.getByText("Vocabulary you could include:", { exact: true }),
   ).toHaveCount(0);
-  await expect(worksheet.getByText("Added support", { exact: true })).toHaveCount(0);
+  const suggestion = worksheet.getByText("Scaffolding suggestion", { exact: true });
+  await expect(suggestion).toHaveCount(0);
 
   await drawer.getByRole("button", { name: "Add a word bank", exact: true }).click();
-  const applied = worksheet.getByText("Added support", { exact: true });
   const failure = drawer.getByRole("heading", {
     name: "We can't show this scaffold",
   });
-  await expect(applied.or(failure).first()).toBeVisible({ timeout: 30_000 });
+  await expect(suggestion.or(failure).first()).toBeVisible({ timeout: 30_000 });
   await expect(failure).toHaveCount(0);
-  await expect(applied).toHaveCount(1);
+  await expect(suggestion).toHaveCount(1);
   await expect(
     worksheet.getByText("Vocabulary you could include:", { exact: true }),
   ).toBeVisible();
@@ -204,7 +204,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await page.reload();
   await chooseFromAiMenu(page, "Scaffold practice tasks");
   await drawer.getByRole("button", { name: "Carry on", exact: true }).click();
-  await expect(applied).toHaveCount(1);
+  await expect(suggestion).toHaveCount(0);
   await expect(
     worksheet.getByText("Vocabulary you could include:", { exact: true }),
   ).toBeVisible();
@@ -213,7 +213,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
     worksheet.getByRole("button", { name: "Accept", exact: true }),
   ).toHaveCount(0);
   await expect(
-    worksheet.getByRole("button", { name: "Remove", exact: true }),
+    worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
   ).toBeEnabled();
   await expectSuggestionsReady(drawer);
 
@@ -221,8 +221,10 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   expect(resumedXml).toContain("Vocabulary you could include:");
   expect(resumedXml).toContain("compare");
 
-  await worksheet.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(applied).toHaveCount(0);
+  await worksheet.getByRole("button", { name: "Remove scaffold", exact: true }).click();
+  await expect(
+    worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
+  ).toHaveCount(0);
   await expectRenderedWorksheet(drawer, title);
   await expectSuggestionsReady(drawer);
   await expect(

@@ -1,13 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   OakFlex,
-  OakIcon,
+  OakLink,
   OakP,
-  OakPrimaryButton,
-  OakSecondaryButton,
-  parseColor,
+  OakSmallPrimaryButton,
+  OakSmallSecondaryButton,
+  OakTagFunctional,
 } from "@oaknational/oak-components";
 import { styled } from "styled-components";
 
@@ -16,36 +16,40 @@ import type { ContentGuidance } from "@oaknational/resource-adapter-contracts/in
 import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import { ActionRow } from "./styles.js";
 
-const ReviewDisclosure = styled.button`
-  align-items: center;
-  background: none;
-  border: 0;
-  color: ${parseColor("text-link-active")};
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  font-weight: 700;
-  gap: 0.5rem;
-  min-height: 1.5rem;
-  padding: 0;
-  text-align: left;
-  text-decoration: underline;
+const ReviewDisclosure = styled(OakLink<"button">)`
+  align-self: flex-start;
 
-  &:focus-visible {
-    outline: 0.1875rem solid ${parseColor("border-inverted")};
-    outline-offset: 0.125rem;
+  && {
+    text-decoration: none;
+  }
+
+  &&:hover {
+    text-decoration: underline;
   }
 `;
 
-const ReviewChevron = styled(OakIcon)<{ $isOpen: boolean }>`
-  flex: 0 0 auto;
-  transform: rotate(${({ $isOpen }) => ($isOpen ? "180deg" : "0deg")});
-  transition: transform 0.2s ease;
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-`;
+export function ScaffoldingSuggestion({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <OakFlex
+      $background="bg-decorative3-very-subdued"
+      $ba="border-solid-s"
+      $borderColor="border-decorative3-stronger"
+      $borderRadius="border-radius-m2"
+      $flexDirection="column"
+      $gap="spacing-32"
+      $pa="spacing-16"
+    >
+      <OakTagFunctional
+        $alignSelf="flex-start"
+        $background="bg-decorative3-main"
+        $borderRadius="border-radius-s"
+        label="Scaffolding suggestion"
+        useSpan
+      />
+      {children}
+    </OakFlex>
+  );
+}
 
 export function PendingReviewControls({
   contentGuidance,
@@ -68,7 +72,7 @@ export function PendingReviewControls({
   const panelId = useId();
 
   return (
-    <OakFlex $flexDirection="column" $gap="spacing-12">
+    <OakFlex $flexDirection="column" $gap="spacing-32">
       {contentGuidance.length > 0 && (
         <ScaffoldNotice
           leadIn="Guidance required"
@@ -76,41 +80,41 @@ export function PendingReviewControls({
           tone="guidance"
         />
       )}
-      <div>
+      <OakFlex $flexDirection="column" $gap="spacing-8">
         <ReviewDisclosure
+          $font="body-2-bold"
           aria-controls={panelId}
           aria-expanded={isOpen}
+          element="button"
+          iconName={isOpen ? "chevron-up" : "chevron-down"}
+          isTrailingIcon
           onClick={() => setIsOpen((open) => !open)}
           type="button"
         >
           How this can support your pupils
-          <ReviewChevron
-            $height="spacing-24"
-            $isOpen={isOpen}
-            $width="spacing-24"
-            alt=""
-            aria-hidden="true"
-            iconName="chevron-down"
-          />
         </ReviewDisclosure>
-      </div>
-      <OakP hidden={!isOpen} id={panelId}>
-        {reason}
-      </OakP>
+        <OakP hidden={!isOpen} id={panelId}>
+          {reason}
+        </OakP>
+      </OakFlex>
       <ActionRow>
-        <OakSecondaryButton disabled={disabled} iconName="arrow-left" onClick={onUndo}>
+        <OakSmallSecondaryButton
+          disabled={disabled}
+          iconName="arrow-left"
+          onClick={onUndo}
+        >
           Undo
-        </OakSecondaryButton>
-        <OakSecondaryButton
+        </OakSmallSecondaryButton>
+        <OakSmallSecondaryButton
           disabled={disabled || retryDisabled}
           iconName="retake"
           onClick={onRetry}
         >
           Retry
-        </OakSecondaryButton>
-        <OakPrimaryButton disabled={disabled} onClick={onAccept}>
+        </OakSmallSecondaryButton>
+        <OakSmallPrimaryButton disabled={disabled} iconName="tick" onClick={onAccept}>
           Accept
-        </OakPrimaryButton>
+        </OakSmallPrimaryButton>
       </ActionRow>
     </OakFlex>
   );

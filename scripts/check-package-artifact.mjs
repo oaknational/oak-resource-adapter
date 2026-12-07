@@ -518,6 +518,7 @@ assert.deepEqual(validateResourceDocumentInvariants(document), []);
     "teachingMaterials.js",
     "resource-document/InlineContentRenderer.js",
     "resource-document/ResourceNodeRenderer.js",
+    "resource-document/styles.js",
     "capabilities/worksheet-scaffolding/workflowState.js",
     "capabilities/worksheet-scaffolding/workflowStatus.js",
     "capabilities/worksheet-scaffolding/scaffoldTips.js",

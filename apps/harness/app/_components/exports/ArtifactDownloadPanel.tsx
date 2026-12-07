@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { downloadArtifactFile } from "./artifact-api";
 import { downloadBlob } from "@oaknational/resource-adapter/internal/downloads";
 import shared from "../shared/shared.module.css";
+import page from "./ExportsView.module.css";
 import styles from "./ArtifactDownloadPanel.module.css";
 
 export function ArtifactDownloadPanel({
@@ -78,7 +79,7 @@ export function ArtifactDownloadPanel({
         <fieldset className={shared.primaryActions}>
           <legend className={shared.visuallyHidden}>Stored download</legend>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             type="button"
             disabled={!artifactId || !isSignedIn || loading}
             onClick={() => void download()}
@@ -87,11 +88,11 @@ export function ArtifactDownloadPanel({
           </button>
         </fieldset>
       </div>
-      <p role="status" aria-live="polite" className={shared.artifactFeedback}>
+      <p role="status" aria-live="polite" className={page.artifactFeedback}>
         {status}
       </p>
       {error && (
-        <p role="alert" className={`${shared.errorMessage} ${shared.artifactFeedback}`}>
+        <p role="alert" className={`${shared.errorMessage} ${page.artifactFeedback}`}>
           {error}
         </p>
       )}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { UseCapabilitiesResult } from "../../_hooks/useCapabilities";
+import shared from "../shared/shared.module.css";
 import styles from "./OwaSlot.module.css";
 import { ViewAsControl } from "../shared/ViewAs";
 
@@ -34,7 +35,7 @@ export function OwaSlot({
   return (
     <section aria-labelledby="teachers-see-heading" className={styles.owaSlot}>
       <div className={styles.owaSlotHeader}>
-        <h2 id="teachers-see-heading">
+        <h2 className={shared.sectionHeading} id="teachers-see-heading">
           What teachers see in OWA
           {badge === undefined ? null : (
             <>

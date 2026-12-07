@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
+  OakBox,
   OakFlex,
   OakPrimaryButton,
-  OakSecondaryButton,
   OakSmallSecondaryButton,
 } from "@oaknational/oak-components";
 import {
@@ -24,11 +24,15 @@ import type {
   ResourceAdapterErrorHandler,
 } from "../../publicTypes.js";
 import { LoadingScreen } from "./LoadingScreen.js";
-import { PendingReviewControls } from "./PendingReviewControls.js";
+import {
+  PendingReviewControls,
+  ScaffoldingSuggestion,
+} from "./PendingReviewControls.js";
 import { ResumeChoice } from "./ResumeChoice.js";
 import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import {
   QuestionCard,
+  ScaffoldProgress,
   SuggestionGroup,
   groupSuggestionsByTarget,
 } from "./SuggestionGroup.js";
@@ -47,6 +51,7 @@ import {
   downloadAvailability,
   jobIsBusy,
   suggestionGenerationIsBusy,
+  type ReadyWorkflow,
   type WorkflowState,
   worksheetWasRefreshed,
 } from "./workflowState.js";
@@ -92,6 +97,110 @@ function ResumeChoiceWorkflow({
         resumable={state.resumable}
       />
     </WorkflowFrame>
+  );
+}
+
+function NeedsSetupWorkflow({
+  frameRef,
+  lesson,
+  onFinishSetup,
+}: Readonly<{
+  frameRef: RefObject<HTMLDivElement | null>;
+  lesson: LessonContext;
+  onFinishSetup: () => void;
+}>) {
+  return (
+    <WorkflowFrame frameRef={frameRef} status={NEEDS_SETUP_STATUS}>
+      <WorkflowStatusBanner
+        cta={
+          <OakPrimaryButton
+            onClick={() => {
+              rememberOnboardingTrip(lesson);
+              onFinishSetup();
+            }}
+          >
+            Finish setup
+          </OakPrimaryButton>
+        }
+        status={NEEDS_SETUP_STATUS}
+      />
+    </WorkflowFrame>
+  );
+}
+
+function ErrorWorkflow({
+  frameRef,
+  onTryAgain,
+}: Readonly<{
+  frameRef: RefObject<HTMLDivElement | null>;
+  onTryAgain: () => void;
+}>) {
+  return (
+    <WorkflowFrame frameRef={frameRef} status={null}>
+      <ResourceAdapterUnavailableMessage
+        focusOnMount
+        message="Worksheet scaffolding could not be loaded."
+        onTryAgain={onTryAgain}
+        testId="resource-adapter-worksheet-scaffolding-error"
+      />
+    </WorkflowFrame>
+  );
+}
+
+function frameInQuestionCard(children: ReactNode) {
+  return <QuestionCard>{children}</QuestionCard>;
+}
+
+function PendingScaffoldFrame({
+  children,
+  isRetryingReview,
+  reviewControls,
+}: Readonly<{
+  children: ReactNode;
+  isRetryingReview: boolean;
+  reviewControls: ReactNode;
+}>) {
+  const focusAfter = useFocusAfterLoadingScreen(isRetryingReview);
+
+  return (
+    <OakBox ref={focusAfter.frame} tabIndex={-1}>
+      <ScaffoldProgress isWorking={isRetryingReview} />
+      {!isRetryingReview && (
+        <ScaffoldingSuggestion>
+          {children}
+          {reviewControls}
+        </ScaffoldingSuggestion>
+      )}
+    </OakBox>
+  );
+}
+
+function frameContributionContent(
+  {
+    isRetryingReview,
+    pendingReview,
+    reviewControls,
+    removeControl,
+  }: Readonly<{
+    isRetryingReview: boolean;
+    pendingReview: boolean;
+    reviewControls: ReactNode;
+    removeControl: ReactNode;
+  }>,
+  children: ReactNode,
+) {
+  return pendingReview ? (
+    <PendingScaffoldFrame
+      isRetryingReview={isRetryingReview}
+      reviewControls={reviewControls}
+    >
+      {children}
+    </PendingScaffoldFrame>
+  ) : (
+    <OakFlex $flexDirection="column" $gap="spacing-24">
+      {children}
+      <ActionRow>{removeControl}</ActionRow>
+    </OakFlex>
   );
 }
 
@@ -176,22 +285,7 @@ function WorkflowContent({
   workflowProps: WorksheetScaffoldingWorkflowProps;
   workflow: ReturnType<typeof useWorksheetScaffolding>;
 }>) {
-  const {
-    acceptReview,
-    applySuggestion,
-    confirmSpend,
-    removeContribution,
-    refresh,
-    resume,
-    retryAttempt,
-    retrySuggestions,
-    retryTransformationReview,
-    startFresh,
-    state,
-    dismissTarget,
-    tryAgain,
-    undoReview,
-  } = workflow;
+  const { confirmSpend, resume, startFresh, state, tryAgain } = workflow;
   const focusAfter = useFocusAfterLoadingScreen(showsLoadingScreen);
 
   if (state.status === "idle") {
@@ -232,35 +326,48 @@ function WorkflowContent({
   }
   if (state.status === "needsSetup") {
     return (
-      <WorkflowFrame frameRef={focusAfter.frame} status={NEEDS_SETUP_STATUS}>
-        <WorkflowStatusBanner
-          cta={
-            <OakPrimaryButton
-              onClick={() => {
-                rememberOnboardingTrip(workflowProps.lesson);
-                workflowProps.onFinishSetup();
-              }}
-            >
-              Finish setup
-            </OakPrimaryButton>
-          }
-          status={NEEDS_SETUP_STATUS}
-        />
-      </WorkflowFrame>
+      <NeedsSetupWorkflow
+        frameRef={focusAfter.frame}
+        lesson={workflowProps.lesson}
+        onFinishSetup={workflowProps.onFinishSetup}
+      />
     );
   }
   if (state.status === "error") {
-    return (
-      <WorkflowFrame frameRef={focusAfter.frame} status={null}>
-        <ResourceAdapterUnavailableMessage
-          focusOnMount
-          message="Worksheet scaffolding could not be loaded."
-          onTryAgain={tryAgain}
-          testId="resource-adapter-worksheet-scaffolding-error"
-        />
-      </WorkflowFrame>
-    );
+    return <ErrorWorkflow frameRef={focusAfter.frame} onTryAgain={tryAgain} />;
   }
+
+  return renderReadyWorkflow({ focusAfter, state, workflow, workflowProps });
+}
+
+/**
+ * A render function rather than a component: WorkflowFrame must stay the same
+ * element as the loading screen's, or its status region remounts.
+ */
+function renderReadyWorkflow({
+  focusAfter,
+  state,
+  workflow,
+  workflowProps,
+}: Readonly<{
+  focusAfter: ReturnType<typeof useFocusAfterLoadingScreen>;
+  state: ReadyWorkflow;
+  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflowProps: WorksheetScaffoldingWorkflowProps;
+}>) {
+  const {
+    acceptReview,
+    applySuggestion,
+    removeContribution,
+    refresh,
+    retryAttempt,
+    retrySuggestions,
+    retryTransformationReview,
+    startFresh,
+    dismissTarget,
+    tryAgain,
+    undoReview,
+  } = workflow;
 
   const { applyingSuggestion } = state;
   const isWorking =
@@ -307,6 +414,30 @@ function WorkflowContent({
       />
     );
 
+  const reviewControls = pendingReview !== null && (
+    <PendingReviewControls
+      contentGuidance={pendingReview.contentGuidance}
+      disabled={isWorking}
+      onAccept={acceptReview}
+      onRetry={retryTransformationReview}
+      onUndo={undoReview}
+      reason={pendingReview.reason}
+      retryDisabled={modelWorkRefused}
+    />
+  );
+  const isRetryingReview =
+    state.value.job?.kind === "transformations.retry" && jobIsBusy(state.value);
+  const removeControl = (contributionId: string) => (
+    <OakSmallSecondaryButton
+      // Removal waits for the pending scaffold to be accepted or undone.
+      disabled={isWorking || pendingReview !== null}
+      iconName="trash"
+      onClick={() => removeContribution(contributionId)}
+    >
+      Remove scaffold
+    </OakSmallSecondaryButton>
+  );
+
   const decorations = {
     renderAfterNode: (node: ResourceNode) => (
       <>
@@ -314,30 +445,19 @@ function WorkflowContent({
         {renderSuggestionGroup(node.id)}
       </>
     ),
-    renderContributionControls: (contributionId: string) =>
-      pendingReview?.contributionId === contributionId ? (
-        <PendingReviewControls
-          contentGuidance={pendingReview.contentGuidance}
-          disabled={isWorking}
-          onAccept={acceptReview}
-          onRetry={retryTransformationReview}
-          onUndo={undoReview}
-          reason={pendingReview.reason}
-          retryDisabled={modelWorkRefused}
-        />
-      ) : (
-        <OakSecondaryButton
-          // Removal waits for the pending scaffold to be accepted or undone.
-          disabled={isWorking || pendingReview !== null}
-          iconName="trash"
-          onClick={() => removeContribution(contributionId)}
-        >
-          Remove
-        </OakSecondaryButton>
+    frameContribution: (contributionId: string, children: ReactNode) =>
+      frameContributionContent(
+        {
+          isRetryingReview,
+          pendingReview: pendingReview?.contributionId === contributionId,
+          reviewControls,
+          removeControl: removeControl(contributionId),
+        },
+        children,
       ),
     frameNode: (node: ResourceNode) =>
       node.type === "question" && contributionIdOf(node.extensions) === undefined
-        ? (children: ReactNode) => <QuestionCard>{children}</QuestionCard>
+        ? frameInQuestionCard
         : undefined,
   };
 

@@ -481,9 +481,12 @@ async function renderNode(
     case "paragraph":
       return inlineParagraphs(node.content, paragraphOptions);
     case "callout":
+      if (node.role === "learning-objective") return [];
       return inlineParagraphs(
         [{ type: "text", text: calloutLabel(node.role) }, ...node.content],
-        { ...paragraphOptions, style: "Callout" },
+        node.role === "instruction"
+          ? paragraphOptions
+          : { ...paragraphOptions, style: "Callout" },
       );
     case "question": {
       const questionLevel = Math.min(context.parentHeading + 1, maxHeadingLevel);
