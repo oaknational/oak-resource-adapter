@@ -55,12 +55,14 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     <>
       <SiteHeader />
       <main className={shared.main} id="main-content">
-        <article className={`${shared.lesson} ${styles.page}`}>
+        <article className={`${shared.page} ${styles.page}`}>
           <p className={styles.badge}>Harness stand-in</p>
           <h1>Account setup</h1>
 
           <aside aria-labelledby="stand-in-heading" className={styles.explainer}>
-            <h2 id="stand-in-heading">For harness testing only</h2>
+            <h2 className={shared.sectionHeading} id="stand-in-heading">
+              For harness testing only
+            </h2>
             <p>
               In OWA, teachers set up their account once, through OWA&apos;s own
               onboarding. This page fakes that step for convenient testing.
@@ -68,7 +70,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
           </aside>
 
           <section aria-labelledby="account-heading" className={styles.panel}>
-            <h2 id="account-heading">Your account</h2>
+            <h2 className={shared.sectionHeading} id="account-heading">
+              Your account
+            </h2>
             <dl className={styles.facts}>
               <dt>Set up</dt>
               <dd>{onboarded ? "Yes" : "No"}</dd>
@@ -82,7 +86,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
           {writable ? (
             <>
               <section aria-labelledby="setup-heading" className={styles.panel}>
-                <h2 id="setup-heading">
+                <h2 className={shared.sectionHeading} id="setup-heading">
                   {onboarded ? "Set up again" : "Set up this account"}
                 </h2>
                 <form action={completeOnboarding} className={styles.form}>
@@ -125,7 +129,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
               </section>
 
               <section aria-labelledby="terms-heading" className={styles.panel}>
-                <h2 id="terms-heading">Clear ORA's terms</h2>
+                <h2 className={shared.sectionHeading} id="terms-heading">
+                  Clear ORA's terms
+                </h2>
                 <p className={styles.hint}>
                   To see the terms again when you open ORA, clear your acceptance.
                 </p>
@@ -134,7 +140,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
 
               {onboarded || region !== null ? (
                 <section aria-labelledby="reset-heading" className={styles.panel}>
-                  <h2 id="reset-heading">Reset your account</h2>
+                  <h2 className={shared.sectionHeading} id="reset-heading">
+                    Reset your account
+                  </h2>
                   <p className={styles.hint}>
                     To see the change, wait 10 seconds, then reload the lesson.
                   </p>
@@ -154,7 +162,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
           )}
 
           <p className={styles.back}>
-            <Link href={returnTo}>Back to the harness</Link>
+            <Link className={shared.textLink} href={returnTo}>
+              Back to the harness
+            </Link>
           </p>
         </article>
       </main>
