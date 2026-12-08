@@ -49,7 +49,7 @@
     "type-check": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@oaknational/oak-components": "^3.32.1",
+    "@oaknational/oak-components": "^3.30.0",
     "@portabletext/react": ">=4.0.1",
     "next": ">=14.2.12",
     "next-cloudinary": ">=6.16.0",
