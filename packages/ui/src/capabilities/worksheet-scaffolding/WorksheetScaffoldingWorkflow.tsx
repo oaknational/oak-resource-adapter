@@ -4,9 +4,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
   OakBox,
   OakFlex,
-  OakInlineBanner,
   OakPrimaryButton,
-  OakSecondaryButton,
   OakSmallSecondaryButton,
 } from "@oaknational/oak-components";
 import {
@@ -31,6 +29,7 @@ import {
   ScaffoldingSuggestion,
 } from "./PendingReviewControls.js";
 import { ResumeChoice } from "./ResumeChoice.js";
+import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import {
   QuestionCard,
   ScaffoldProgress,
@@ -57,11 +56,10 @@ import {
   worksheetWasRefreshed,
 } from "./workflowState.js";
 import {
-  FAILURE_TITLES,
   LOADING_STATUS,
   NEEDS_SETUP_STATUS,
   PREPARING_SCAFFOLDS_STATUS,
-  failureMessage,
+  failureNotice,
   foundNoScaffolds,
   readyStatus,
 } from "./workflowStatus.js";
@@ -486,6 +484,13 @@ function renderReadyWorkflow({
     },
     workflow,
   );
+  const failure =
+    failedJob === undefined
+      ? null
+      : failureNotice(failedJob.kind, {
+          canTryAgain: tryFailedJobAgain !== null,
+          hasPendingReview: pendingReview !== null,
+        });
 
   return (
     <WorkflowFrame frameRef={focusAfter.frame} status={status}>
@@ -535,36 +540,34 @@ function renderReadyWorkflow({
         heading={workflowProps.capabilityLabel}
         status={status}
       />
-      {failedJob !== undefined && (
+      {failure !== null && (
         <StickyWorkflowStatus
           aria-atomic="true"
           ref={focusAfter.target}
           role="alert"
           tabIndex={-1}
         >
-          <OakInlineBanner
-            isOpen
-            cta={
+          <ScaffoldNotice
+            actions={
               <ActionRow>
                 {tryFailedJobAgain !== null && (
-                  <OakSecondaryButton
+                  <OakSmallSecondaryButton
                     disabled={isWorking || modelWorkRefused}
+                    iconName="retake"
                     onClick={tryFailedJobAgain}
                   >
                     Try again
-                  </OakSecondaryButton>
+                  </OakSmallSecondaryButton>
                 )}
-                <OakSecondaryButton onClick={tryAgain}>Start again</OakSecondaryButton>
+                <OakSmallSecondaryButton iconName="retake" onClick={tryAgain}>
+                  Start again
+                </OakSmallSecondaryButton>
               </ActionRow>
             }
-            message={failureMessage(failedJob.kind, {
-              canTryAgain: tryFailedJobAgain !== null,
-              hasPendingReview: pendingReview !== null,
-            })}
-            title={FAILURE_TITLES[failedJob.kind]}
-            titleTag="h3"
-            type="error"
-            variant="regular"
+            leadIn={failure.title}
+            leadInTag="h3"
+            message={failure.message}
+            tone="error"
           />
         </StickyWorkflowStatus>
       )}

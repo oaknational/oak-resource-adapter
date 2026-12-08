@@ -139,7 +139,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
 
   await drawer.getByRole("button", { name: "Add a word bank", exact: true }).click();
   const failure = drawer.getByRole("heading", {
-    name: "We couldn't apply that scaffold",
+    name: "We can't show this scaffold",
   });
   await expect(suggestion.or(failure).first()).toBeVisible({ timeout: 30_000 });
   await expect(failure).toHaveCount(0);

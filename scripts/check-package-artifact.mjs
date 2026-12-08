@@ -488,6 +488,7 @@ assert.deepEqual(validateResourceDocumentInvariants(document), []);
     "capabilities/worksheet-scaffolding/PendingReviewControls.js",
     "capabilities/worksheet-scaffolding/PlaceholderScaffoldIllustration.js",
     "capabilities/worksheet-scaffolding/ResumeChoice.js",
+    "capabilities/worksheet-scaffolding/ScaffoldNotice.js",
     "capabilities/worksheet-scaffolding/SuggestionGroup.js",
     "capabilities/worksheet-scaffolding/SummaryPanel.js",
     "capabilities/worksheet-scaffolding/ViewHeader.js",

@@ -13,6 +13,7 @@ import { styled } from "styled-components";
 
 import type { ContentGuidance } from "@oaknational/resource-adapter-contracts/internal";
 
+import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import { ActionRow } from "./styles.js";
 
 const ReviewDisclosure = styled(OakLink<"button">)`
@@ -73,21 +74,11 @@ export function PendingReviewControls({
   return (
     <OakFlex $flexDirection="column" $gap="spacing-32">
       {contentGuidance.length > 0 && (
-        <OakFlex
-          $alignSelf="flex-start"
-          $background="bg-decorative5-very-subdued"
-          $ba="border-solid-s"
-          $borderColor="border-decorative5-stronger"
-          $borderRadius="border-radius-m2"
-          $display="block"
-          $ma="spacing-0"
-          $ph="spacing-8"
-          $pv="spacing-4"
-          as="p"
-        >
-          <strong>Content guidance:</strong>{" "}
-          {contentGuidance.map(({ label }) => label).join(", ")}
-        </OakFlex>
+        <ScaffoldNotice
+          leadIn="Guidance required"
+          message="This content may require additional consideration before delivery."
+          tone="guidance"
+        />
       )}
       <OakFlex $flexDirection="column" $gap="spacing-8">
         <ReviewDisclosure

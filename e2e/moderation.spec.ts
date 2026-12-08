@@ -19,12 +19,10 @@ async function applyScaffold(drawer: Locator, name: string) {
 }
 
 function withheldNotice(drawer: Locator) {
-  return drawer
-    .getByRole("alert")
-    .filter({ hasText: "Sorry, we couldn't show that scaffold" });
+  return drawer.getByRole("alert").filter({ hasText: "We can't show this scaffold" });
 }
 
-test("shows a guidance scaffold with the areas to check until it is accepted", async ({
+test("shows content guidance on a scaffold until it is accepted", async ({
   page,
   clearLessonAdaptations,
   trackAdaptation,
@@ -40,7 +38,7 @@ test("shows a guidance scaffold with the areas to check until it is accepted", a
   await applyScaffold(drawer, "Add a word bank");
 
   const guidance = worksheet.getByText(
-    "Content guidance: Practical equipment and activities",
+    "Guidance required: This content may require additional consideration before delivery.",
   );
   await expect(guidance).toBeVisible({ timeout: 30_000 });
   const suggestion = worksheet.getByText("Scaffolding suggestion", { exact: true });
@@ -77,7 +75,9 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
 
   const notice = withheldNotice(drawer);
   await expect(notice).toBeVisible({ timeout: 30_000 });
-  await expect(notice).toContainText("it covers a highly sensitive topic");
+  await expect(notice).toContainText(
+    "This content may cover a highly sensitive topic.",
+  );
   await expect(
     worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
   ).toHaveCount(1);
@@ -121,7 +121,9 @@ test("withholds a toxic scaffold with its own reason", async ({
 
   const notice = withheldNotice(drawer);
   await expect(notice).toBeVisible({ timeout: 30_000 });
-  await expect(notice).toContainText("it doesn't meet Oak's community standards");
+  await expect(notice).toContainText(
+    "This content may not be suitable for use in the classroom.",
+  );
   await expect(
     worksheet.getByRole("button", { name: "Accept", exact: true }),
   ).toHaveCount(0);
@@ -178,7 +180,7 @@ test("offers to try again when applying a scaffold fails", async ({
 
   const failure = drawer.getByRole("alert");
   await expect(
-    failure.getByRole("heading", { name: "We couldn't apply that scaffold" }),
+    failure.getByRole("heading", { name: "We can't show this scaffold" }),
   ).toBeVisible();
   await expect(
     failure.getByRole("button", { name: "Try again", exact: true }),
