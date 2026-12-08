@@ -71,7 +71,7 @@ export function SuggestionControls({
         <fieldset className={shared.primaryActions}>
           <legend className={shared.visuallyHidden}>Suggestion actions</legend>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             disabled={!canSubmit || requestState !== "idle"}
             onClick={() => void runSelected()}
             type="button"
@@ -79,6 +79,7 @@ export function SuggestionControls({
             {requestState === "run" ? "Running…" : "Run suggestion agent"}
           </button>
           <button
+            className={shared.button}
             disabled={!canSubmit || requestState !== "idle"}
             onClick={() => void previewSelected()}
             type="button"
