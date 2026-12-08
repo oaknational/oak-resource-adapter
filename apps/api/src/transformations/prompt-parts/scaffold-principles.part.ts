@@ -8,7 +8,7 @@ export function scaffoldPrinciplesPart(): string {
 - use strategies and methods consistent with those taught in the lesson explanation;
 - support the pupil's thinking without supplying the answer or completing the thinking for them;
 - address one specific barrier rather than offering generic support;
-- cue previously taught prerequisites that may be implicit in the task, without disclosing substantive knowledge or decisions that the pupil is meant to retrieve or construct independently.
+- make knowledge that is implicit in the task explicit to the pupil, without supplying what the task assesses.
 
 Do not:
 
@@ -20,5 +20,5 @@ Do not:
 - give the pupil the answer, or tell them how to answer;
 - duplicate scaffolding the resource already carries.
 
-When a teacher has chosen this scaffold, provide at least one useful item wherever it can be done without compromising these principles. In the exceptional case where no safe, relevant item can be produced without duplicating the resource or supplying an assessed answer, do not invent one merely to meet a count.`;
+Always add the scaffold, even when little in the task calls for it: give at least one item, choosing whatever is most useful for this task.`;
 }

@@ -11,9 +11,9 @@ export const addSentenceFramesTransformation = defineTransformation({
     description:
       "Gives a pupil the shape of a response that has several moves, which they then complete.",
     useWhen:
-      "The pupil must answer in written or spoken sentences, needs support organising several connected ideas into a response, and the independent selection of that structure is not itself the main thing being assessed.",
+      "The pupil must answer in written or spoken sentences and needs support organising several connected steps or points into a structured response.",
     avoidWhen:
-      "The response is a word, number, label or selection, or is not given in words; the task already includes equivalent structural support; or independently constructing the order and relationships of ideas is what the task assesses. Avoid a conventional analytical frame for an open-ended creative task when it would constrain voice or originality. Do not decide starter versus frame simply by the number of questions or paragraphs: judge the relationships the pupil must express and the support that can safely be provided.",
+      "The answer is a word, number, label or selection, or is not given in words; the task already includes a sentence frame or starter; the task is designed to test whether pupils can organise an answer themselves; or it is descriptive, creative or divergent writing, such as a story or script, even when the task names the parts it should have. A simple comparison, or a single question with one main point to make, takes a sentence starter, even when explaining that point takes a short chain of reasoning. Count the parts the task asks the pupil to answer, not the guidance around it: questions to consider, points to think about or writing tips help the pupil with one answer and do not make it a multi-part task. Use a frame when the task itself asks for two or more distinct things the answer must link, such as explaining what something is and how it is used, or judging whether something is fair and why.",
   },
   barriers: ["working-memory", "processing"],
   excludes: ["scaffold-add-sentence-starters"],

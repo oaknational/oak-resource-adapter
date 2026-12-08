@@ -10,7 +10,7 @@ export const addWordBankTransformation = defineTransformation({
   suggestion: {
     description: "Adds the vocabulary a pupil needs for one question.",
     useWhen:
-      "The pupil writes or says an answer in their own words, such as sentences, notes, a list, an account or a retelling, and a good answer would use subject-specific words, lesson keywords or the names of places, people, objects or events that the task does not already give them. The words can be part of the answer, as long as the pupil still has to use them accurately. If the resource has a model answer, use it to check which subject terms matter, but do not treat their presence alone as a reason to offer a bank or as permission to disclose what the pupil must independently retrieve. If there is no model answer, check the lesson's keywords and key learning points.",
+      "The pupil writes or says an answer in their own words, such as sentences, notes, a list, an account or a retelling, and a good answer would use subject-specific words, lesson keywords or the names of places, people, objects or events that the task does not already give them. The words can be part of the answer, as long as the pupil still has to use them accurately. If the resource has a model answer, check it: subject words in the model answer that are not in the question are a strong signal to offer this scaffold. If there is no model answer, check the lesson's keywords and key learning points.",
     avoidWhen:
       "The response is a single word, number, label or selection (notes or a list of points are not); a good answer needs no particular vocabulary; or the task asks pupils to define or explain the meaning of those words.",
   },

@@ -23,7 +23,7 @@ To decide which knowledge or steps the task needs, use the resource's teacher an
 
 Point, don't tell:
 
-A prompt question cues previously taught knowledge or processes without supplying the task's answer. It may use a subject term already in the task to orient the pupil, but must not name a missing fact, decision or conclusion that independent recall is intended to assess.
+A prompt question cues previously taught knowledge or processes without supplying the task's answer. It may use a subject term already in the task to orient the pupil, but must not name a missing fact, decision or conclusion that independent recall is intended to assess. If a word or idea is part of the answer, it must not appear in the question.
 
 For "Explain why the plant left in the cupboard grew poorly", the answer depends on the plant having no light. A question that mentions light gives this away. A question that gets the pupil to think about what the cupboard is like lets them work out for themselves that it is dark.
 

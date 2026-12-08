@@ -63,7 +63,7 @@ function audience(context: LanguageContext): string {
 export function languagePart(context: LanguageContext): string {
   return `LANGUAGE
 
-${audience(context)} Use clear, concise, age-appropriate syntax and familiar wording wherever possible. Retain essential subject vocabulary already taught, rather than replacing it with imprecise everyday substitutes. Do not assume that every pupil has the same independent reading level.
+${audience(context)} Use clear, concise, age-appropriate syntax and familiar wording wherever possible. Retain essential subject vocabulary already taught, rather than replacing it with imprecise everyday substitutes.
 
 Use British English spelling throughout: "colour", not "color"; "practise" as a verb and "practice" as a noun.
 

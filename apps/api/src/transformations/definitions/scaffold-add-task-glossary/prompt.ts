@@ -29,7 +29,7 @@ Writing definitions:
 - keep definitions succinct and appropriate to the age and phase of the pupil;
 - start each definition in lower case unless it opens with a proper noun or an acronym.
 
-Define only the small number of words that are genuine potential barriers to interpreting the task; do not produce a glossary by default. In a Key Stage 1 resource, define at most three.
+Define only the words that are genuine barriers to understanding the task. In a Key Stage 1 resource, define at most three.
 
 For example, for the art task "Create a slogan using block lettering", define:
 
