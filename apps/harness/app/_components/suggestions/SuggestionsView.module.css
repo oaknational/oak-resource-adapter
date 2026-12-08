@@ -1,3 +1,7 @@
+.view h3 {
+  font-weight: 600;
+}
+
 .agentContext {
   margin-top: 2.5rem;
 }

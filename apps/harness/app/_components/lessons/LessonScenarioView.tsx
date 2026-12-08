@@ -41,7 +41,7 @@ export function LessonScenarioView({
         label="Lesson scenarios"
         selectedId={scenario.id}
       >
-        <article className={shared.lesson}>
+        <article className={shared.page}>
           <header className={styles.pageHeader}>
             <p className={shared.eyebrow}>Lesson page demo</p>
             <h1 className={styles.pageTitle}>Try ORA: What teachers will see on OWA</h1>

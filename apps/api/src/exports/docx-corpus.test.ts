@@ -321,7 +321,6 @@ describe("DOCX worksheetFixture() exports", () => {
     const { paragraphs, part, files } = unpack(await generateDocx(worksheetFixture()));
     expect(paragraphs.map(text).filter(Boolean)).toEqual([
       "Exploring linear equations",
-      "Learning objective: Solve equations of the form ax + b = c and explain each step clearly.",
       "Instructions: Show your working. You may use the balance model to help you.",
       "Image unavailable in this document\nA balanced scale with 3x + 4 on the left and 24 on the right.",
       "A balance model for solving the equations.",

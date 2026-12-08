@@ -74,7 +74,7 @@ export function TransformationResults({
             </details>
           )}
           {outputDocument !== undefined && (
-            <button onClick={adoptOutput} type="button">
+            <button className={shared.button} onClick={adoptOutput} type="button">
               Use revised resource as next input
             </button>
           )}
