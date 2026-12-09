@@ -185,8 +185,6 @@ async function insertAdaptationWithSourceDocument(
     throw new Error("The worksheet scaffolding adaptation was not created.");
   }
 
-  // Never share or dedupe this row across adaptations: getAdaptationOriginal and
-  // artifact ownership both trace it back to exactly one adaptation.
   const [storedDocument] = await database
     .insert(resourceDocuments)
     .values({
