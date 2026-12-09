@@ -77,7 +77,7 @@ export function AiMenuLink({
 }: Readonly<{
   children: ReactNode;
   href: string;
-  onSelect: () => void;
+  onSelect?: (() => void) | undefined;
 }>) {
   const { onClose } = useDropdownContext();
   return (
@@ -87,7 +87,7 @@ export function AiMenuLink({
       iconName="external"
       isTrailingIcon
       onClick={() => {
-        onSelect();
+        onSelect?.();
         onClose();
       }}
       rel="noopener noreferrer"
@@ -101,7 +101,9 @@ export function AiMenuLink({
   );
 }
 
-export function LearnMoreSection({ onSelect }: Readonly<{ onSelect: () => void }>) {
+export function LearnMoreSection({
+  onSelect,
+}: Readonly<{ onSelect?: (() => void) | undefined }>) {
   return (
     <>
       <OakButtonWithDropdown.Divider />

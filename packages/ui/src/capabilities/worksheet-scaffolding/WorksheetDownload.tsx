@@ -218,7 +218,7 @@ export function WorksheetDownload({
             {lockedReasons[availability]}
           </OakSpan>
         )}
-        <LearnMoreSection onSelect={() => {}} />
+        <LearnMoreSection />
       </OakButtonWithDropdown>
       <OakFlex
         $alignItems="center"
