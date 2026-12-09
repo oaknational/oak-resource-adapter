@@ -9,16 +9,18 @@ import { z } from "zod";
 
 import { requestAuthenticator } from "../authentication";
 import { getCorsHeaders } from "../cors";
-import { attachmentDisposition } from "../exports/attachment-disposition";
+import {
+  attachmentDisposition,
+  maxFilenameStem,
+} from "../exports/attachment-disposition";
 import { findOwnedArtifact } from "./repository";
 
 const log = raLogger("internal-api");
 const allowedMethods = "GET, OPTIONS";
 const originalMarker = " (original)";
-const maxFilenameStemLength = 100;
 
 function originalDownloadTitle(title: string | null): string {
-  const titleLimit = maxFilenameStemLength - originalMarker.length;
+  const titleLimit = maxFilenameStem - originalMarker.length;
   const truncatedTitle = Array.from(title ?? "resource")
     .slice(0, titleLimit)
     .join("");
