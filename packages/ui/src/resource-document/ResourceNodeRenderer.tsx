@@ -144,13 +144,6 @@ export type ResourceDocumentDecorations = Readonly<{
   renderAfterNode?: ((node: ResourceNode) => ReactNode) | undefined;
   /** Wraps content one contribution added. */
   frameContribution?: ContributionFrame | undefined;
-  /**
-   * Returns a frame to wrap a node in, including the slots placed inside it.
-   * A framed question drops its own top rule.
-   */
-  frameNode?:
-    | ((node: ResourceNode) => ((children: ReactNode) => ReactNode) | undefined)
-    | undefined;
 }>;
 
 /**
@@ -188,18 +181,15 @@ export function ResourceNodeListRenderer({
       currentHeadingLevel = headingLevel(node.level);
     }
 
-    const frame = decorations?.frameNode?.(node);
-    const nodeContent = (
+    const renderedNode = (
       <ResourceNodeRenderer
         assets={assets}
         decorations={decorations}
-        framed={frame !== undefined}
         leadingContent={index === 0 ? leadingContent : undefined}
         node={node}
         parentHeadingLevel={nodeParentHeadingLevel}
       />
     );
-    const renderedNode = frame ? frame(nodeContent) : nodeContent;
     const startsContribution =
       nodeContributionId !== undefined && nodeContributionId !== parentContributionId;
 
@@ -255,13 +245,11 @@ function FigureNode({
 function QuestionNode({
   assets,
   decorations,
-  framed,
   node,
   parentHeadingLevel,
 }: Readonly<{
   assets: readonly Asset[];
   decorations?: ResourceDocumentDecorations | undefined;
-  framed: boolean;
   node: Extract<ResourceNode, { type: "question" }>;
   parentHeadingLevel: ParentHeadingLevel;
 }>) {
@@ -276,11 +264,7 @@ function QuestionNode({
   const opensWithParagraph = node.children[0]?.type === "paragraph";
 
   return (
-    <OakBox
-      $borderColor="border-neutral-lighter"
-      $bt={framed ? "border-solid-none" : "border-solid-s"}
-      $pt={framed ? "spacing-0" : "spacing-16"}
-    >
+    <OakBox $borderColor="border-neutral-lighter" $bt="border-solid-s" $pt="spacing-16">
       <OakScreenReader
         as={`h${questionHeadingLevel}` as const}
       >{`${label}${marks}`}</OakScreenReader>
@@ -323,14 +307,12 @@ function QuestionNode({
 export function ResourceNodeRenderer({
   assets,
   decorations,
-  framed = false,
   leadingContent,
   node,
   parentHeadingLevel,
 }: Readonly<{
   assets: readonly Asset[];
   decorations?: ResourceDocumentDecorations | undefined;
-  framed?: boolean;
   leadingContent?: ReactNode;
   node: ResourceNode;
   parentHeadingLevel: ParentHeadingLevel;
@@ -418,7 +400,6 @@ export function ResourceNodeRenderer({
         <QuestionNode
           assets={assets}
           decorations={decorations}
-          framed={framed}
           node={node}
           parentHeadingLevel={parentHeadingLevel}
         />

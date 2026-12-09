@@ -43,10 +43,12 @@ test("shows a guidance scaffold with the areas to check until it is accepted", a
     "Content guidance: Practical equipment and activities",
   );
   await expect(guidance).toBeVisible({ timeout: 30_000 });
-  const suggestion = worksheet.getByText("Scaffolding suggestion", { exact: true });
+  const suggestion = worksheet.getByText("Suggested by Aila", { exact: true });
   await expect(suggestion).toBeVisible();
 
-  await worksheet.getByRole("button", { name: "Accept", exact: true }).click();
+  await worksheet
+    .getByRole("button", { name: "Add to worksheet", exact: true })
+    .click();
   await expect(guidance).toHaveCount(0);
   await expect(suggestion).toHaveCount(0);
   await expect(
@@ -68,7 +70,9 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
   await expectSuggestionsReady(drawer);
   // An untouched worksheet has no download, so a passing scaffold goes first.
   await applyScaffold(drawer, "Add recall questions");
-  await worksheet.getByRole("button", { name: "Accept", exact: true }).click();
+  await worksheet
+    .getByRole("button", { name: "Add to worksheet", exact: true })
+    .click();
   await expect(
     drawer.getByRole("button", { name: "Add a task glossary", exact: true }).first(),
   ).toBeEnabled({ timeout: 30_000 });
@@ -96,9 +100,7 @@ test("withholds a highly sensitive scaffold from the worksheet and its download 
     timeout: 30_000,
   });
   await expect(notice).toHaveCount(0);
-  await expect(
-    worksheet.getByText("Scaffolding suggestion", { exact: true }),
-  ).toBeVisible();
+  await expect(worksheet.getByText("Suggested by Aila", { exact: true })).toBeVisible();
 });
 
 test("withholds a toxic scaffold with its own reason", async ({
@@ -120,7 +122,7 @@ test("withholds a toxic scaffold with its own reason", async ({
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText("it doesn't meet Oak's community standards");
   await expect(
-    worksheet.getByRole("button", { name: "Accept", exact: true }),
+    worksheet.getByRole("button", { name: "Add to worksheet", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -181,6 +183,6 @@ test("offers to try again when applying a scaffold fails", async ({
     failure.getByRole("button", { name: "Try again", exact: true }),
   ).toBeEnabled();
   await expect(
-    worksheet.getByRole("button", { name: "Accept", exact: true }),
+    worksheet.getByRole("button", { name: "Add to worksheet", exact: true }),
   ).toHaveCount(0);
 });

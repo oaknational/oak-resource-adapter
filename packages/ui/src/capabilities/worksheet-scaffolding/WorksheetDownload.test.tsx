@@ -8,7 +8,7 @@ import {
   type WorksheetDownloadAvailability,
 } from "@oaknational/resource-adapter-contracts/internal";
 
-import { WorksheetDownload } from "./WorksheetDownload.js";
+import { WorksheetDownload, WorksheetDownloadProvider } from "./WorksheetDownload.js";
 import { prepareWorksheetExport } from "../../worksheetScaffolding.js";
 import { fetchResourceArtifact } from "../../client.js";
 import { downloadBlob } from "../../downloads.js";
@@ -43,7 +43,9 @@ function props() {
 function component(options = props()) {
   return (
     <OakThemeProvider theme={oakDefaultTheme}>
-      <WorksheetDownload {...options} />
+      <WorksheetDownloadProvider {...options}>
+        <WorksheetDownload />
+      </WorksheetDownloadProvider>
     </OakThemeProvider>
   );
 }
@@ -200,8 +202,11 @@ it("retries preparation without replacing the adaptation", async () => {
 });
 
 it.each([
-  ["original", "Accept scaffolds to access downloads"],
-  ["review", "Accept or undo the scaffold under review to access downloads"],
+  ["original", "Add scaffolds to the worksheet to access downloads"],
+  [
+    "review",
+    "Add the scaffold under review to the worksheet or undo it to access downloads",
+  ],
   ["busy", "Wait for the worksheet to finish updating to access downloads"],
   ["unavailable", "This worksheet isn't available to download"],
 ] as const)(

@@ -7,7 +7,10 @@ import {
   OakGridArea,
   OakHeading,
   OakIcon,
+  OakLink,
   OakModal,
+  OakP,
+  OakTagFunctional,
 } from "@oaknational/oak-components";
 
 import {
@@ -21,6 +24,7 @@ import {
   ResourceAdapterErrorBoundary,
   ResourceAdapterUnavailableMessage,
 } from "./ResourceAdapterErrorBoundary.js";
+import { StickySlotProvider } from "./StickySlot.js";
 import { TermsView } from "./TermsView.js";
 import { useTermsGate } from "./useTermsGate.js";
 import type {
@@ -29,6 +33,8 @@ import type {
   ResourceAdapterCapability,
   ResourceAdapterErrorHandler,
 } from "./publicTypes.js";
+
+export const FEEDBACK_FORM_URL = "https://www.thenational.academy/contact-us";
 
 export type ResourceAdapterDialogProps = Readonly<{
   apiBaseUrl: string;
@@ -111,6 +117,33 @@ const workflowContainerStyle = {
   minHeight: "calc(100dvh - 11rem - 1px)",
 } as const;
 
+function BetaNotice() {
+  return (
+    <OakFlex $alignItems="center" $gap="spacing-12">
+      <OakTagFunctional
+        $background="bg-decorative3-main"
+        $borderRadius="border-radius-s"
+        $color="text-primary"
+        $flexShrink={0}
+        label="Beta"
+        useSpan
+      />
+      <OakP $color="text-inverted" $font="body-3">
+        This is a new feature &ndash;{" "}
+        <OakLink
+          color="text-inverted"
+          href={FEEDBACK_FORM_URL}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          your feedback
+        </OakLink>{" "}
+        will help us improve it.
+      </OakP>
+    </OakFlex>
+  );
+}
+
 function ResourceAdapterDialogInner({
   apiBaseUrl,
   capability,
@@ -131,11 +164,19 @@ function ResourceAdapterDialogInner({
     <OakModal
       aria-labelledby={titleId}
       headerSlot={
-        <OakFlex $alignItems="center" $gap="spacing-8">
-          <OakIcon $colorFilter="icon-inverted" iconName="ai" />
-          <OakHeading $font="heading-light-7" id={titleId} tag="h2">
-            Aila | Oak&apos;s AI
-          </OakHeading>
+        <OakFlex
+          $alignItems="center"
+          $columnGap="spacing-24"
+          $flexWrap="wrap"
+          $rowGap="spacing-8"
+        >
+          <OakFlex $alignItems="center" $flexShrink={0} $gap="spacing-8">
+            <OakIcon $colorFilter="icon-inverted" iconName="ai" />
+            <OakHeading $font="heading-light-7" id={titleId} tag="h2">
+              Aila | Oak&apos;s AI
+            </OakHeading>
+          </OakFlex>
+          <BetaNotice />
         </OakFlex>
       }
       headerVariant="inverted"
@@ -146,58 +187,60 @@ function ResourceAdapterDialogInner({
       focusCloseButtonOnOpen={false}
       position="fullscreen"
     >
-      <OakGrid style={workflowContainerStyle}>
-        <OakGridArea
-          $colSpan={[12, 12, 8]}
-          $colStart={[1, 1, 3]}
-          // Grid items default to min-width: auto, so wide worksheet content
-          // would stretch the column past its 8 columns.
-          $minWidth="spacing-0"
-        >
-          <ResourceAdapterErrorBoundary
-            {...(onError ? { onError } : {})}
-            resetKeys={resetKeys}
+      <StickySlotProvider>
+        <OakGrid style={workflowContainerStyle}>
+          <OakGridArea
+            $colSpan={[12, 12, 8]}
+            $colStart={[1, 1, 3]}
+            // Grid items default to min-width: auto, so wide worksheet content
+            // would stretch the column past its 8 columns.
+            $minWidth="spacing-0"
           >
-            {terms.status === "checking" && <DialogLoading heading="Loading…" />}
-            {terms.status === "checkFailed" && (
-              <ResourceAdapterUnavailableMessage
-                message="We couldn't check your account. The rest of the page still works."
-                onTryAgain={terms.retry}
-                testId="resource-adapter-terms-error"
-              />
-            )}
-            {(terms.status === "required" ||
-              terms.status === "accepting" ||
-              terms.status === "acceptFailed" ||
-              terms.status === "outdated") && (
-              <TermsView
-                isAccepting={terms.status === "accepting"}
-                onAccept={terms.accept}
-                onBack={onClose}
-                problem={
-                  terms.status === "acceptFailed" || terms.status === "outdated"
-                    ? terms.status
-                    : null
-                }
-              />
-            )}
-            {terms.status === "accepted" && (
-              <Workflow
-                apiBaseUrl={apiBaseUrl}
-                capabilityLabel={capability.label}
-                getToken={getToken}
-                isOpen={isOpen}
-                lesson={lesson}
-                onClose={onClose}
-                {...(onError ? { onError } : {})}
-                onFinishSetup={onFinishSetup}
-                onTermsRequired={terms.require}
-                track={track}
-              />
-            )}
-          </ResourceAdapterErrorBoundary>
-        </OakGridArea>
-      </OakGrid>
+            <ResourceAdapterErrorBoundary
+              {...(onError ? { onError } : {})}
+              resetKeys={resetKeys}
+            >
+              {terms.status === "checking" && <DialogLoading heading="Loading…" />}
+              {terms.status === "checkFailed" && (
+                <ResourceAdapterUnavailableMessage
+                  message="We couldn't check your account. The rest of the page still works."
+                  onTryAgain={terms.retry}
+                  testId="resource-adapter-terms-error"
+                />
+              )}
+              {(terms.status === "required" ||
+                terms.status === "accepting" ||
+                terms.status === "acceptFailed" ||
+                terms.status === "outdated") && (
+                <TermsView
+                  isAccepting={terms.status === "accepting"}
+                  onAccept={terms.accept}
+                  onBack={onClose}
+                  problem={
+                    terms.status === "acceptFailed" || terms.status === "outdated"
+                      ? terms.status
+                      : null
+                  }
+                />
+              )}
+              {terms.status === "accepted" && (
+                <Workflow
+                  apiBaseUrl={apiBaseUrl}
+                  capabilityLabel={capability.label}
+                  getToken={getToken}
+                  isOpen={isOpen}
+                  lesson={lesson}
+                  onClose={onClose}
+                  {...(onError ? { onError } : {})}
+                  onFinishSetup={onFinishSetup}
+                  onTermsRequired={terms.require}
+                  track={track}
+                />
+              )}
+            </ResourceAdapterErrorBoundary>
+          </OakGridArea>
+        </OakGrid>
+      </StickySlotProvider>
     </OakModal>
   );
 }
