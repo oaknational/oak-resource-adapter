@@ -49,7 +49,8 @@ export function scaffoldCounts(
 
 function scaffoldStatusMessage({ added, toReview }: ScaffoldCounts): string {
   if (added > 0) {
-    return `${plural(added, "scaffold")} added${toReview > 0 ? `, ${toReview} more to review` : ""}.`;
+    const more = toReview > 0 ? `, ${toReview} more to review` : "";
+    return `${plural(added, "scaffold")} added${more}.`;
   }
   return toReview === 1
     ? "One suggestion is ready below. Add it if your pupils need it, then download the worksheet."

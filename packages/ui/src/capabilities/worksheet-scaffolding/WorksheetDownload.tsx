@@ -1,6 +1,16 @@
 "use client";
 
-import { createContext, Fragment, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   OakButtonWithDropdown,
   OakFlex,
@@ -192,22 +202,33 @@ export function WorksheetDownloadProvider({
       }),
     onError,
   });
+  // useResourceDownload returns a new download on every render.
+  const latestDownload = useRef(download);
+  useEffect(() => {
+    latestDownload.current = download;
+  });
+  const select = useCallback((target: DownloadTarget) => {
+    setLastTarget(target);
+    void latestDownload.current(target);
+  }, []);
+
   const { phase } = state;
-  const active =
-    phase === "preparing" || phase === "downloading" || phase === "refreshing";
   const message = downloadMessage(state, lastTarget?.variant ?? "scaffolded");
-  const value = {
-    active,
-    availability,
-    failed: phase === "error" || phase === "tooLarge",
-    feedback: message || (worksheetWasRefreshed ? refreshedMessage(availability) : ""),
-    phase,
-    select: (target: DownloadTarget) => {
-      setLastTarget(target);
-      void download(target);
-    },
-    tooLargeKeys,
-  };
+  const feedback =
+    message || (worksheetWasRefreshed ? refreshedMessage(availability) : "");
+  const value = useMemo(
+    () => ({
+      active:
+        phase === "preparing" || phase === "downloading" || phase === "refreshing",
+      availability,
+      failed: phase === "error" || phase === "tooLarge",
+      feedback,
+      phase,
+      select,
+      tooLargeKeys,
+    }),
+    [availability, feedback, phase, select, tooLargeKeys],
+  );
   return (
     <WorksheetDownloadContext.Provider value={value}>
       {children}

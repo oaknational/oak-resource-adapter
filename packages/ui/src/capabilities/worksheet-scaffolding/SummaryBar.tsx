@@ -28,14 +28,16 @@ const Bar = styled.div`
   border-bottom: 1px solid ${parseColor("border-decorative3-stronger")};
 
   @media (width < ${getBreakpoint("small")}px) {
-    /* Anchor the dropdown to the bar's controls row so it fits even when the buttons wrap. */
+    position: relative;
+
+    /* OakButtonWithDropdown positions its menu against the trigger by default. */
     [data-summary-control="download"] section {
       position: static;
     }
 
     [data-summary-control="download"] [role="menu"] {
-      inset: 100% 0 auto auto;
-      max-width: 100%;
+      inset: 100% 1.5rem auto;
+      width: auto;
     }
   }
 `;
@@ -98,7 +100,6 @@ export function SummaryBar({ children }: Readonly<{ children: ReactNode }>) {
                   $alignItems="center"
                   $columnGap="spacing-16"
                   $flexWrap="wrap"
-                  $position={["relative", "static"]}
                   $rowGap="spacing-8"
                 >
                   {children}
