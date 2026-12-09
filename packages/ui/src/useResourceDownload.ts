@@ -12,7 +12,6 @@ export type ResourceDownloadState =
   | { phase: "idle" | "preparing" | "downloading" | "refreshing" | "done" }
   | { phase: "error" | "tooLarge"; error: unknown; stage: DownloadStage };
 
-/** One downloadable file. `key` identifies its prepared artifact. */
 export type ResourceDownloadTarget = Readonly<{ key: string; format: string }>;
 
 export function useResourceDownload<Target extends ResourceDownloadTarget>({
