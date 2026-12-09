@@ -14,29 +14,29 @@
     "type-check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/nextjs": "^7.9.25",
-    "@oaknational/oak-components": "^3.30.0",
+    "@clerk/nextjs": "^7.10.10",
+    "@oaknational/oak-components": "^3.32.1",
     "@oaknational/resource-adapter": "workspace:*",
     "@oaknational/resource-adapter-dev-api-contracts": "workspace:*",
     "@oaknational/resource-adapter-logger": "workspace:*",
     "@oaknational/resource-adapter-original-resource-documents": "workspace:*",
     "@oaknational/resource-document": "workspace:*",
     "@portabletext/react": "^4.0.3",
-    "next": "^16.4.5",
-    "next-cloudinary": "^7.0.0",
-    "posthog-js": "^1.447.3",
+    "next": "^16.4.6",
+    "next-cloudinary": "^7.1.1",
+    "posthog-js": "^1.456.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "styled-components": "^6.6.0",
+    "styled-components": "^6.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
-    "@types/react": "^19.3.0",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "dotenv-cli": "^11.1.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,7 +1,8 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
 // Required by @clerk/nextjs so the Clerk session is available to the app.
-export default clerkMiddleware();
+// The URLs are for server redirects; `ClerkProvider` sets the browser's.
+export default clerkMiddleware({ signInUrl: "/sign-in", signUpUrl: "/sign-in" });
 
 export const config = {
   matcher: [

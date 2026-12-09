@@ -566,7 +566,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
     );
     renderDialog();
 
-    await screen.findByText("Added support");
+    await screen.findByText("Scaffolding suggestion");
     const statusBanner = screen.getByTestId("worksheet-scaffolding-summary");
     expect(
       within(statusBanner).getByText(
@@ -602,17 +602,15 @@ describe("WorksheetScaffoldingWorkflow", () => {
       "No scaffold required",
     ]);
 
+    const progress = within(group).getByRole("status");
+    expect(progress).toBeEmptyDOMElement();
+
     await userEvent.click(
       within(group).getByRole("button", { name: "Add a word bank" }),
     );
 
-    expect(
-      within(group).queryByRole("button", { name: /^Add a word bank/ }),
-    ).not.toBeInTheDocument();
-    expect(within(group).getByText("Working on it…")).toBeVisible();
-    expect(
-      within(group).getByRole("button", { name: "Add recall questions" }),
-    ).toBeDisabled();
+    expect(within(group).queryByRole("button")).not.toBeInTheDocument();
+    expect(progress).toHaveTextContent("Working on it…");
   });
 
   it("requests replacement suggestions with a fresh request identifier", async () => {
@@ -1279,7 +1277,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(opened(readyWithPendingReview));
     renderDialog();
 
-    expect(await screen.findByText("Added support")).toBeVisible();
+    expect(await screen.findByText("Scaffolding suggestion")).toBeVisible();
     const disclosure = screen.getByRole("button", {
       name: "How this can support your pupils",
     });
@@ -1299,7 +1297,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(opened(readyWithPendingReview));
     renderDialog();
 
-    await screen.findByText("Added support");
+    await screen.findByText("Scaffolding suggestion");
 
     expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
@@ -1318,6 +1316,11 @@ describe("WorksheetScaffoldingWorkflow", () => {
       attemptId: "attempt-1",
       getToken: expect.any(Function),
     });
+    expect(
+      await screen.findByRole("button", { name: "Remove scaffold" }),
+    ).toBeEnabled();
+    expect(screen.getByText("denominator")).toBeVisible();
+    expect(screen.queryByText("Scaffolding suggestion")).not.toBeInTheDocument();
   });
 
   it("asks for another version of the pending scaffold and reports the run", async () => {
@@ -1334,10 +1337,40 @@ describe("WorksheetScaffoldingWorkflow", () => {
       requestId: expect.any(String),
     });
     expect(await screen.findByText("Trying scaffold again")).toBeVisible();
+    expect(screen.getByText("Working on it…")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Worksheet status" })).toHaveTextContent(
       "Trying scaffold again. Creating another version of this scaffold.",
     );
   });
+
+  it.each([
+    ["succeeds", "succeeded", null],
+    ["fails", "failed", "The retry failed."],
+  ] as const)(
+    "returns focus to the review controls when a retry %s",
+    async (_outcome, status, failureMessage) => {
+      openWorksheetScaffoldingMock.mockResolvedValueOnce(
+        opened(readyWithPendingReview),
+      );
+      getWorksheetScaffoldingMock.mockResolvedValue({
+        ...readyWithPendingReview,
+        job: {
+          failureMessage,
+          id: "retry-job-1",
+          kind: "transformations.retry",
+          status,
+        },
+      });
+      renderDialog();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("Working on it…")).toBeVisible();
+
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      await waitFor(() => expect(retry.closest("[tabindex='-1']")).toHaveFocus());
+    },
+  );
 
   it("keeps local review actions available after a retry fails", async () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(
@@ -1371,7 +1404,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
 
     await screen.findByRole("button", { name: "Accept" });
 
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove scaffold" })).toBeDisabled();
   });
 
   it("restores the previous suggestions when the scaffold is undone", async () => {
@@ -1389,7 +1422,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
     expect(
       await screen.findByRole("button", { name: "Add a word bank" }),
     ).toBeVisible();
-    expect(screen.queryByText("Added support")).not.toBeInTheDocument();
+    expect(screen.queryByText("Scaffolding suggestion")).not.toBeInTheDocument();
   });
 
   it("removes an accepted scaffold through its contribution control", async () => {
@@ -1398,7 +1431,9 @@ describe("WorksheetScaffoldingWorkflow", () => {
     );
     renderDialog();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove scaffold" }),
+    );
 
     expect(removeContributionMock).toHaveBeenCalledWith({
       adaptationId: "adaptation-1",
@@ -1897,9 +1932,9 @@ it.each(["resolve", "reject"] as const)(
     renderDialog({ onError });
     await downloadScaffoldedWorksheet();
     await waitFor(() => expect(getWorksheetScaffoldingMock).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove scaffold" }));
     await waitFor(() =>
-      expect(screen.queryByText("Added support")).not.toBeInTheDocument(),
+      expect(screen.queryByText("denominator")).not.toBeInTheDocument(),
     );
     await act(async () => {
       if (outcome === "resolve") pending.resolve(readyWithAcceptedScaffold);
@@ -1907,6 +1942,8 @@ it.each(["resolve", "reject"] as const)(
     });
     expect(screen.queryByText("Added support")).not.toBeInTheDocument();
     expect(await scaffoldedDownloadOffered()).toBe(true);
+    expect(screen.queryByText("denominator")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download worksheet" })).toBeEnabled();
     expect(onError).not.toHaveBeenCalled();
   },
 );
@@ -2024,6 +2061,7 @@ describe("moderation results", () => {
       expect(
         screen.queryByText("No scaffolds suggested", { exact: false }),
       ).not.toBeInTheDocument();
+      expect(screen.queryByText("Scaffolding suggestion")).not.toBeInTheDocument();
       expect(screen.queryByText("Added support")).not.toBeInTheDocument();
     },
   );
@@ -2508,7 +2546,9 @@ describe("analytics", () => {
     );
     const onAnalyticsEvent = renderTracked();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove scaffold" }),
+    );
 
     expect(onAnalyticsEvent).toHaveBeenCalledWith({
       adaptationId: "adaptation-1",

@@ -101,7 +101,7 @@ export function LabsRulesView() {
   }, []);
 
   return (
-    <article className={`${shared.capabilities} ${styles.rules}`}>
+    <article className={`${shared.page} ${styles.rules}`}>
       <h1>Labs rules</h1>
       <p>
         These decide which of labs&apos; teaching materials a lesson links to. They are

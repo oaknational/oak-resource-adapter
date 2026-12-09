@@ -133,6 +133,57 @@ describe("ResourceDocumentRenderer", () => {
     ).toBeVisible();
   });
 
+  it("leaves out the learning objective", () => {
+    renderDocument({
+      ...document,
+      content: [
+        {
+          id: "learning-objective",
+          type: "callout",
+          role: "learning-objective",
+          content: [{ type: "text", text: "I can add fractions." }],
+        },
+        {
+          id: "paragraph",
+          type: "paragraph",
+          content: [{ type: "text", text: "Answer every question." }],
+        },
+      ],
+      diagnostics: [],
+    });
+
+    expect(screen.getByText("Answer every question.")).toBeVisible();
+    expect(screen.queryByText("I can add fractions.")).not.toBeInTheDocument();
+  });
+
+  it("sets instructions as a paragraph and boxes other callouts", () => {
+    renderDocument({
+      ...document,
+      content: [
+        {
+          id: "instruction",
+          type: "callout",
+          role: "instruction",
+          content: [{ type: "text", text: "Show your working." }],
+        },
+        {
+          id: "note",
+          type: "callout",
+          role: "note",
+          content: [{ type: "text", text: "Calculators are allowed." }],
+        },
+      ],
+      diagnostics: [],
+    });
+
+    const instruction = screen.getByText("Show your working.");
+    expect(instruction.closest("p")).not.toBeNull();
+    expect(instruction.closest("aside")).toBeNull();
+    expect(
+      screen.getByText("Calculators are allowed.").closest("aside"),
+    ).not.toBeNull();
+  });
+
   it("renders the canonical worksheet as semantic teacher-facing HTML", () => {
     renderDocument(document);
 
@@ -404,48 +455,30 @@ describe("ResourceDocumentRenderer", () => {
     expect(expression).toHaveAttribute("tabindex", "0");
   });
 
-  it("labels a contribution once, at the node that starts it", () => {
-    renderDocument({
-      ...document,
-      content: [
-        {
-          id: "added-section",
-          type: "section",
-          extensions: { "oak:contribution": "contribution-1" },
-          children: [
-            {
-              id: "added-guidance",
-              type: "paragraph",
-              extensions: { "oak:contribution": "contribution-1" },
-              content: [{ type: "text", text: "Try one step at a time." }],
-            },
-          ],
-        },
-      ],
-      diagnostics: [],
-    });
-
-    expect(screen.getAllByText("Added support")).toHaveLength(1);
-    expect(screen.getByText("Try one step at a time.")).toBeVisible();
-  });
-
-  it("places contribution controls inside the label they belong to", () => {
+  it("frames a contribution once, at the node that starts it", () => {
     render(
       <OakThemeProvider theme={oakDefaultTheme}>
         <ResourceDocumentRenderer
           decorations={{
-            renderContributionControls: (contributionId) => (
-              <button type="button">{`Remove ${contributionId}`}</button>
+            frameContribution: (contributionId, children) => (
+              <div data-testid={`frame-${contributionId}`}>{children}</div>
             ),
           }}
           document={{
             ...document,
             content: [
               {
-                content: [{ type: "text", text: "Try one step at a time." }],
+                id: "added-section",
+                type: "section",
                 extensions: { "oak:contribution": "contribution-1" },
-                id: "added-guidance",
-                type: "paragraph",
+                children: [
+                  {
+                    id: "added-guidance",
+                    type: "paragraph",
+                    extensions: { "oak:contribution": "contribution-1" },
+                    content: [{ type: "text", text: "Try one step at a time." }],
+                  },
+                ],
               },
             ],
             diagnostics: [],
@@ -454,9 +487,10 @@ describe("ResourceDocumentRenderer", () => {
       </OakThemeProvider>,
     );
 
-    const label = screen.getByText("Added support");
-    const control = screen.getByRole("button", { name: "Remove contribution-1" });
-    expect(label.parentElement).toContainElement(control);
+    expect(screen.getAllByTestId("frame-contribution-1")).toHaveLength(1);
+    expect(screen.getByTestId("frame-contribution-1")).toHaveTextContent(
+      "Try one step at a time.",
+    );
   });
 
   it("shows a readable fallback when a figure asset is missing", () => {
