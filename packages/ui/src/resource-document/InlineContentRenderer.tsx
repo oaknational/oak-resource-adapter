@@ -71,7 +71,11 @@ export function InlineContentRenderer({
 }: Readonly<{ content: InlineContent }>) {
   return content.map((run, index) =>
     run.type === "text" ? (
-      run.text
+      run.strong ? (
+        <strong key={index}>{run.text}</strong>
+      ) : (
+        run.text
+      )
     ) : (
       // Position, because an expression can legitimately repeat within one run
       // of content, and content is immutable once parsed.

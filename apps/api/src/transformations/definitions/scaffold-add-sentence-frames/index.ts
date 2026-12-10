@@ -6,6 +6,7 @@ import { addSentenceFramesPrompt } from "./prompt";
 export const addSentenceFramesTransformation = defineTransformation({
   kind: "scaffold-add-sentence-frames",
   label: "Add sentence frames",
+  name: "Sentence frames",
   status: "active",
   suggestion: {
     description:

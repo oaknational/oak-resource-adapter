@@ -87,6 +87,7 @@ const state: WorksheetScaffoldingState = {
   pendingReview: null,
   suggestions: [],
   withheld: null,
+  scaffoldNames: {},
 };
 
 const options = {

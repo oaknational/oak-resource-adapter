@@ -8,6 +8,7 @@ import { addTaskGlossaryPrompt } from "./prompt";
 export const addTaskGlossaryTransformation = defineTransformation({
   kind: "scaffold-add-task-glossary",
   label: "Add a task glossary",
+  name: "Task glossary",
   status: "active",
   suggestion: {
     description:

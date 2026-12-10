@@ -55,7 +55,10 @@ describe("sentenceStartersContribution", () => {
       children: [
         {
           type: "paragraph",
-          content: [{ type: "text", text: "You could begin your answer like this:" }],
+          content: [
+            { type: "text", text: "Need help?", strong: true },
+            { type: "text", text: " Try starting with:" },
+          ],
         },
         {
           id: "starters-1-line-1",

@@ -9,12 +9,15 @@ import type {
 import {
   contributionExtensions,
   definePreparedContribution,
+  helpLead,
 } from "../../contributions/contribution";
 import { insertBeneath } from "../../contributions/place";
 import type {
   ContributionContext,
   TransformationContribution,
 } from "../../contributions/contribution";
+
+const LEAD = helpLead("Try breaking the task into these steps:");
 
 type StepRange = Readonly<{ maximum: number; minimum: number }>;
 
@@ -59,16 +62,25 @@ function chunkedSteps(
     id: `${context.contributionId}-chunked-steps`,
     type: "section",
     extensions,
-    children: steps.map((step, index) => {
-      const number = index + 1;
-
-      return {
-        id: `${context.contributionId}-chunked-step-${number}`,
-        type: "paragraph" as const,
-        content: text(`Step ${number}: ${step}`),
+    children: [
+      {
+        id: `${context.contributionId}-chunked-steps-lead`,
+        type: "paragraph",
+        layout: { keepWithNext: true },
+        content: LEAD,
         extensions,
-      };
-    }),
+      },
+      ...steps.map((step, index) => {
+        const number = index + 1;
+
+        return {
+          id: `${context.contributionId}-chunked-step-${number}`,
+          type: "paragraph" as const,
+          content: text(`Step ${number}: ${step}`),
+          extensions,
+        };
+      }),
+    ],
   };
 }
 

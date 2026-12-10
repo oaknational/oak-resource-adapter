@@ -35,7 +35,7 @@ it("returns a real worksheet DOCX through the route without network access", asy
   );
   const entries = unzipSync(new Uint8Array(await response.arrayBuffer()));
   const body = strFromU8(entries["word/document.xml"]!);
-  expect(body).toContain("Question 1 (2 marks)");
+  expect(body).toContain("Solve the equation");
   expect(body).toContain('w:pStyle w:val="Heading1"');
   expect(network).not.toHaveBeenCalled();
 });

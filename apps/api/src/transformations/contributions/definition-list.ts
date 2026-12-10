@@ -98,7 +98,7 @@ function toEntry(
  */
 export function applyDefinitionList(
   context: ContributionContext,
-  lead: string,
+  lead: InlineContent,
   entries: readonly ModelEntry[],
 ): TransformationDocuments {
   return [
@@ -107,7 +107,7 @@ export function applyDefinitionList(
       {
         id: `${context.contributionId}-vocabulary`,
         type: "definitionList",
-        lead: text(lead),
+        lead,
         entries: entries.map((entry) =>
           toEntry(entry, lessonKeywordsFrom(context.material)),
         ),

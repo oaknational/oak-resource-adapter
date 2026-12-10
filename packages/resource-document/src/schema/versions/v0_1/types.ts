@@ -12,6 +12,7 @@ export type NamespacedExtensions = Record<string, JsonValue>;
 export interface TextRun {
   type: "text";
   text: string;
+  strong?: true | undefined;
 }
 
 export interface MathRun {

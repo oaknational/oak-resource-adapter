@@ -104,8 +104,19 @@ export function insertBeneath(
   });
 }
 
-/** Copies the document with `node` leading its target's children, after any heading. */
-export function insertAtStart(
+const introductoryTypes: ReadonlySet<ResourceNode["type"]> = new Set([
+  "heading",
+  "callout",
+  "paragraph",
+  "figure",
+]);
+
+/**
+ * Copies the document with `node` before its target's first question. Without
+ * one, it goes after the heading, instructions, text and figures that open the
+ * target, before the first thing a pupil works on.
+ */
+export function insertAfterIntroduction(
   document: ResourceDocument,
   node: ResourceNode,
   targetBlockId: string,
@@ -113,16 +124,23 @@ export function insertAtStart(
   return place(document, targetBlockId, (siblings, index) => {
     const target = siblings[index];
     if (target === undefined || !hasChildren(target)) {
-      throw new Error(
-        `Block ${JSON.stringify(targetBlockId)} has no children to lead.`,
-      );
+      throw new Error(`Block ${JSON.stringify(targetBlockId)} has no children.`);
     }
-    const [first] = target.children;
-    const position = first?.type === "heading" ? 1 : 0;
+    const firstQuestion = target.children.findIndex(
+      (child) => child.type === "question",
+    );
+    const work =
+      firstQuestion === -1
+        ? target.children.findIndex((child) => !introductoryTypes.has(child.type))
+        : firstQuestion;
 
     return siblings.with(index, {
       ...target,
-      children: target.children.toSpliced(position, 0, node),
+      children: target.children.toSpliced(
+        work === -1 ? target.children.length : work,
+        0,
+        node,
+      ),
     });
   });
 }

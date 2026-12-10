@@ -63,6 +63,7 @@ export function attributes(node: XmlNode): Record<string, string> {
 }
 
 export function text(node: XmlNode): string {
+  if (Object.hasOwn(node, "w:pPr")) return "";
   if (typeof node["#text"] === "string") return node["#text"];
   if (Object.hasOwn(node, "w:br")) return "\n";
   if (Object.hasOwn(node, "w:tab")) return "\t";
