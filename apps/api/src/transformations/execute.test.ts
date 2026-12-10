@@ -376,10 +376,8 @@ describe("executeTransformation with a contribution", () => {
     expect(applied).toMatchObject({
       type: "definitionList",
       lead: [
-        {
-          type: "text",
-          text: "Vocabulary you could include:",
-        },
+        { type: "text", text: "Need help?", strong: true },
+        { type: "text", text: " Try using these words:" },
       ],
       entries: [
         {

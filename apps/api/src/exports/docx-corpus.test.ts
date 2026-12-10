@@ -27,9 +27,15 @@ import {
   unpack,
   withScaffold,
   worksheetFixture,
+  type XmlNode,
 } from "./docx.test-support";
 
 setupDocxTests();
+
+/** A paragraph's text without the question number in front of it. */
+function unnumbered(node: XmlNode): string {
+  return text(node).replace(/^[^\t\n]*\t/, "");
+}
 
 describe("DOCX worksheetFixture() exports", () => {
   it("gives the rhythm grid a wider label column with matching cell widths", async () => {
@@ -75,7 +81,7 @@ describe("DOCX worksheetFixture() exports", () => {
       await generateDocx(expectedDocument, { embedFigures: false }),
     );
     for (const value of [1, 3, 5]) {
-      expect(paragraphs.map(text)).toContain(
+      expect(paragraphs.map(unnumbered)).toContain(
         `Complete ${value} = ${value} × □ and ${value} ÷ ${value} = □.`,
       );
     }
@@ -119,7 +125,7 @@ describe("DOCX worksheetFixture() exports", () => {
       await generateDocx(expectedDocument, { embedFigures: false }),
     );
     for (const prefix of ["The Nile carried", "Around 3,000 BCE"]) {
-      const index = body.findIndex((node) => text(node).startsWith(prefix));
+      const index = body.findIndex((node) => unnumbered(node).startsWith(prefix));
       expect(index).toBeGreaterThan(-1);
       expect(enabled([body[index]!], "w:keepNext")).toHaveLength(1);
       expect(enabled([body[index]!], "w:keepLines")).toHaveLength(0);
@@ -194,7 +200,7 @@ describe("DOCX worksheetFixture() exports", () => {
       const { body } = unpack(
         await generateDocx(expectedDocument, { embedFigures: false }),
       );
-      const index = body.findIndex((node) => text(node).startsWith(prefix));
+      const index = body.findIndex((node) => unnumbered(node).startsWith(prefix));
       expect(index).toBeGreaterThan(-1);
       expect(enabled([body[index]!], "w:keepNext")).toHaveLength(1);
       expect(Object.hasOwn(body[index + 1]!, nextTag)).toBe(true);
@@ -218,23 +224,26 @@ describe("DOCX worksheetFixture() exports", () => {
     const groups: boolean[][] = [];
     for (const document of [inPlace, pushedDown]) {
       const { body } = unpack(await generateDocx(document, { embedFigures: false }));
-      const heading = body.findIndex((node) => text(node) === "Question 3");
-      const box = body.findIndex(
-        (node, index) => index > heading && Object.hasOwn(node, "w:tbl"),
+      const prompt = body.findIndex((node) =>
+        text(node).startsWith("3.\tBeryllium, Be, is in Group 2"),
       );
-      const group = body.slice(heading, box);
+      const box = body.findIndex(
+        (node, index) => index > prompt && Object.hasOwn(node, "w:tbl"),
+      );
+      const group = body.slice(prompt, box);
       expect(group.map(text)).toEqual([
-        "Question 3",
-        expect.stringMatching(/^Beryllium, Be, is in Group 2/),
+        expect.stringMatching(/^3\.\tBeryllium, Be, is in Group 2/),
+        "Need help? Try breaking the task into these steps:",
         "Step 1: Find beryllium in Group 2 of the periodic table.",
         "Step 2: Write its electronic configuration, 2,2.",
         "Step 3: Remove its two outer electrons.",
         "Step 4: Draw the ion in square brackets with its 2+ charge.",
+        "",
       ]);
       const [boxRow, ...otherRows] = rows(body[box]!);
       expect(otherRows).toHaveLength(0);
       expect(enabled([boxRow!], "w:cantSplit")).toHaveLength(1);
-      expect(enabled([body[heading - 1]!], "w:keepNext")).toHaveLength(0);
+      expect(enabled([body[prompt - 1]!], "w:keepNext")).toHaveLength(0);
       expect(enabled(body, "w:pageBreakBefore")).toHaveLength(0);
       groups.push(group.map((node) => enabled([node], "w:keepNext").length > 0));
     }
@@ -293,14 +302,11 @@ describe("DOCX worksheetFixture() exports", () => {
   it.each([
     {
       fixtureId: "adopting-different-perspectives",
-      prefixes: [
-        "Instructions: Write the same scene",
-        "Instructions: Write an internal monologue",
-      ],
+      prefixes: ["Write the same scene", "Write an internal monologue"],
     },
     {
       fixtureId: "air-resistance-do-and-review",
-      prefixes: ["Instructions: Does the area"],
+      prefixes: ["Does the area"],
     },
   ])(
     "honours worksheetFixture() instruction hints in $fixtureId",
@@ -321,24 +327,27 @@ describe("DOCX worksheetFixture() exports", () => {
     const { paragraphs, part, files } = unpack(await generateDocx(worksheetFixture()));
     expect(paragraphs.map(text).filter(Boolean)).toEqual([
       "Exploring linear equations",
-      "Instructions: Show your working. You may use the balance model to help you.",
+      "Show your working. You may use the balance model to help you.",
       "Image unavailable in this document\nA balanced scale with 3x + 4 on the left and 24 on the right.",
       "A balance model for solving the equations.",
       "Credit: Oak National Academy",
-      "Question 1 (2 marks)",
-      "Solve the equation\n2x + x = 20",
-      "Question 2 (3 marks)",
-      "Maya starts with\n",
+      "1.\tSolve the equation\n2x + x = 20 (2 marks)",
+      "2.\tMaya starts with\n",
       "5y - 7 = 18.",
-      "\nShe says the first step is to divide both sides by 5. Explain her error, then solve the equation.",
+      "\nShe says the first step is to divide both sides by 5. Explain her error, then solve the equation. (3 marks)",
     ]);
     expect(paragraphStyle(paragraphs[0]!)).toBe("Heading1");
-    for (const question of paragraphs.filter((node) =>
-      text(node).startsWith("Question "),
-    )) {
-      expect(paragraphStyle(question)).toBe("Heading2");
-      expect(enabled([question], "w:keepNext")).toHaveLength(1);
+    for (const question of paragraphs.filter((node) => /^\d\.\t/.test(text(node)))) {
+      expect(paragraphStyle(question)).toBe("Normal");
+      expect(attributes(one([question], "w:ind"))).toMatchObject({
+        "w:left": "425",
+        "w:hanging": "425",
+      });
     }
+    for (const continuation of paragraphs.filter((node) =>
+      /^(5y|\nShe says)/.test(text(node)),
+    ))
+      expect(attributes(one([continuation], "w:ind"))).not.toHaveProperty("w:hanging");
     const maths = paragraphs.filter((node) => text(node) === "5y - 7 = 18.");
     expect(attributes(one(maths, "w:jc"))["w:val"]).toBe("center");
     expect(attributes(one(maths, "w:rFonts"))["w:ascii"]).toBe("Cambria");
@@ -386,7 +395,7 @@ describe("DOCX worksheetFixture() exports", () => {
       "w:hAnsi": "Lexend",
       "w:cs": "Lexend",
     });
-    expect(attributes(one(normal, "w:sz"))["w:val"]).toBe("22");
+    expect(attributes(one(normal, "w:sz"))["w:val"]).toBe("28");
     expect(attributes(one(normal, "w:b"))["w:val"]).toBe("false");
     expect(attributes(one(normal, "w:i"))["w:val"]).toBe("false");
     expect(attributes(one(normal, "w:outlineLvl"))["w:val"]).toBe("9");
@@ -397,7 +406,7 @@ describe("DOCX worksheetFixture() exports", () => {
     });
     for (const prompt of paragraphs.filter((node) =>
       /^(Solve the equation|Maya starts|5y|\nShe says|A balanced scale)/.test(
-        text(node),
+        unnumbered(node),
       ),
     )) {
       expect(paragraphStyle(prompt)).toBe("Normal");

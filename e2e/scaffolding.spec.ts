@@ -132,7 +132,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   );
   await expectSuggestionsReady(drawer);
   await expect(
-    worksheet.getByText("Vocabulary you could include:", { exact: true }),
+    worksheet.getByText("Need help? Try using these words:", { exact: true }),
   ).toHaveCount(0);
   const suggestion = worksheet.getByText("Suggested by Aila", { exact: true });
   await expect(suggestion).toHaveCount(0);
@@ -145,7 +145,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await expect(failure).toHaveCount(0);
   await expect(suggestion).toHaveCount(1);
   await expect(
-    worksheet.getByText("Vocabulary you could include:", { exact: true }),
+    worksheet.getByText("Need help? Try using these words:", { exact: true }),
   ).toBeVisible();
   await expect(worksheet.getByText("compare", { exact: true })).toBeVisible();
   await expect(
@@ -212,12 +212,12 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   );
   await expect(worksheet.getByText("compare", { exact: true })).toBeVisible();
   const firstXml = await downloadWorksheetXml(page, drawer);
-  expect(firstXml).toContain("Vocabulary you could include:");
+  expect(firstXml).toContain("Try using these words:");
   expect(firstXml).toContain("compare");
   expect(preparations).toBe(1);
 
   const originalXml = await downloadWorksheetXml(page, drawer, "original");
-  expect(originalXml).not.toContain("Vocabulary you could include:");
+  expect(originalXml).not.toContain("Try using these words:");
   expect(preparations).toBe(2);
 
   await page.reload();
@@ -225,9 +225,13 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await drawer.getByRole("button", { name: "Carry on", exact: true }).click();
   await expect(suggestion).toHaveCount(0);
   await expect(
-    worksheet.getByText("Vocabulary you could include:", { exact: true }),
+    worksheet.getByText("Need help? Try using these words:", { exact: true }),
   ).toBeVisible();
   await expect(worksheet.getByText("compare", { exact: true })).toBeVisible();
+  await expect(worksheet.getByText("Vocabulary bank", { exact: true })).toBeVisible();
+  await expect(
+    worksheet.getByText("Added to worksheet", { exact: true }),
+  ).toBeVisible();
   await expect(
     worksheet.getByRole("button", { name: "Add to worksheet", exact: true }),
   ).toHaveCount(0);
@@ -237,8 +241,9 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await expectSuggestionsReady(drawer);
 
   const resumedXml = await downloadWorksheetXml(page, drawer);
-  expect(resumedXml).toContain("Vocabulary you could include:");
+  expect(resumedXml).toContain("Try using these words:");
   expect(resumedXml).toContain("compare");
+  expect(resumedXml).not.toContain("Vocabulary bank");
 
   await worksheet.getByRole("button", { name: "Remove scaffold", exact: true }).click();
   await expect(
@@ -250,7 +255,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
     drawer.getByRole("heading", { name: "We couldn't remove that scaffold" }),
   ).toHaveCount(0);
   await expect(
-    worksheet.getByText("Vocabulary you could include:", { exact: true }),
+    worksheet.getByText("Need help? Try using these words:", { exact: true }),
   ).toHaveCount(0);
   await expect(downloadButton).toHaveCount(0);
 });

@@ -735,6 +735,43 @@ describe("reading worksheet scaffolding state", () => {
     );
   });
 
+  it("names each scaffold in the document whose kind has a name", async () => {
+    const scaffold = (
+      contributionId: string,
+      kind?: string,
+    ): ResourceDocument["content"][number] => ({
+      id: contributionId,
+      type: "section",
+      extensions: {
+        [CONTRIBUTION_EXTENSION_KEY]: contributionId,
+        ...(kind === undefined ? {} : { "oak:transformation-kind": kind }),
+      },
+      children: [],
+    });
+    const document: ResourceDocument = {
+      ...worksheet,
+      content: [
+        ...worksheet.content,
+        scaffold("bank", "scaffold-add-word-bank"),
+        scaffold("unregistered", "scaffold-no-longer-defined"),
+        scaffold("unattributed"),
+      ],
+    };
+    const dependencies = stubDependencies({
+      repository: stubRepository({
+        getAdaptationHead: vi.fn().mockResolvedValue(head(DOCUMENT_ID, document)),
+      }),
+    });
+
+    const state = await getWorksheetScaffoldingState(
+      ADAPTATION_ID,
+      teacher,
+      dependencies,
+    );
+
+    expect(state?.scaffoldNames).toEqual({ bank: "Vocabulary bank" });
+  });
+
   it("labels an offer with its registered transformation", async () => {
     const dependencies = stubDependencies({
       repository: stubRepository({

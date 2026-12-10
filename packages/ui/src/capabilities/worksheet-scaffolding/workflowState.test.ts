@@ -35,6 +35,7 @@ function value(overrides: Partial<WorksheetScaffoldingState> = {}) {
     pendingReview: null,
     suggestions: [suggestion],
     withheld: null,
+    scaffoldNames: {},
     ...overrides,
   } satisfies WorksheetScaffoldingState;
 }

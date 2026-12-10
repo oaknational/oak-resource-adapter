@@ -21,7 +21,7 @@ function text(value: string): InlineContent {
 
 function lineList(
   context: ContributionContext,
-  lead: string,
+  lead: InlineContent,
   lines: readonly string[],
 ): ResourceNode {
   const extensions = contributionExtensions(context);
@@ -34,7 +34,8 @@ function lineList(
       {
         id: `${context.contributionId}-lines-lead`,
         type: "paragraph",
-        content: text(lead),
+        layout: { keepWithNext: true },
+        content: lead,
         extensions,
       },
       ...lines.map((line, index) => ({
@@ -53,7 +54,7 @@ function lineList(
  */
 export function applyLineList(
   context: ContributionContext,
-  lead: string,
+  lead: InlineContent,
   lines: readonly string[],
 ): TransformationDocuments {
   return [

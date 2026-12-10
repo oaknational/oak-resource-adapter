@@ -509,6 +509,12 @@ describe("deterministic transformation contributions", () => {
         children: [
           {
             content: [
+              { type: "text", text: "Need help?", strong: true },
+              { type: "text", text: " Try breaking the task into these steps:" },
+            ],
+          },
+          {
+            content: [
               {
                 type: "text",
                 text: "Step 1: Read the question and identify what it asks.",
@@ -540,7 +546,7 @@ describe("deterministic transformation contributions", () => {
     },
   );
 
-  it("requires Oak learning material and applies attributed recall questions after the task heading", async () => {
+  it("requires Oak learning material and applies attributed recall questions before the task's first question", async () => {
     const document = documentFor();
     const [task] = getResourceNodesByType(document, "task");
     if (task === undefined) throw new Error("The fixture has no task.");
@@ -568,37 +574,32 @@ describe("deterministic transformation contributions", () => {
       task.id,
     );
     if (revised?.type !== "task") throw new Error("The task is missing.");
-    expect(revised.children[0]).toEqual(task.children[0]);
-    expect(revised.children[1]).toMatchObject({
-      id: "recall-prompt-questions",
+    const recall = revised.children.findIndex(
+      (child) => child.id === "recall-prompt-questions",
+    );
+    expect(revised.children.toSpliced(recall, 1)).toEqual(task.children);
+    expect(revised.children[recall + 1]?.type).toBe("question");
+    expect(revised.children[recall]).toMatchObject({
       type: "section",
       children: [
         {
           type: "paragraph",
           content: [
-            {
-              type: "text",
-              text: "Look back at the lesson so far and consider these questions:",
-            },
+            { type: "text", text: "Need help?", strong: true },
+            { type: "text", text: " Try using these hints:" },
           ],
         },
         {
-          type: "question",
-          children: [
+          type: "paragraph",
+          content: [
             {
-              type: "paragraph",
-              content: [
-                {
-                  type: "text",
-                  text: "What do you remember from the lesson that could help you begin?",
-                },
-              ],
+              type: "text",
+              text: "1. What do you remember from the lesson that could help you begin?",
             },
           ],
         },
       ],
     });
-    expect(revised.children.slice(2)).toEqual(task.children.slice(1));
     expect(config.recorder.recordStarted.mock.calls[0]?.[0].request).toMatchObject({
       request: { input: expect.stringContaining(keyLearningPoints) },
     });

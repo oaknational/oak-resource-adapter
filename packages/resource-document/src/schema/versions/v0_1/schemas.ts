@@ -45,6 +45,7 @@ export const extensionsSchema: z.ZodType<NamespacedExtensions> = z.record(
 export const textRunSchema = z.strictObject({
   type: z.literal("text"),
   text: z.string().min(1),
+  strong: z.literal(true).optional(),
 });
 
 export const mathRunSchema = z.strictObject({

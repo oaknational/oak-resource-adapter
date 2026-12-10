@@ -18,6 +18,7 @@ import {
   TableLayoutType,
   TableRow,
   Tab,
+  TabStopType,
   TextRun,
   WidthType,
   type IParagraphOptions,
@@ -29,9 +30,13 @@ import { assertExportLimits } from "./limits";
 import { readableMathText } from "./math-text";
 import {
   calloutLabel,
+  isScaffold,
   keptWithFollowingContent,
+  marksText,
   missingImageText,
-  questionHeading,
+  formattedQuestionLabel,
+  questionClosing,
+  questionPrompt,
   responseSpaceLayout,
   unsupportedText,
 } from "./model";
@@ -39,9 +44,10 @@ import { tableColumnWidths } from "./table-widths";
 
 type Block = Paragraph | Table;
 const bodyFont = "Lexend";
+const strong = { bold: true } as const;
 const normalRun = {
   font: bodyFont,
-  size: 22,
+  size: 28,
   bold: false,
   italics: false,
   color: "000000",
@@ -64,6 +70,8 @@ const responseSpaceGeometry = { width: contentWidth, cellSize: gridCellSize };
 const twipsPerPixel = 15;
 const maxImagePixelHeight = 600;
 const maxHeadingLevel = 9;
+const headingSizes: Readonly<Record<number, number>> = { 1: 36, 2: 32 };
+const questionIndent = 425;
 const rule = { style: BorderStyle.SINGLE, size: 4, color: "777777" } as const;
 const noRule = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } as const;
 
@@ -106,6 +114,8 @@ function textRuns(text: string, options: IRunOptions = {}): TextRun[] {
 interface InlineParagraphOptions extends IParagraphOptions {
   /** Keep every paragraph but the last with the one after it. */
   chain?: boolean;
+  /** Applies only to the first paragraph, where display maths splits the content. */
+  first?: IParagraphOptions;
 }
 
 function inlineParagraphs(
@@ -113,7 +123,7 @@ function inlineParagraphs(
   options: InlineParagraphOptions = {},
   runOptions: IRunOptions = {},
 ): Paragraph[] {
-  const { chain = false, ...paragraphOptions } = options;
+  const { chain = false, first = {}, ...paragraphOptions } = options;
   const paragraphs: IParagraphOptions[] = [];
   let runs: TextRun[] = [];
   const flush = () => {
@@ -134,13 +144,12 @@ function inlineParagraphs(
           font: "Cambria",
         }),
       });
-    } else {
+    } else if (run.type === "text") {
       runs.push(
-        ...textRuns(
-          run.type === "text" ? run.text : readableMathText(run.value),
-          runOptions,
-        ),
+        ...textRuns(run.text, run.strong ? { ...runOptions, ...strong } : runOptions),
       );
+    } else {
+      runs.push(...textRuns(readableMathText(run.value), runOptions));
     }
   }
   flush();
@@ -148,6 +157,7 @@ function inlineParagraphs(
     (paragraph, index) =>
       new Paragraph({
         ...paragraph,
+        ...(index === 0 ? first : {}),
         ...(chain && index < paragraphs.length - 1 ? { keepNext: true } : {}),
       }),
   );
@@ -174,12 +184,12 @@ function heading(level: number): string {
 }
 
 /**
- * A model heading inside a question must sit below the heading the exporter
- * invented for that question, or Word's outline puts question content outside
- * its question. Raising rather than offsetting the level avoids outline gaps.
+ * A model heading inside a question must sit below the heading the question
+ * falls under, or Word's outline puts question content outside its task.
+ * Raising rather than offsetting the level avoids outline gaps.
  */
-function headingLevel(enclosingQuestionLevel: number, level: number): number {
-  return Math.min(Math.max(enclosingQuestionLevel + 1, level), maxHeadingLevel);
+function headingLevel(headingFloor: number, level: number): number {
+  return Math.min(Math.max(headingFloor + 1, level), maxHeadingLevel);
 }
 
 function spacer(keepNext: boolean): Paragraph {
@@ -201,13 +211,25 @@ function headingStyle(level: number) {
       bold: true,
       italics: false,
       color: "000000",
-      size: Math.max(22, 34 - level * 2),
+      size: headingSizes[level] ?? normalRun.size,
     },
     paragraph: {
       outlineLevel: level - 1,
       keepNext: true,
       keepLines: true,
       spacing: { before: 240, after: 120 },
+      ...(level === 1
+        ? {
+            border: {
+              bottom: {
+                style: BorderStyle.SINGLE,
+                size: 24,
+                color: "000000",
+                space: 4,
+              },
+            },
+          }
+        : {}),
     },
   };
 }
@@ -409,11 +431,21 @@ async function figure(
   return blocks;
 }
 
+interface QuestionNumbering {
+  prompt: ResourceNode | undefined;
+  closing: ResourceNode | undefined;
+  number: string | undefined;
+  marks: string | undefined;
+}
+
 interface RenderContext {
   assets: ReadonlyMap<string, Asset>;
   loader: ImageLoader | undefined;
-  enclosingQuestionLevel: number;
+  headingFloor: number;
   parentHeading: number;
+  questionDepth: number;
+  numbering: QuestionNumbering | undefined;
+  inScaffold: boolean;
   keptWithFollowing: ReadonlySet<ResourceNode>;
   // Shared so a break after the last child of a section reaches the next sibling.
   pendingPageBreak: { value: boolean };
@@ -451,11 +483,164 @@ async function renderNodes(
       ...("children" in node ? rendered : consumePageBreak(rendered, context)),
     );
     if (node.type === "heading") {
-      currentHeading = headingLevel(context.enclosingQuestionLevel, node.level);
+      currentHeading = headingLevel(context.headingFloor, node.level);
     }
     if (node.layout?.breakAfter === "page") context.pendingPageBreak.value = true;
   }
   return blocks;
+}
+
+function text(value: string): InlineContent {
+  return [{ type: "text", text: value }];
+}
+
+function numberedContent(
+  node: Extract<ResourceNode, { type: "paragraph" }>,
+  numbering: QuestionNumbering,
+): InlineContent {
+  const number = numbering.prompt === node ? numbering.number : undefined;
+  const marks = numbering.closing === node ? numbering.marks : undefined;
+  return [
+    ...(number === undefined ? [] : text(`${number}\t`)),
+    ...node.content,
+    ...(marks === undefined ? [] : text(` ${marks}`)),
+  ];
+}
+
+function numberedIndent(context: RenderContext): IParagraphOptions {
+  const left = context.questionDepth * questionIndent;
+  return {
+    indent: { left, hanging: questionIndent },
+    // Word treats a hanging indent as a tab stop; other renderers need it set.
+    tabStops: [{ type: TabStopType.LEFT, position: left }],
+    spacing: { before: 240 },
+  };
+}
+
+function lastLeaf(node: ResourceNode): ResourceNode {
+  const last = node.type === "section" ? node.children.at(-1) : undefined;
+  return last === undefined ? node : lastLeaf(last);
+}
+
+/** Separates one scaffold's box from the next, which Word would otherwise merge. */
+async function scaffold(
+  node: ResourceNode,
+  context: RenderContext,
+  keepWithFollowingContent: boolean,
+): Promise<Block[]> {
+  const blocks = await renderNode(
+    node,
+    { ...context, inScaffold: true },
+    keepWithFollowingContent,
+  );
+  const leaf = lastLeaf(node);
+  const keepNext =
+    leaf.layout?.keepWithNext ??
+    (leaf === node ? keepWithFollowingContent : context.keptWithFollowing.has(leaf));
+  return blocks.length ? [...blocks, spacer(keepNext)] : blocks;
+}
+
+function definitionEntries(
+  node: Extract<ResourceNode, { type: "definitionList" }>,
+  context: RenderContext,
+  paragraphOptions: IParagraphOptions,
+): Paragraph[] {
+  const keepNext = paragraphOptions.keepNext ?? false;
+  const left = context.questionDepth * questionIndent;
+  if (context.inScaffold) {
+    return node.entries.flatMap((entry) => [
+      ...inlineParagraphs(
+        [
+          ...entry.term.map((run) =>
+            run.type === "text" ? { ...run, strong: true as const } : run,
+          ),
+          ...(entry.definition ? [...text(" – "), ...entry.definition] : []),
+        ],
+        { ...paragraphOptions, keepNext: keepNext || Boolean(entry.example) },
+      ),
+      ...(entry.example
+        ? inlineParagraphs([...text("Example: "), ...entry.example], paragraphOptions)
+        : []),
+    ]);
+  }
+  return node.entries.flatMap((entry) => [
+    ...inlineParagraphs(
+      entry.term,
+      {
+        ...paragraphOptions,
+        keepNext: keepNext || Boolean(entry.definition || entry.example),
+      },
+      { bold: true },
+    ),
+    ...(entry.definition
+      ? inlineParagraphs(entry.definition, {
+          ...paragraphOptions,
+          indent: { left: left + 240 },
+        })
+      : []),
+    ...(entry.example
+      ? inlineParagraphs([...text("Example: "), ...entry.example], {
+          ...paragraphOptions,
+          indent: { left: left + 240 },
+        })
+      : []),
+  ]);
+}
+
+function paragraph(
+  node: Extract<ResourceNode, { type: "paragraph" }>,
+  context: RenderContext,
+  paragraphOptions: IParagraphOptions,
+): Paragraph[] {
+  const { numbering } = context;
+  if (numbering === undefined) return inlineParagraphs(node.content, paragraphOptions);
+  const numbered = numbering.prompt === node && numbering.number !== undefined;
+  const marked = numbering.closing === node && numbering.marks !== undefined;
+  return inlineParagraphs(numberedContent(node, numbering), {
+    ...paragraphOptions,
+    // Display maths splits the paragraph; the number and marks stay with it.
+    chain: numbered || marked,
+    ...(numbered ? { first: numberedIndent(context) } : {}),
+  });
+}
+
+async function question(
+  node: Extract<ResourceNode, { type: "question" }>,
+  context: RenderContext,
+): Promise<Block[]> {
+  const numbering: QuestionNumbering = {
+    prompt: questionPrompt(node),
+    closing: questionClosing(node),
+    number: formattedQuestionLabel(node),
+    marks: marksText(node),
+  };
+  const inner: RenderContext = {
+    ...context,
+    headingFloor: context.parentHeading,
+    questionDepth: context.questionDepth + 1,
+    numbering,
+    keptWithFollowing: keptWithFollowingContent(node),
+  };
+  const numberText = [
+    numbering.prompt === undefined ? numbering.number : undefined,
+    numbering.closing === undefined ? numbering.marks : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const standalone = numberText
+    ? consumePageBreak(
+        [
+          new Paragraph({
+            style: context.inScaffold ? "Scaffold" : "Normal",
+            keepNext: true,
+            ...numberedIndent(inner),
+            children: textRuns(numberText),
+          }),
+        ],
+        context,
+      )
+    : [];
+  return [...standalone, ...(await renderNodes(node.children, inner))];
 }
 
 async function renderNode(
@@ -463,10 +648,16 @@ async function renderNode(
   context: RenderContext,
   keepWithFollowingContent = false,
 ): Promise<Block[]> {
+  if (!context.inScaffold && isScaffold(node))
+    return scaffold(node, context, keepWithFollowingContent);
   const keepNext = node.layout?.keepWithNext ?? keepWithFollowingContent;
   const paragraphOptions: IParagraphOptions = {
     keepLines: node.layout?.keepTogether ?? false,
     keepNext,
+    ...(context.questionDepth > 0
+      ? { indent: { left: context.questionDepth * questionIndent } }
+      : {}),
+    ...(context.inScaffold ? { style: "Scaffold" } : {}),
   };
   switch (node.type) {
     case "section":
@@ -475,59 +666,27 @@ async function renderNode(
     case "heading":
       return inlineParagraphs(node.content, {
         ...paragraphOptions,
-        style: heading(headingLevel(context.enclosingQuestionLevel, node.level)),
+        style: heading(headingLevel(context.headingFloor, node.level)),
         keepNext: true,
       });
     case "paragraph":
-      return inlineParagraphs(node.content, paragraphOptions);
+      return paragraph(node, context, paragraphOptions);
     case "callout":
       if (node.role === "learning-objective") return [];
-      return inlineParagraphs(
-        [{ type: "text", text: calloutLabel(node.role) }, ...node.content],
-        node.role === "instruction"
-          ? paragraphOptions
-          : { ...paragraphOptions, style: "Callout" },
-      );
-    case "question": {
-      const questionLevel = Math.min(context.parentHeading + 1, maxHeadingLevel);
-      const headingBlocks = consumePageBreak(
-        [
-          label(questionHeading(node), {
-            style: heading(questionLevel),
-            keepNext: true,
-          }),
-        ],
-        context,
-      );
-      return [
-        ...headingBlocks,
-        ...(await renderNodes(node.children, {
-          ...context,
-          enclosingQuestionLevel: questionLevel,
-          parentHeading: questionLevel,
-          keptWithFollowing: keptWithFollowingContent(node),
-        })),
-      ];
-    }
+      if (node.role === "instruction")
+        return inlineParagraphs(node.content, paragraphOptions);
+      return inlineParagraphs([...text(calloutLabel(node.role)), ...node.content], {
+        ...paragraphOptions,
+        style: "Callout",
+      });
+    case "question":
+      return question(node, context);
     case "definitionList":
       return [
-        ...(node.lead ? inlineParagraphs(node.lead, paragraphOptions) : []),
-        ...node.entries.flatMap((entry) => [
-          ...inlineParagraphs(
-            entry.term,
-            { keepNext: keepNext || Boolean(entry.definition || entry.example) },
-            { bold: true },
-          ),
-          ...(entry.definition
-            ? inlineParagraphs(entry.definition, { indent: { left: 240 }, keepNext })
-            : []),
-          ...(entry.example
-            ? inlineParagraphs(
-                [{ type: "text", text: "Example: " }, ...entry.example],
-                { indent: { left: 240 }, keepNext },
-              )
-            : []),
-        ]),
+        ...(node.lead
+          ? inlineParagraphs(node.lead, { ...paragraphOptions, keepNext: true })
+          : []),
+        ...definitionEntries(node, context, paragraphOptions),
       ];
     case "responseSpace":
       return responseSpace(node, keepNext);
@@ -574,8 +733,11 @@ export async function generateDocx(
   const children = await renderNodes(document.content, {
     assets: new Map(document.assets.map((asset) => [asset.id, asset])),
     loader,
-    enclosingQuestionLevel: 0,
+    headingFloor: 0,
     parentHeading: 0,
+    questionDepth: 0,
+    numbering: undefined,
+    inScaffold: false,
     keptWithFollowing: new Set(),
     pendingPageBreak: { value: false },
   });
@@ -606,6 +768,22 @@ export async function generateDocx(
           paragraph: normalParagraph,
         },
         ...[7, 8, 9].map((level) => ({ id: heading(level), ...headingStyle(level) })),
+        {
+          id: "Scaffold",
+          name: "Scaffold",
+          basedOn: "Normal",
+          run: { size: 24, color: "505050" },
+          paragraph: {
+            spacing: { before: 0, after: 80 },
+            shading: { fill: "F2F2F2" },
+            border: {
+              top: { ...rule, space: 4 },
+              bottom: { ...rule, space: 4 },
+              left: { ...rule, space: 4 },
+              right: { ...rule, space: 4 },
+            },
+          },
+        },
         {
           id: "Callout",
           name: "Callout",

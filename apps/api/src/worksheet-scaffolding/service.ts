@@ -19,8 +19,11 @@ import {
 } from "@oaknational/resource-adapter-moderation";
 import type { ResourceAdapterAuthenticatedTeacher } from "@oaknational/resource-adapter-contracts/server";
 import {
+  contributionIdOf,
   contributionIdsInDocument,
   getResourceNodeById,
+  walkResourceDocument,
+  type ResourceDocument,
 } from "@oaknational/resource-document";
 import { z } from "zod";
 
@@ -35,6 +38,7 @@ import {
   isRegisteredTransformationKind,
   transformationDefinitions,
 } from "../transformations/registry";
+import { TRANSFORMATION_KIND_EXTENSION_KEY } from "../transformations/contributions/contribution";
 import { offeredParamsSchema } from "../transformations/offered-params";
 import type { TransformationDefinition } from "../transformations/types";
 import {
@@ -278,8 +282,26 @@ async function readAdaptation(
         };
       }),
       withheld: withheldScaffold(latestAttempt),
+      scaffoldNames: scaffoldNames(head.storedDocument.document),
     },
   };
+}
+
+function scaffoldNames(document: ResourceDocument): Record<string, string> {
+  const names: Record<string, string> = {};
+  for (const node of walkResourceDocument(document)) {
+    const contributionId = contributionIdOf(node.extensions);
+    const kind = node.extensions?.[TRANSFORMATION_KIND_EXTENSION_KEY];
+    if (
+      contributionId === undefined ||
+      typeof kind !== "string" ||
+      !isRegisteredTransformationKind(kind)
+    )
+      continue;
+    const { name } = transformationDefinitions[kind];
+    if (name !== undefined) names[contributionId] = name;
+  }
+  return names;
 }
 
 /**

@@ -6,6 +6,7 @@ import { addSentenceStartersPrompt } from "./prompt";
 export const addSentenceStartersTransformation = defineTransformation({
   kind: "scaffold-add-sentence-starters",
   label: "Add sentence starters",
+  name: "Sentence starters",
   status: "active",
   suggestion: {
     description:

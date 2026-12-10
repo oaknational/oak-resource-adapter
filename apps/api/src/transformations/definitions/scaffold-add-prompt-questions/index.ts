@@ -7,6 +7,7 @@ import { addPromptQuestionsPrompt } from "./prompt";
 export const addPromptQuestionsTransformation = defineTransformation({
   kind: "scaffold-add-prompt-questions",
   label: "Add recall questions",
+  name: "Recall questions",
   status: "active",
   suggestion: {
     description:

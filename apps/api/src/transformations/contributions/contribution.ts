@@ -1,5 +1,6 @@
 import {
   CONTRIBUTION_EXTENSION_KEY,
+  type InlineContent,
   type ResourceDocument,
   type ResourceNode,
 } from "@oaknational/resource-document";
@@ -77,4 +78,11 @@ export function requireSupportLevel(context: ContributionContext): SupportLevel 
   }
 
   return context.supportLevel;
+}
+
+export function helpLead(suggestion: string): InlineContent {
+  return [
+    { type: "text", text: "Need help?", strong: true },
+    { type: "text", text: ` ${suggestion}` },
+  ];
 }

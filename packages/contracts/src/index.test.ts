@@ -66,6 +66,7 @@ const worksheetState = {
   pendingReview: null,
   suggestions: [],
   withheld: null,
+  scaffoldNames: {},
 } as const;
 type InternalCaller = ReturnType<typeof internalRouter.createCaller>;
 

@@ -221,3 +221,18 @@ it("renders every committed fixture without unsupported or missing-figure notice
     unmount();
   }
 });
+
+describe("inline content", () => {
+  it("renders a strong run as strong text", () => {
+    renderNode({
+      id: "lead",
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Need help?", strong: true },
+        { type: "text", text: " Try starting with:" },
+      ],
+    });
+    expect(screen.getByText("Need help?").tagName).toBe("STRONG");
+    expect(screen.getByText(/Try starting with:/).tagName).not.toBe("STRONG");
+  });
+});

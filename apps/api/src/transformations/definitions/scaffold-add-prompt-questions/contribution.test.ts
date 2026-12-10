@@ -55,7 +55,7 @@ describe("promptQuestionsContribution", () => {
     ).toBe(false);
   });
 
-  it("starts the task with the fixed lead and attributed questions", () => {
+  it("places the lead and numbered questions after the task's instructions", () => {
     const prepared = promptQuestionsContribution.prepare(context());
     const [document] = prepared.apply({
       questions: ["What is perspective?", "Which tense should you use?"],
@@ -66,9 +66,9 @@ describe("promptQuestionsContribution", () => {
     }
 
     expect(prepared.name).toBe("prompt_questions");
-    expect(revised.children[0]).toBe(task.children[0]);
-    expect(revised.children.slice(2)).toEqual(task.children.slice(1));
-    expect(revised.children[1]).toMatchObject({
+    expect(revised.children.slice(0, 2)).toEqual(task.children.slice(0, 2));
+    expect(revised.children.slice(3)).toEqual(task.children.slice(2));
+    expect(revised.children[2]).toMatchObject({
       id: "prompt-questions-1-prompt-questions",
       type: "section",
       extensions: {
@@ -78,32 +78,19 @@ describe("promptQuestionsContribution", () => {
       children: [
         {
           type: "paragraph",
+          layout: { keepWithNext: true },
           content: [
-            {
-              type: "text",
-              text: "Look back at the lesson so far and consider these questions:",
-            },
+            { type: "text", text: "Need help?", strong: true },
+            { type: "text", text: " Try using these hints:" },
           ],
         },
         {
-          type: "question",
-          label: "1",
-          children: [
-            {
-              type: "paragraph",
-              content: [{ type: "text", text: "What is perspective?" }],
-            },
-          ],
+          type: "paragraph",
+          content: [{ type: "text", text: "1. What is perspective?" }],
         },
         {
-          type: "question",
-          label: "2",
-          children: [
-            {
-              type: "paragraph",
-              content: [{ type: "text", text: "Which tense should you use?" }],
-            },
-          ],
+          type: "paragraph",
+          content: [{ type: "text", text: "2. Which tense should you use?" }],
         },
       ],
     });

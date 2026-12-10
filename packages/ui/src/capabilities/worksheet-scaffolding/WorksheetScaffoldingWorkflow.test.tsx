@@ -224,6 +224,7 @@ function readyState(
     pendingReview: null,
     suggestions: [],
     withheld: null,
+    scaffoldNames: {},
     ...overrides,
   };
 }
@@ -1555,6 +1556,24 @@ describe("WorksheetScaffoldingWorkflow", () => {
 
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
     expect(reason).toBeVisible();
+  });
+
+  it("names the pending and added scaffolds beside their tags", async () => {
+    openWorksheetScaffoldingMock.mockResolvedValueOnce(
+      opened({
+        ...readyWithPendingReviewBesideAccepted,
+        scaffoldNames: {
+          "contribution-0": "Sentence starters",
+          "contribution-1": "Vocabulary bank",
+        },
+      }),
+    );
+    renderDialog();
+
+    const pending = await screen.findByText("Vocabulary bank");
+    const added = screen.getByText("Sentence starters");
+    expect(within(pending.parentElement!).getByText("Suggested by Aila")).toBeVisible();
+    expect(within(added.parentElement!).getByText("Added to worksheet")).toBeVisible();
   });
 
   it("offers undo, retry and accept on the pending scaffold", async () => {
