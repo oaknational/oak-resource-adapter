@@ -8,7 +8,7 @@ export function scaffoldPrinciplesPart(): string {
 - use strategies and methods consistent with those taught in the lesson explanation;
 - support the pupil's thinking without supplying the answer or completing the thinking for them;
 - address one specific barrier rather than offering generic support;
-- make knowledge that is implicit in the task explicit to the pupil.
+- make knowledge that is implicit in the task explicit to the pupil, without supplying what the task assesses.
 
 Do not:
 

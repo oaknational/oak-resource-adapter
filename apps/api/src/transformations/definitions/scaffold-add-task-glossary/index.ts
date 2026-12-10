@@ -15,7 +15,7 @@ export const addTaskGlossaryTransformation = defineTransformation({
     useWhen:
       "Offer this for most tasks. The task instruction or question contains vocabulary a pupil needs to understand so that they can attempt the task, including vocabulary in the headings of a table the pupil fills in. That can be a lesson keyword, a subject-specific term, an instruction word with a subject meaning (such as hypothesis, annotate or source), or a word naming what the pupil works with or produces (such as a timeline, a bar chart or a sonnet). Judge this against the age of the pupils: younger pupils need more of a task's words explained. Offer this alongside any scaffold that supports writing the response.",
     avoidWhen:
-      "The instruction or question contains no lesson keywords, subject-specific terms, instruction words with a subject meaning or other words a pupil needs to understand to start (a short everyday instruction such as complete, fill in or calculate does not count on its own); knowing the meaning of the word is what the task assesses; or defining the word would give away the answer.",
+      "The instruction or question contains no lesson keywords, subject-specific terms, instruction words with a subject meaning or other words a pupil needs to understand to start (a short everyday instruction such as complete, fill in or calculate does not count on its own); knowing the meaning of the word is what the task assesses; defining the word would give away the answer; or the task asks the pupil to calculate, or to reason about a calculation, even when it names the method or the parts of the calculation to use.",
   },
   barriers: ["gaps-in-knowledge", "working-memory"],
   target: { scope: "node", nodeTypes: ["question"] },

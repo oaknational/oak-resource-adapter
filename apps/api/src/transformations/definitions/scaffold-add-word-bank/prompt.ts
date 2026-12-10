@@ -23,7 +23,7 @@ Include a word or term only if the pupil needs it in their answer and it is:
 - the name of a specific place, person, object or event the answer must mention;
 - a word or term the answer needs, even if the lesson didn't teach it (such as "increase" and "decrease" for describing a graph).
 
-If the resource's teacher answers or the lesson's feedback on this task include a model answer, take the words and terms from it. If not, use the words and terms from the explanation and checks for understanding that come before the task in the lesson.
+If the resource's feedback contains a model answer, use it to verify relevant language, not as an answer to copy or a source of facts the pupil is being assessed on. Otherwise use the preceding explanation and checks for understanding.
 
 List the words alone, without descriptions.
 
@@ -36,7 +36,7 @@ Never include:
 - a word or term already used in the task instruction or question;
 - a lesson keyword this task doesn't need;
 - a synonym for a word or term the lesson taught: use the lesson's word or term;
-- a word or term that is part of what the task assesses, or that would give away the answer.
+- a word or term whose independent recall or selection is itself what this task assesses, or that would give away an answer.
 
 {{lessonMaterial}}
 

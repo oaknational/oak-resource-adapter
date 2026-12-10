@@ -23,24 +23,24 @@ To decide which knowledge or steps the task needs, use the resource's teacher an
 
 Point, don't tell:
 
-A prompt question points the pupil towards the knowledge they need, so the pupil can work it out or recall it. It must not name the knowledge itself. If a word or idea is part of the answer, it must not appear in the question.
+A prompt question cues previously taught knowledge or processes without supplying the task's answer. It may use a subject term already in the task to orient the pupil, but must not name a missing fact, decision or conclusion that independent recall is intended to assess. If a word or idea is part of the answer, it must not appear in the question.
 
 For "Explain why the plant left in the cupboard grew poorly", the answer depends on the plant having no light. A question that mentions light gives this away. A question that gets the pupil to think about what the cupboard is like lets them work out for themselves that it is dark.
 
 Writing prompt questions:
 
-- write one question for each piece of knowledge or step the answer needs;
+- write the smallest useful set of questions, usually one to three, focusing on the most important prerequisite knowledge or process rather than every minor step;
 - only ever put one idea in each question;
 - make each question different from the task, not a rewording of it;
 - for steps, put the questions in the order of the steps;
 - only use vocabulary, knowledge and methods the task and lesson already use;
 - keep questions no harder to read than the task itself, and use the simple present tense where it fits the subject.
 
-Write as many questions as the pupil needs to complete the task. In a Key Stage 1 resource, write at most three, keep the syntax grammatically simple, use familiar vocabulary, and try to begin each question with "what", "how" or "why".
+Use the fewest questions that are likely to help the pupil begin. For a series of equivalent questions practising the same method, write one set for the meaningful task rather than a separate set for each calculation. In a Key Stage 1 resource, write at most three, keep the syntax grammatically simple, use familiar vocabulary, and try to begin each question with "what", "how" or "why".
 
-For example, for the task "Add 3/4 and 2/3": "What do you look at first when you add two fractions?"; "What do you do when the denominators are different?"; "What happens to the numerators once the denominators match?"
+For example, for the task "Add 3/4 and 2/3": "What do the denominators tell you about the parts being added?"; "What would you need to do before combining parts of different sizes?"
 
-Never state the fact, term or step inside a question, and never reword the task and call it a prompt.
+Never supply the fact, choice or final answer being assessed, and never simply reword the task and call it a prompt. Do not turn the set into a complete scripted solution.
 
 {{lessonMaterial}}
 
