@@ -5,6 +5,7 @@ import {
   OakFlex,
   OakLink,
   OakP,
+  OakScreenReader,
   OakSmallPrimaryButton,
   OakSmallSecondaryButton,
   OakTagFunctional,
@@ -42,10 +43,56 @@ export function ScaffoldingSuggestion({ children }: Readonly<{ children: ReactNo
         $alignSelf="flex-start"
         $background="bg-decorative3-main"
         $borderRadius="border-radius-s"
-        label="Scaffolding suggestion"
+        label="Suggested by Aila"
         useSpan
       />
       {children}
+    </OakFlex>
+  );
+}
+
+export function AddedScaffold({
+  children,
+  disabled,
+  frameRef,
+  onRemove,
+}: Readonly<{
+  children: ReactNode;
+  disabled: boolean;
+  frameRef: (node: HTMLDivElement | null) => void;
+  onRemove: () => void;
+}>) {
+  return (
+    <OakFlex
+      $background="bg-decorative1-very-subdued"
+      $ba="border-solid-s"
+      $borderColor="border-success"
+      $borderRadius="border-radius-m2"
+      $flexDirection="column"
+      $gap="spacing-24"
+      $pa="spacing-16"
+      ref={frameRef}
+      tabIndex={-1}
+    >
+      <OakTagFunctional
+        $alignSelf="flex-start"
+        $background="bg-decorative1-main"
+        $borderRadius="border-radius-s"
+        label="Added to worksheet"
+        useSpan
+      />
+      {children}
+      <OakFlex>
+        <OakLink
+          $font="body-3"
+          disabled={disabled}
+          element="button"
+          onClick={onRemove}
+          type="button"
+        >
+          Remove<OakScreenReader> scaffold</OakScreenReader>
+        </OakLink>
+      </OakFlex>
     </OakFlex>
   );
 }
@@ -107,6 +154,16 @@ export function PendingReviewControls({
         </OakP>
       </OakFlex>
       <ActionRow>
+        <OakSmallPrimaryButton disabled={disabled} iconName="tick" onClick={onAccept}>
+          Add to worksheet
+        </OakSmallPrimaryButton>
+        <OakSmallSecondaryButton
+          disabled={disabled || retryDisabled}
+          iconName="retake"
+          onClick={onRetry}
+        >
+          Try another
+        </OakSmallSecondaryButton>
         <OakSmallSecondaryButton
           disabled={disabled}
           iconName="arrow-left"
@@ -114,16 +171,6 @@ export function PendingReviewControls({
         >
           Undo
         </OakSmallSecondaryButton>
-        <OakSmallSecondaryButton
-          disabled={disabled || retryDisabled}
-          iconName="retake"
-          onClick={onRetry}
-        >
-          Retry
-        </OakSmallSecondaryButton>
-        <OakSmallPrimaryButton disabled={disabled} iconName="tick" onClick={onAccept}>
-          Accept
-        </OakSmallPrimaryButton>
       </ActionRow>
     </OakFlex>
   );

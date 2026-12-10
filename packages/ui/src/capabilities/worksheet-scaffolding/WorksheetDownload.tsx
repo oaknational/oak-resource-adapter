@@ -1,12 +1,23 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import {
+  createContext,
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   OakButtonWithDropdown,
   OakFlex,
   OakIcon,
   OakP,
   OakSecondaryButton,
+  OakSmallSecondaryButton,
   OakSpan,
 } from "@oaknational/oak-components";
 import {
@@ -16,7 +27,12 @@ import {
   type WorksheetExportVariant,
 } from "@oaknational/resource-adapter-contracts/internal";
 
-import { AiMenuButton, AiMenuSection, LearnMoreSection } from "../../AiMenu.js";
+import {
+  AiMenuAnchor,
+  AiMenuButton,
+  AiMenuSection,
+  LearnMoreSection,
+} from "../../AiMenu.js";
 import type { TrackAnalyticsEvent } from "../../analytics.js";
 import { ResourceAdapterApiError } from "../../errors.js";
 import type { GetToken, ResourceAdapterErrorHandler } from "../../publicTypes.js";
@@ -30,8 +46,9 @@ const lockedReasons: Record<
   Exclude<WorksheetDownloadAvailability, "available">,
   string
 > = {
-  original: "Accept scaffolds to access downloads",
-  review: "Accept or undo the scaffold under review to access downloads",
+  original: "Add scaffolds to the worksheet to access downloads",
+  review:
+    "Add the scaffold under review to the worksheet or undo it to access downloads",
   busy: "Wait for the worksheet to finish updating to access downloads",
   unavailable: "This worksheet isn't available to download",
 };
@@ -103,7 +120,31 @@ function refreshedMessage(availability: WorksheetDownloadAvailability): string {
     : `Worksheet refreshed. ${lockedReasons[availability]}.`;
 }
 
-export function WorksheetDownload({
+type WorksheetDownloadContextValue = Readonly<{
+  active: boolean;
+  availability: WorksheetDownloadAvailability;
+  failed: boolean;
+  feedback: string;
+  phase: ResourceDownloadState["phase"];
+  select: (target: DownloadTarget) => void;
+  tooLargeKeys: ReadonlySet<string>;
+}>;
+
+const WorksheetDownloadContext = createContext<WorksheetDownloadContextValue | null>(
+  null,
+);
+
+function useWorksheetDownloadContext(): WorksheetDownloadContextValue {
+  const context = useContext(WorksheetDownloadContext);
+  if (context === null) {
+    throw new Error("Render worksheet downloads inside WorksheetDownloadProvider.");
+  }
+  return context;
+}
+
+/** Holds one download, so every menu for it shows the same progress. */
+export function WorksheetDownloadProvider({
+  children,
   apiBaseUrl,
   getToken,
   adaptationId,
@@ -114,6 +155,7 @@ export function WorksheetDownload({
   onError,
   track,
 }: Readonly<{
+  children: ReactNode;
   apiBaseUrl: string;
   getToken: GetToken;
   adaptationId: string;
@@ -160,28 +202,56 @@ export function WorksheetDownload({
       }),
     onError,
   });
+  // useResourceDownload returns a new download on every render.
+  const latestDownload = useRef(download);
+  useEffect(() => {
+    latestDownload.current = download;
+  });
+  const select = useCallback((target: DownloadTarget) => {
+    setLastTarget(target);
+    void latestDownload.current(target);
+  }, []);
+
   const { phase } = state;
-  const active =
-    phase === "preparing" || phase === "downloading" || phase === "refreshing";
-  const failed = phase === "error" || phase === "tooLarge";
   const message = downloadMessage(state, lastTarget?.variant ?? "scaffolded");
   const feedback =
     message || (worksheetWasRefreshed ? refreshedMessage(availability) : "");
-  const select = (target: DownloadTarget) => {
-    setLastTarget(target);
-    void download(target);
-  };
-
+  const value = useMemo(
+    () => ({
+      active:
+        phase === "preparing" || phase === "downloading" || phase === "refreshing",
+      availability,
+      failed: phase === "error" || phase === "tooLarge",
+      feedback,
+      phase,
+      select,
+      tooLargeKeys,
+    }),
+    [availability, feedback, phase, select, tooLargeKeys],
+  );
   return (
-    <OakFlex
-      $alignItems={["flex-start", "center"]}
-      $flexDirection={["column", "row"]}
-      $gap="spacing-16"
-    >
+    <WorksheetDownloadContext.Provider value={value}>
+      {children}
+    </WorksheetDownloadContext.Provider>
+  );
+}
+
+function DownloadMenu({
+  align,
+  buttonComponent,
+  label,
+}: Readonly<{
+  align: "end" | "start";
+  buttonComponent: typeof OakSecondaryButton | typeof OakSmallSecondaryButton;
+  label: string;
+}>) {
+  const { active, availability, select, tooLargeKeys } = useWorksheetDownloadContext();
+  return (
+    <AiMenuAnchor align={align}>
       <OakButtonWithDropdown
-        buttonComponent={OakSecondaryButton}
+        buttonComponent={buttonComponent}
         dropdownProps={{ "aria-label": "Download worksheet", role: "menu" }}
-        primaryActionText="Download worksheet"
+        primaryActionText={label}
       >
         {availability === "available" ? (
           sections.map(({ variant, heading, filename }, index) => (
@@ -220,6 +290,24 @@ export function WorksheetDownload({
         )}
         <LearnMoreSection />
       </OakButtonWithDropdown>
+    </AiMenuAnchor>
+  );
+}
+
+export function WorksheetDownload() {
+  const { failed, feedback, phase } = useWorksheetDownloadContext();
+  return (
+    <OakFlex
+      $alignItems={["flex-start", "center"]}
+      $flexDirection={["column", "row"]}
+      $gap="spacing-16"
+      data-summary-control="download"
+    >
+      <DownloadMenu
+        align="start"
+        buttonComponent={OakSecondaryButton}
+        label="Download worksheet"
+      />
       <OakFlex
         $alignItems="center"
         $gap="spacing-8"
@@ -242,6 +330,30 @@ export function WorksheetDownload({
           {feedback}
         </OakP>
       </OakFlex>
+    </OakFlex>
+  );
+}
+
+export function CompactWorksheetDownload() {
+  const { failed, feedback } = useWorksheetDownloadContext();
+  return (
+    <OakFlex
+      $alignItems="center"
+      $columnGap="spacing-12"
+      $flexWrap="wrap"
+      data-summary-control="download"
+    >
+      <DownloadMenu
+        align="end"
+        buttonComponent={OakSmallSecondaryButton}
+        label="Download"
+      />
+      {failed && (
+        // The panel's status region announces this text, so the copy here stays silent.
+        <OakP $font="body-3" aria-hidden="true">
+          {feedback}
+        </OakP>
+      )}
     </OakFlex>
   );
 }

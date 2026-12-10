@@ -134,7 +134,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await expect(
     worksheet.getByText("Vocabulary you could include:", { exact: true }),
   ).toHaveCount(0);
-  const suggestion = worksheet.getByText("Scaffolding suggestion", { exact: true });
+  const suggestion = worksheet.getByText("Suggested by Aila", { exact: true });
   await expect(suggestion).toHaveCount(0);
 
   await drawer.getByRole("button", { name: "Add a word bank", exact: true }).click();
@@ -171,7 +171,9 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
     }
     await route.fulfill({ response, json: body });
   });
-  await worksheet.getByRole("button", { name: "Accept", exact: true }).click();
+  await worksheet
+    .getByRole("button", { name: "Add to worksheet", exact: true })
+    .click();
   await expect(drawer.getByRole("status", { name: "Worksheet status" })).toContainText(
     "Preparing your scaffolds…",
   );
@@ -179,19 +181,25 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
     name: "Download worksheet",
     exact: true,
   });
-  await expect(downloadButton).toHaveCount(0);
-  holdSuggestionProgress = false;
-
-  let preparations = 0;
-  page.on("request", (request) => {
-    if (request.url().includes("worksheetScaffolding.prepareExport")) preparations += 1;
-  });
+  await expect(
+    drawer.getByRole("heading", { name: "Preparing your scaffolds…" }),
+  ).toHaveCount(0);
+  await expect(worksheet.getByText("compare", { exact: true })).toBeVisible();
   await downloadButton.click({ timeout: 30_000 });
   const scaffoldedDocx = drawer.getByRole("menuitem", {
     name: "Scaffolded_worksheet.docx",
     exact: true,
   });
   await expect(scaffoldedDocx).toBeEnabled({ timeout: 30_000 });
+  await expect(drawer.getByRole("status", { name: "Worksheet status" })).toContainText(
+    "Preparing your scaffolds…",
+  );
+  holdSuggestionProgress = false;
+
+  let preparations = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("worksheetScaffolding.prepareExport")) preparations += 1;
+  });
   await page.route(
     "**/adapter-proxy/resource-artifacts/*",
     (route) => route.fulfill({ status: 503 }),
@@ -221,7 +229,7 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   ).toBeVisible();
   await expect(worksheet.getByText("compare", { exact: true })).toBeVisible();
   await expect(
-    worksheet.getByRole("button", { name: "Accept", exact: true }),
+    worksheet.getByRole("button", { name: "Add to worksheet", exact: true }),
   ).toHaveCount(0);
   await expect(
     worksheet.getByRole("button", { name: "Remove scaffold", exact: true }),
@@ -244,8 +252,91 @@ test("adapts, accepts, downloads, resumes and removes a scaffold without losing 
   await expect(
     worksheet.getByText("Vocabulary you could include:", { exact: true }),
   ).toHaveCount(0);
-  const removedXml = await downloadWorksheetXml(page, drawer);
-  expect(removedXml).not.toContain("Vocabulary you could include:");
+  await expect(downloadButton).toHaveCount(0);
+});
+
+// Not @deployment-safe: trackAdaptation needs a local database and servers.
+test("keeps keyboard focus clear of the summary bar and failure banner on a small screen", async ({
+  page,
+  clearLessonAdaptations,
+  trackAdaptation,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 600 });
+  const { drawer, worksheet } = await openFreshScaffolding(
+    page,
+    scaffoldingLessons.focusNotObscured,
+    { clearLessonAdaptations, trackAdaptation },
+  );
+  const nextSuggestion = drawer
+    .getByRole("group", { name: "Suggested scaffolds" })
+    .first()
+    .getByRole("button")
+    .first();
+  const add = worksheet.getByRole("button", { name: "Add to worksheet", exact: true });
+  const removeButtons = worksheet.getByRole("button", { name: "Remove scaffold" });
+  await expect(nextSuggestion).toBeEnabled({ timeout: 30_000 });
+  await nextSuggestion.click();
+  await expect(add).toBeEnabled({ timeout: 30_000 });
+  await add.click();
+  await expect(removeButtons).toHaveCount(1, { timeout: 30_000 });
+
+  await expect(nextSuggestion).toBeEnabled({ timeout: 30_000 });
+  await nextSuggestion.click();
+  await expect(add).toBeEnabled({ timeout: 30_000 });
+  // The suggestions that follow the second scaffold fail, so the failure banner
+  // sticks below the bar while the teacher tabs back up the worksheet.
+  await page.route(/worksheetScaffolding\.accept(?:\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const entry of Array.isArray(body) ? body : [body]) {
+      const state = entry.result?.data;
+      if (state?.resourceDocumentId) {
+        state.job = {
+          id: "11111111-1111-4111-8111-111111111111",
+          kind: "suggestions.generate",
+          status: "failed",
+          failureMessage: null,
+        };
+      }
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await add.click();
+  await expect(drawer.getByRole("alert")).toBeVisible({ timeout: 30_000 });
+  await expect(removeButtons).toHaveCount(2);
+
+  await removeButtons.last().focus();
+  await expect(page.getByTestId("worksheet-scaffolding-bar")).toBeVisible();
+  const firstRemove = await removeButtons.first().elementHandle();
+  let reachedFirstScaffold = false;
+  for (let step = 0; step < 50 && !reachedFirstScaffold; step += 1) {
+    await page.keyboard.press("Shift+Tab");
+    const focus = await page.evaluate((target) => {
+      const active = document.activeElement;
+      const bar = document.querySelector('[data-testid="worksheet-scaffolding-bar"]');
+      const banner = document.querySelector('[role="alert"]')?.parentElement;
+      if (!(active instanceof HTMLElement) || !bar || !banner) return null;
+      return {
+        inWorksheet: active.closest("article") !== null,
+        isFirstScaffold: active === target,
+        name: active.textContent?.trim() ?? "",
+        pinnedBottom: Math.max(
+          bar.getBoundingClientRect().bottom,
+          banner.getBoundingClientRect().bottom,
+        ),
+        top: active.getBoundingClientRect().top,
+      };
+    }, firstRemove);
+    expect(focus, "the bar and the failure banner stay pinned").not.toBeNull();
+    expect(focus?.inWorksheet, "Shift+Tab stays in the worksheet").toBe(true);
+    expect(
+      focus?.top,
+      `"${focus?.name}" is hidden behind the pinned content`,
+    ).toBeGreaterThanOrEqual((focus?.pinnedBottom ?? 0) - 1);
+    reachedFirstScaffold = focus?.isFirstScaffold ?? false;
+  }
+  expect(reachedFirstScaffold, "Shift+Tab reaches the first scaffold").toBe(true);
 });
 
 // Not @deployment-safe: opening the drawer creates an adaptation and queues a

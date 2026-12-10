@@ -16,6 +16,7 @@ const emailAddress = process.env.E2E_CLERK_USER_EMAIL as string;
 export const scaffoldingLessons = {
   applyingASuggestion:
     "explain-how-the-quotient-is-affected-when-the-divisor-is-equal-to-the-dividend",
+  focusNotObscured: "subordination-with-because",
   generatingSuggestions: "the-river-nile",
   moderationFailing: "what-greek-myths-can-tell-us-about-ancient-greece",
   moderationGuidance: "using-trace-tables",
@@ -73,7 +74,7 @@ export async function expectRenderedWorksheet(drawer: Locator, title: string) {
 export async function expectSuggestionsReady(drawer: Locator) {
   const failure = drawer.getByRole("heading", { name: "We couldn't find scaffolds" });
   const ready = drawer.getByRole("status").filter({
-    hasText: /There (are|is) .+ suggested scaffolds?\. Review and accept/,
+    hasText: /(ready below|more to review)\./,
   });
   await expect(ready.or(failure).first()).toBeVisible({ timeout: 30_000 });
   await expect(failure).toHaveCount(0);

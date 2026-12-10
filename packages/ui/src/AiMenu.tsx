@@ -7,12 +7,58 @@ import {
   OakLeftAlignedButton,
   OakScreenReader,
   OakSpan,
+  getBreakpoint,
   useDropdownContext,
   type OakIconName,
 } from "@oaknational/oak-components";
+import { styled } from "styled-components";
 
 /** A placeholder until the real page exists. */
 export const ABOUT_OAKS_AI_URL = "https://www.oaknationalacademy.com/ai";
+
+// The dropdown sizes to its anchor, which is only as wide as the button. On a
+// narrow screen a bar wraps the button to the left, so the menu opens rightwards.
+const MenuAnchor = styled.div<{ $align: "end" | "start" }>`
+  [role="menu"] {
+    left: 0;
+    max-width: min(20rem, calc(100vw - 3rem));
+    width: max-content;
+  }
+
+  @media (min-width: ${getBreakpoint("small")}px) {
+    [role="menu"] {
+      ${({ $align }) => ($align === "end" ? "left: auto; right: 0;" : "")}
+    }
+  }
+`;
+
+/** Wraps an OakButtonWithDropdown opened inside the dialog. */
+export function AiMenuAnchor({
+  align,
+  children,
+  ...data
+}: Readonly<
+  { align: "end" | "start"; children: ReactNode } & Record<`data-${string}`, string>
+>) {
+  return (
+    <MenuAnchor
+      {...data}
+      $align={align}
+      // The dialog's focus lock closes the whole dialog on an Escape it sees
+      // first, unless the event is marked handled; the dropdown closes either way.
+      onKeyDown={(event) => {
+        if (
+          event.key === "Escape" &&
+          event.currentTarget.querySelector('[aria-expanded="true"]') !== null
+        ) {
+          event.preventDefault();
+        }
+      }}
+    >
+      {children}
+    </MenuAnchor>
+  );
+}
 
 export function AiMenuSection({
   children,

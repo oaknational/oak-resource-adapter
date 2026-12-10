@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback } from "react";
 import {
   OakBox,
   OakFlex,
@@ -14,21 +14,6 @@ import {
 import type { WorksheetScaffoldingState } from "@oaknational/resource-adapter-contracts/internal";
 
 type ScaffoldSuggestion = WorksheetScaffoldingState["suggestions"][number];
-
-export function QuestionCard({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <OakFlex
-      $background="bg-primary"
-      $ba="border-solid-s"
-      $borderColor="border-neutral-lighter"
-      $borderRadius="border-radius-m2"
-      $flexDirection="column"
-      $pa="spacing-20"
-    >
-      {children}
-    </OakFlex>
-  );
-}
 
 export function groupSuggestionsByTarget(
   suggestions: WorksheetScaffoldingState["suggestions"],
@@ -84,7 +69,7 @@ export function ScaffoldProgress({ isWorking }: Readonly<{ isWorking: boolean }>
   }, []);
 
   return (
-    <OakBox role="status">
+    <OakBox $position="relative" $zIndex="in-front" role="status">
       {isWorking && (
         <OakFlex $alignItems="center" $gap="spacing-8" ref={focusOnMount} tabIndex={-1}>
           <OakFlex $alignItems="center" $justifyContent="center" $width="spacing-24">
@@ -150,7 +135,7 @@ export function SuggestionGroup({
               type="button"
               variant="secondary"
             >
-              No scaffold required
+              Not needed
             </OakLink>
           </OakLI>
         </OakUL>

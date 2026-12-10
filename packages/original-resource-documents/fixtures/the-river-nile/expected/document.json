@@ -15,20 +15,6 @@
       ]
     },
     {
-      "id": "outcome",
-      "layout": {
-        "keepWithNext": true
-      },
-      "type": "callout",
-      "role": "learning-objective",
-      "content": [
-        {
-          "type": "text",
-          "text": "I can describe where and when the Ancient Egyptians lived and explain why the River Nile was important for them."
-        }
-      ]
-    },
-    {
       "id": "task-a",
       "type": "task",
       "children": [
