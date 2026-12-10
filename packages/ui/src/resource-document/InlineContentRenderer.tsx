@@ -66,19 +66,19 @@ function MathRun({ run }: Readonly<{ run: Extract<InlineRun, { type: "math" }> }
   );
 }
 
+function TextRun({ run }: Readonly<{ run: Extract<InlineRun, { type: "text" }> }>) {
+  return run.strong ? <strong>{run.text}</strong> : run.text;
+}
+
 export function InlineContentRenderer({
   content,
 }: Readonly<{ content: InlineContent }>) {
+  // Position, because a run can legitimately repeat within one piece of content,
+  // and content is immutable once parsed.
   return content.map((run, index) =>
     run.type === "text" ? (
-      run.strong ? (
-        <strong key={index}>{run.text}</strong>
-      ) : (
-        run.text
-      )
+      <TextRun key={index} run={run} />
     ) : (
-      // Position, because an expression can legitimately repeat within one run
-      // of content, and content is immutable once parsed.
       <MathRun key={index} run={run} />
     ),
   );

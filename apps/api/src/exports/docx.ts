@@ -587,6 +587,62 @@ function definitionEntries(
   ]);
 }
 
+function paragraph(
+  node: Extract<ResourceNode, { type: "paragraph" }>,
+  context: RenderContext,
+  paragraphOptions: IParagraphOptions,
+): Paragraph[] {
+  const { numbering } = context;
+  if (numbering === undefined) return inlineParagraphs(node.content, paragraphOptions);
+  const numbered = numbering.prompt === node && numbering.number !== undefined;
+  const marked = numbering.closing === node && numbering.marks !== undefined;
+  return inlineParagraphs(numberedContent(node, numbering), {
+    ...paragraphOptions,
+    // Display maths splits the paragraph; the number and marks stay with it.
+    chain: numbered || marked,
+    ...(numbered ? { first: numberedIndent(context) } : {}),
+  });
+}
+
+async function question(
+  node: Extract<ResourceNode, { type: "question" }>,
+  context: RenderContext,
+): Promise<Block[]> {
+  const numbering: QuestionNumbering = {
+    prompt: questionPrompt(node),
+    closing: questionClosing(node),
+    number: formattedQuestionLabel(node),
+    marks: marksText(node),
+  };
+  const inner: RenderContext = {
+    ...context,
+    headingFloor: context.parentHeading,
+    questionDepth: context.questionDepth + 1,
+    numbering,
+    keptWithFollowing: keptWithFollowingContent(node),
+  };
+  const numberText = [
+    numbering.prompt === undefined ? numbering.number : undefined,
+    numbering.closing === undefined ? numbering.marks : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const standalone = numberText
+    ? consumePageBreak(
+        [
+          new Paragraph({
+            style: context.inScaffold ? "Scaffold" : "Normal",
+            keepNext: true,
+            ...numberedIndent(inner),
+            children: textRuns(numberText),
+          }),
+        ],
+        context,
+      )
+    : [];
+  return [...standalone, ...(await renderNodes(node.children, inner))];
+}
+
 async function renderNode(
   node: ResourceNode,
   context: RenderContext,
@@ -613,19 +669,8 @@ async function renderNode(
         style: heading(headingLevel(context.headingFloor, node.level)),
         keepNext: true,
       });
-    case "paragraph": {
-      const { numbering } = context;
-      if (numbering === undefined)
-        return inlineParagraphs(node.content, paragraphOptions);
-      const numbered = numbering.prompt === node && numbering.number !== undefined;
-      const marked = numbering.closing === node && numbering.marks !== undefined;
-      return inlineParagraphs(numberedContent(node, numbering), {
-        ...paragraphOptions,
-        // Display maths splits the paragraph; the number and marks stay with it.
-        chain: numbered || marked,
-        ...(numbered ? { first: numberedIndent(context) } : {}),
-      });
-    }
+    case "paragraph":
+      return paragraph(node, context, paragraphOptions);
     case "callout":
       if (node.role === "learning-objective") return [];
       if (node.role === "instruction")
@@ -634,41 +679,8 @@ async function renderNode(
         ...paragraphOptions,
         style: "Callout",
       });
-    case "question": {
-      const numbering: QuestionNumbering = {
-        prompt: questionPrompt(node),
-        closing: questionClosing(node),
-        number: formattedQuestionLabel(node),
-        marks: marksText(node),
-      };
-      const inner: RenderContext = {
-        ...context,
-        headingFloor: context.parentHeading,
-        questionDepth: context.questionDepth + 1,
-        numbering,
-        keptWithFollowing: keptWithFollowingContent(node),
-      };
-      const numberText = [
-        numbering.prompt === undefined ? numbering.number : undefined,
-        numbering.closing === undefined ? numbering.marks : undefined,
-      ]
-        .filter(Boolean)
-        .join(" ");
-      const standalone = numberText
-        ? consumePageBreak(
-            [
-              new Paragraph({
-                style: context.inScaffold ? "Scaffold" : "Normal",
-                keepNext: true,
-                ...numberedIndent(inner),
-                children: textRuns(numberText),
-              }),
-            ],
-            context,
-          )
-        : [];
-      return [...standalone, ...(await renderNodes(node.children, inner))];
-    }
+    case "question":
+      return question(node, context);
     case "definitionList":
       return [
         ...(node.lead
