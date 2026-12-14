@@ -65,7 +65,9 @@ test("shows the API state, a capability-based trigger, and the adapter sidebar, 
     .toBeGreaterThan(0);
   await expectRenderedWorksheet(sidebar, title);
   await expect(
-    sidebar.getByRole("heading", { level: 5, name: "Question 1" }),
+    sidebar
+      .getByRole("region", { name: /^Task A/ })
+      .getByRole("heading", { level: 5, name: "Question 1" }),
   ).toBeVisible();
 
   await page.keyboard.press("Escape");
