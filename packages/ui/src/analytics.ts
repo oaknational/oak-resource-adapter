@@ -192,6 +192,7 @@ type LessonAiMenuEvent =
     }>
   | Readonly<{
       name: "Teaching Materials Selected";
+      componentType: "lesson_ai_menu_item";
       teachingMaterialType: TeachingMaterial["analyticsType"];
     }>
   | Readonly<{ name: "About Oak AI Selected"; componentType: "lesson_ai_menu_item" }>

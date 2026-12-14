@@ -88,6 +88,7 @@ export function LessonAiMenu({
                 onSelect={() =>
                   track({
                     name: "Teaching Materials Selected",
+                    componentType: "lesson_ai_menu_item",
                     teachingMaterialType: analyticsType,
                   })
                 }
