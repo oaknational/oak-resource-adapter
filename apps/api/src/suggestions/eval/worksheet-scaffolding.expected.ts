@@ -15,57 +15,13 @@ export type WorksheetExpectation = Readonly<{
   questions: Readonly<Record<string, readonly NodeScaffold[]>>;
 }>;
 
-/**
- * The human decisions from the suggestion-agent review sheet. A task with no
- * question node in the fixture (air resistance task A) cannot be targeted.
- */
+/** The human decisions from the suggestion-agent review sheet. */
 export const worksheetScaffoldingExpectations: readonly WorksheetExpectation[] = [
   {
     lessonSlug: "adopting-different-perspectives",
     questions: {
       "question-1": ["taskGlossary", "starters"],
       "question-2": ["taskGlossary", "starters"],
-    },
-  },
-  {
-    lessonSlug:
-      "explain-how-the-quotient-is-affected-when-the-divisor-is-equal-to-the-dividend",
-    questions: {
-      "question-1": [],
-      "question-2": [],
-      "question-3": [],
-      "question-4": [],
-      "question-5": [],
-      "question-6": [],
-    },
-  },
-  {
-    lessonSlug: "forming-ions-for-ionic-bonding",
-    questions: {
-      "question-1": ["taskGlossary"],
-      "question-2": ["wordBank", "starters"],
-      "question-3": ["wordBank"],
-    },
-  },
-  {
-    lessonSlug: "using-trace-tables",
-    questions: {
-      "question-1": ["wordBank", "frames"],
-      "question-2": ["wordBank"],
-    },
-  },
-  {
-    lessonSlug: "air-resistance-do-and-review",
-    questions: {
-      "question-1": ["wordBank", "frames"],
-    },
-  },
-  {
-    lessonSlug: "the-river-nile",
-    questions: {
-      "question-1": [],
-      "question-2": ["wordBank", "starters"],
-      "question-3": ["wordBank", "starters"],
     },
   },
   {

@@ -129,7 +129,8 @@ export const originalResourceDocumentFixtureManifest = [
   oakWorksheetFixture({
     lessonSlug: "adopting-different-perspectives",
     title: "Adopting different perspectives",
-    description: "Provisional extraction markup for an Oak KS2 English worksheet.",
+    description:
+      "Provisional extraction markup for an Oak KS2 English worksheet; bulleted techniques adapted as a table.",
     programmeSlug: "english-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
@@ -169,7 +170,7 @@ export const originalResourceDocumentFixtureManifest = [
     lessonSlug: "air-resistance-do-and-review",
     title: "Air resistance: do and review",
     description:
-      "Provisional worksheet excerpt for Oak KS2 Science; tables and diagrams adapted for parser coverage.",
+      "Provisional extraction markup for an Oak KS2 science worksheet; a drawing stands in for one photograph and the others are omitted.",
     programmeSlug: "science-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
@@ -183,8 +184,7 @@ export const originalResourceDocumentFixtureManifest = [
   oakWorksheetFixture({
     lessonSlug: "the-river-nile",
     title: "The River Nile",
-    description:
-      "Provisional worksheet excerpt for Oak KS2 History; tables and diagrams adapted for parser coverage.",
+    description: "Provisional extraction markup for an Oak KS2 history worksheet.",
     programmeSlug: "history-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
@@ -197,7 +197,7 @@ export const originalResourceDocumentFixtureManifest = [
     lessonSlug: "what-greek-myths-can-tell-us-about-ancient-greece",
     title: "What Greek myths can tell us about Ancient Greece",
     description:
-      "Provisional worksheet extraction for Oak KS2 History; tables and diagrams adapted for parser coverage.",
+      "Provisional extraction markup for an Oak KS2 history worksheet; diagram redrawn and character illustrations adapted as a table.",
     programmeSlug: "history-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",

@@ -17,13 +17,15 @@ let question: QuestionNode;
 beforeAll(async () => {
   worksheet = await originalResourceDocuments.get({
     source: "oak",
-    lessonSlug: "adopting-different-perspectives",
-    programmeSlug: "english-primary-ks2",
+    lessonSlug: "the-river-nile",
+    programmeSlug: "history-primary-ks2",
     resourceType: "worksheet",
   });
-  const first = getResourceNodesByType(worksheet, "question")[0];
+  const first = getResourceNodesByType(worksheet, "question").find((node) =>
+    node.children.some((child) => child.type === "responseSpace"),
+  );
   if (first === undefined) {
-    throw new Error("The fixture has no question.");
+    throw new Error("The fixture has no question with a response space.");
   }
   question = first;
 });
@@ -79,7 +81,7 @@ describe("chunkTasksContribution", () => {
   it("rejects a step containing only a number", () => {
     const { schema } = chunkTasksContribution.prepare(context());
 
-    expect(schema.safeParse({ steps: ["1.", "2. Write the scene"] }).success).toBe(
+    expect(schema.safeParse({ steps: ["1.", "2. Write your answer"] }).success).toBe(
       false,
     );
   });
@@ -87,7 +89,7 @@ describe("chunkTasksContribution", () => {
   it("places attributed numbered steps beneath the task before its response space", () => {
     const prepared = chunkTasksContribution.prepare(context());
     const output = prepared.schema.parse({
-      steps: ["1. Plan the scene", "Step 2: Write the scene"],
+      steps: ["1. Recall what the Nile gave people", "Step 2: Write your answer"],
     });
     const [document] = prepared.apply(output);
     const transformedQuestion = getResourceNodesByType(document, "question").find(
@@ -117,11 +119,11 @@ describe("chunkTasksContribution", () => {
         },
         {
           type: "paragraph",
-          content: [{ type: "text", text: "Step 1: Plan the scene" }],
+          content: [{ type: "text", text: "Step 1: Recall what the Nile gave people" }],
         },
         {
           type: "paragraph",
-          content: [{ type: "text", text: "Step 2: Write the scene" }],
+          content: [{ type: "text", text: "Step 2: Write your answer" }],
         },
       ],
     });

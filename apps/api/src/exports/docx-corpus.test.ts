@@ -81,8 +81,8 @@ describe("DOCX worksheetFixture() exports", () => {
       await generateDocx(expectedDocument, { embedFigures: false }),
     );
     for (const value of [1, 3, 5]) {
-      expect(paragraphs.map(unnumbered)).toContain(
-        `Complete ${value} = ${value} × □ and ${value} ÷ ${value} = □.`,
+      expect(paragraphs.map(text)).toEqual(
+        expect.arrayContaining([`${value} = ${value} × □`, `${value} ÷ ${value} = □`]),
       );
     }
   });
@@ -124,7 +124,7 @@ describe("DOCX worksheetFixture() exports", () => {
     const { body } = unpack(
       await generateDocx(expectedDocument, { embedFigures: false }),
     );
-    for (const prefix of ["The Nile carried", "Around 3,000 BCE"]) {
+    for (const prefix of ["Why was the River Nile", "Why did the River Nile"]) {
       const index = body.findIndex((node) => unnumbered(node).startsWith(prefix));
       expect(index).toBeGreaterThan(-1);
       expect(enabled([body[index]!], "w:keepNext")).toHaveLength(1);
@@ -192,7 +192,11 @@ describe("DOCX worksheetFixture() exports", () => {
       prefix: "Use a periodic table",
       nextTag: "w:tbl",
     },
-    { fixtureId: "the-river-nile", prefix: "Write the meaning", nextTag: "w:tbl" },
+    {
+      fixtureId: "what-we-know-about-ancient-greece",
+      prefix: "Write a list of things",
+      nextTag: "w:tbl",
+    },
   ])(
     "keeps the table prompt with its table in $fixtureId",
     async ({ fixtureId, prefix, nextTag }) => {
@@ -252,7 +256,7 @@ describe("DOCX worksheetFixture() exports", () => {
     expect(groups[1]).toEqual(groups[0]);
   });
 
-  it("keeps every stem paragraph with its table", async () => {
+  it("keeps every stem paragraph with its diagram", async () => {
     const { expectedDocument } = await loadOriginalResourceDocumentFixture(
       "what-greek-myths-can-tell-us-about-ancient-greece",
     );
@@ -262,10 +266,11 @@ describe("DOCX worksheetFixture() exports", () => {
     const start = body.findIndex((node) =>
       text(node).startsWith("Add notes to the diagram"),
     );
-    const table = body.findIndex(
-      (node, index) => index > start && Object.hasOwn(node, "w:tbl"),
+    const diagram = body.findIndex(
+      (node, index) => index > start && text(node).includes("labelled Zeus, Hera"),
     );
-    const stem = body.slice(start, table);
+    expect(diagram).toBeGreaterThan(start);
+    const stem = body.slice(start, diagram);
     expect(stem.length).toBeGreaterThan(1);
     for (const node of stem) expect(enabled([node], "w:keepNext")).toHaveLength(1);
   });
@@ -302,7 +307,7 @@ describe("DOCX worksheetFixture() exports", () => {
   it.each([
     {
       fixtureId: "adopting-different-perspectives",
-      prefixes: ["Write the same scene", "Write an internal monologue"],
+      prefixes: ["We just saw", "Now, let’s put"],
     },
     {
       fixtureId: "air-resistance-do-and-review",

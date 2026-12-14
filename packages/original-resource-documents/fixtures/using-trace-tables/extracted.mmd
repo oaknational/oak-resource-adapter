@@ -29,9 +29,9 @@ Task A: Explain how to trace variable values
 :::
 
 :::oak-question {id="question-1" number="1"}
-Explain what a trace table is and describe how and why programmers use one.
+Explain what a trace table is and describe how and why programmers use them.
 
-:::oak-answer-space {id="question-1-response" kind="lines" lines="8"}
+:::oak-answer-space {id="question-1-response" kind="box"}
 :::
 :::
 :::
@@ -42,19 +42,81 @@ Explain what a trace table is and describe how and why programmers use one.
 Task B: Trace values in a while loop
 :::
 
-:::oak-question {id="question-2" number="2"}
+:::oak-question {id="question-2" number="1"}
+:::oak-paragraph {id="question-2-text"}
 Create a trace table to trace the values of line, variable, count and conditions in this program.
-
-:::oak-code-block {id="countdown-program"}
-from time import sleep
-count = 5
-while count != 0:
-    print(count)
-    count = count - 1
-    sleep(1)
 :::
 
-:::oak-answer-space {id="question-2-response" kind="grid"}
+:::oak-paragraph {id="question-2-instruction"}
+Use the trace table to trace through the code.
+:::
+
+:::oak-code-block {id="countdown-program"}
+1  from time import sleep
+2  count = 5
+3  while count != 0:
+4      print(count)
+5      count = count - 1
+6      sleep(1)
+:::
+
+:::oak-table {id="countdown-trace-table" role="trace-table"}
+line | variable: count | condition: count!=0 | output
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+:::
+:::
+
+:::oak-question {id="question-3" number="2"}
+:::oak-paragraph {id="question-3-text"}
+Create a trace table to trace the values of line, variable, count and conditions in this program.
+:::
+
+:::oak-paragraph {id="question-3-instruction"}
+Use the trace table to trace through the code.
+:::
+
+:::oak-code-block {id="even-numbers-program"}
+1  number = 2
+2  while number < 11:
+3      print(number)
+4      number = number + 2
+:::
+
+:::oak-table {id="even-numbers-trace-table" role="trace-table"}
+line | variable: number | condition: number<11 | output
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
+? | ? | ? | ?
 :::
 :::
 :::
