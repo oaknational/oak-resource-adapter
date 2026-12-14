@@ -36,12 +36,12 @@ test("shows the API state, a capability-based trigger, and the adapter sidebar, 
   const menuButton = page.getByRole("button", { name: "Adapt with AI", exact: true });
   await expect(menuButton).toBeVisible();
   const menuButtonBox = await menuButton.boundingBox();
-  const metadataHeadingBox = await page
-    .getByRole("heading", { name: "Lesson metadata" })
+  const detailsHeadingBox = await page
+    .getByRole("heading", { name: "Lesson details" })
     .boundingBox();
   expect(menuButtonBox).not.toBeNull();
-  expect(metadataHeadingBox).not.toBeNull();
-  expect(menuButtonBox!.y).toBeLessThan(metadataHeadingBox!.y);
+  expect(detailsHeadingBox).not.toBeNull();
+  expect(menuButtonBox!.y).toBeLessThan(detailsHeadingBox!.y);
 
   await menuButton.focus();
   await page.keyboard.press("Enter");

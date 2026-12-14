@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import shared from "./shared.module.css";
+import styles from "./ViewAs.module.css";
 
 const SIGNED_OUT = "signed-out";
 
@@ -49,7 +49,7 @@ export function ViewAsControl() {
   }
 
   return (
-    <nav aria-label="View as" className={shared.modeSwitch}>
+    <nav aria-label="View as" className={styles.viewAs}>
       <Link
         aria-current={viewAsSignedOut ? undefined : "page"}
         href={hrefFor(false)}

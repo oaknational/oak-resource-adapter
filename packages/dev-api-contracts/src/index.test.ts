@@ -10,6 +10,7 @@ import {
   modelInvocationResponseSchema,
   moderationSmokeRequestSchema,
   moderationSmokeResponseSchema,
+  lessonDetailsResponseSchema,
   oakMaterialRequestSchema,
   oakMaterialResponseSchema,
   eligibilityEvaluationRequestSchema,
@@ -295,6 +296,21 @@ const responses: ReadonlyArray<readonly [string, z.ZodType, unknown]> = [
           params: { supportLevel: "low" },
           reason: "The question uses unfamiliar vocabulary.",
           targetBlockId: "question-1",
+        },
+      ],
+    },
+  ],
+  [
+    "lesson details",
+    lessonDetailsResponseSchema,
+    {
+      outcome: "I can describe a limestone landscape.",
+      keyLearningPoints: ["Limestone is a sedimentary rock."],
+      keywords: [{ keyword: "Clints", description: "exposed blocks of limestone" }],
+      misconceptions: [
+        {
+          misconception: "Clints are a type of rock.",
+          response: "Clints are a feature of limestone landscapes.",
         },
       ],
     },

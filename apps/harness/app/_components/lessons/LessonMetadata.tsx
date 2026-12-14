@@ -4,10 +4,8 @@ import type { LessonScenario } from "../../scenario-types";
 
 export function LessonMetadata({ scenario }: Readonly<{ scenario: LessonScenario }>) {
   return (
-    <section aria-labelledby="lesson-metadata-heading">
-      <h2 className={shared.sectionHeading} id="lesson-metadata-heading">
-        Lesson metadata
-      </h2>
+    <details className={`${shared.markupDetails} ${styles.metadata}`}>
+      <summary>Lesson metadata</summary>
       <dl className={shared.metadataGrid}>
         <div>
           <dt>Unit</dt>
@@ -68,6 +66,6 @@ export function LessonMetadata({ scenario }: Readonly<{ scenario: LessonScenario
           View the lesson on Oak
         </a>
       </p>
-    </section>
+    </details>
   );
 }

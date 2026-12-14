@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { styled } from "styled-components";
 import {
   OakFlex,
   OakGrid,
@@ -117,6 +118,17 @@ const workflowContainerStyle = {
   minHeight: "calc(100dvh - 11rem - 1px)",
 } as const;
 
+// OakLink's variants colour the link navy, which disappears on the dark banner.
+const InvertedLink = styled(OakLink)`
+  &&,
+  &&:visited,
+  &&:hover,
+  &&:active {
+    color: inherit;
+    outline-color: currentColor;
+  }
+`;
+
 function BetaNotice() {
   return (
     <OakFlex $alignItems="center" $gap="spacing-12">
@@ -130,14 +142,13 @@ function BetaNotice() {
       />
       <OakP $color="text-inverted" $font="body-3">
         This is a new feature &ndash;{" "}
-        <OakLink
-          color="text-inverted"
+        <InvertedLink
           href={FEEDBACK_FORM_URL}
           rel="noopener noreferrer"
           target="_blank"
         >
           your feedback
-        </OakLink>{" "}
+        </InvertedLink>{" "}
         will help us improve it.
       </OakP>
     </OakFlex>

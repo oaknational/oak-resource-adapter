@@ -25,7 +25,7 @@ vi.mock("../ai/dev-invoker", () => ({
   createDevModelInvoker: model.createInvoker,
 }));
 
-const { getDevLessonMaterial } = await import("./dev-service");
+const { getDevLessonDetails, getDevLessonMaterial } = await import("./dev-service");
 
 const identity = {
   lessonSlug: "adopting-different-perspectives",
@@ -116,5 +116,28 @@ describe("development lesson material", () => {
       warning: expect.stringContaining("the lesson has no transcript"),
     });
     expect(model.invokeStructured).not.toHaveBeenCalled();
+  });
+
+  it("reads the lesson details without running a model", async () => {
+    const misconceptions = [
+      { misconception: "Both sides agree.", response: "Each side saw it differently." },
+    ];
+    curriculum.fetch.mockResolvedValue(
+      buildLesson({
+        identity,
+        keyLearningPoints: ["An event can be told from more than one side."],
+        keywords: [{ keyword: "perspective", description: "A point of view." }],
+        misconceptions,
+        outcome: "I can retell an event from another perspective.",
+      }),
+    );
+
+    await expect(getDevLessonDetails(identity)).resolves.toStrictEqual({
+      outcome: "I can retell an event from another perspective.",
+      keyLearningPoints: ["An event can be told from more than one side."],
+      keywords: [{ keyword: "perspective", description: "A point of view." }],
+      misconceptions,
+    });
+    expect(model.createInvoker).not.toHaveBeenCalled();
   });
 });
