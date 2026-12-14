@@ -113,7 +113,6 @@ export type CapabilityAnalyticsEvent =
       componentType: "download_menu_item";
       format: "docx";
       lessonSlug: string;
-      lessonName: string;
       subjectSlug: string;
       keyStageSlug: string;
       yearGroupSlug: string;

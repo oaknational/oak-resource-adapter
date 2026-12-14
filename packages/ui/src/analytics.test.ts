@@ -27,7 +27,6 @@ type ReviewedProperty =
   | "format"
   | "jobKind"
   | "keyStageSlug"
-  | "lessonName"
   | "lessonSlug"
   | "limitKind"
   | "moderationCategories"

@@ -23,7 +23,6 @@ const propertyNames = {
   jobId: "Job Id",
   jobKind: "Job Kind",
   keyStageSlug: "Key Stage Slug",
-  lessonName: "Lesson Name",
   lessonSlug: "Lesson Slug",
   limitKind: "Limit Kind",
   moderationCategories: "Moderation Categories",

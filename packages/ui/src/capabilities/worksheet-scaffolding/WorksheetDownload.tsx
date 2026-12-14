@@ -196,7 +196,6 @@ export function WorksheetDownloadProvider({
         componentType: "download_menu_item",
         format: target.format,
         lessonSlug: lesson.lessonSlug,
-        lessonName: lesson.title,
         subjectSlug: lesson.subjectSlug,
         keyStageSlug: lesson.keyStageSlug,
         yearGroupSlug: lesson.yearGroupSlug,

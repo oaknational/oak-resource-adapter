@@ -39,7 +39,6 @@ const lesson = {
 } as const;
 const downloadedLesson = {
   lessonSlug: lesson.lessonSlug,
-  lessonName: lesson.title,
   subjectSlug: lesson.subjectSlug,
   keyStageSlug: lesson.keyStageSlug,
   yearGroupSlug: lesson.yearGroupSlug,
