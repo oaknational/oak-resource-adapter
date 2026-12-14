@@ -110,8 +110,15 @@ export type CapabilityAnalyticsEvent =
   | Readonly<{
       name: "Adapted Resource Downloaded" | "Original Resource Downloaded";
       adaptationId: string;
-      componentType: "download_button" | "download_menu_item";
+      componentType: "download_menu_item";
       format: "docx";
+      lessonSlug: string;
+      lessonName: string;
+      subjectSlug: string;
+      keyStageSlug: string;
+      yearGroupSlug: string;
+      /** A list because Avo shares Resource Type with OWA's multi-resource downloads. */
+      resourceType: readonly ["worksheet"];
     }>
   | Readonly<{
       name: "Transformation Preview Displayed";

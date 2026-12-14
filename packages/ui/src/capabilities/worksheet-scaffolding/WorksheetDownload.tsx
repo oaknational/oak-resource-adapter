@@ -20,6 +20,7 @@ import {
   OakSmallSecondaryButton,
   OakSpan,
 } from "@oaknational/oak-components";
+import type { LessonContext } from "@oaknational/resource-adapter-contracts";
 import {
   worksheetExportFormats,
   type WorksheetDownloadAvailability,
@@ -149,6 +150,7 @@ export function WorksheetDownloadProvider({
   getToken,
   adaptationId,
   resourceDocumentId,
+  lesson,
   availability,
   onRefresh,
   worksheetWasRefreshed = false,
@@ -160,6 +162,7 @@ export function WorksheetDownloadProvider({
   getToken: GetToken;
   adaptationId: string;
   resourceDocumentId: string;
+  lesson: LessonContext;
   availability: WorksheetDownloadAvailability;
   onRefresh: () => Promise<void>;
   worksheetWasRefreshed?: boolean;
@@ -192,6 +195,12 @@ export function WorksheetDownloadProvider({
         adaptationId,
         componentType: "download_menu_item",
         format: target.format,
+        lessonSlug: lesson.lessonSlug,
+        lessonName: lesson.title,
+        subjectSlug: lesson.subjectSlug,
+        keyStageSlug: lesson.keyStageSlug,
+        yearGroupSlug: lesson.yearGroupSlug,
+        resourceType: ["worksheet"],
       }),
     onFailed: () =>
       track({

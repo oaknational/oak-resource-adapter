@@ -26,17 +26,23 @@ type ReviewedProperty =
   | "componentType"
   | "format"
   | "jobKind"
+  | "keyStageSlug"
+  | "lessonName"
+  | "lessonSlug"
   | "limitKind"
   | "moderationCategories"
   | "name"
+  | "resourceType"
   | "reviewAction"
   | "safetyResult"
   | "startMode"
+  | "subjectSlug"
   | "suggestionCount"
   | "supportLevel"
   | "termsVersion"
   | "transformationKind"
-  | "transformationKinds";
+  | "transformationKinds"
+  | "yearGroupSlug";
 
 it("carries only reviewed properties on menu events", () => {
   expectTypeOf<EventProperty<LessonAiMenuAnalyticsEvent>>().toEqualTypeOf<

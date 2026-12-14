@@ -775,6 +775,7 @@ function renderReadyWorkflow({
         apiBaseUrl={workflowProps.apiBaseUrl}
         availability={downloadAvailability(state)}
         getToken={workflowProps.getToken}
+        lesson={workflowProps.lesson}
         onError={workflowProps.onError}
         onRefresh={refresh}
         resourceDocumentId={state.value.resourceDocumentId}

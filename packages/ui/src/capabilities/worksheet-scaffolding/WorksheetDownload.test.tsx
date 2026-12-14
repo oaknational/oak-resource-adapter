@@ -28,12 +28,30 @@ const documentIdentity = {
 const prepared = {
   artifactId: "33333333-3333-4333-8333-333333333333",
 };
+const lesson = {
+  lessonSlug: "adopting-different-perspectives",
+  programmeSlug: "english-primary-ks2",
+  title: "Adopting different perspectives",
+  subjectSlug: "english",
+  keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
+  availableResources: ["worksheet"],
+} as const;
+const downloadedLesson = {
+  lessonSlug: lesson.lessonSlug,
+  lessonName: lesson.title,
+  subjectSlug: lesson.subjectSlug,
+  keyStageSlug: lesson.keyStageSlug,
+  yearGroupSlug: lesson.yearGroupSlug,
+  resourceType: ["worksheet"],
+};
 const fetchMock = vi.mocked(fetchResourceArtifact);
 function props() {
   return {
     apiBaseUrl: "https://adapter.example/api/",
     getToken: vi.fn().mockResolvedValue("token"),
     ...documentIdentity,
+    lesson,
     availability: "available" as WorksheetDownloadAvailability,
     onRefresh: vi.fn().mockResolvedValue(undefined),
     onError: vi.fn(),
@@ -146,6 +164,7 @@ it("downloads the original worksheet with its own artifact and success event", a
         adaptationId: documentIdentity.adaptationId,
         componentType: "download_menu_item",
         format: "docx",
+        ...downloadedLesson,
       },
     ],
   ]);
@@ -176,6 +195,7 @@ it("reports each completed download, not a failed attempt", async () => {
     componentType: "download_menu_item",
     format: "docx",
     name: "Adapted Resource Downloaded",
+    ...downloadedLesson,
   });
 });
 
