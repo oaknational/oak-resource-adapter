@@ -58,29 +58,29 @@
     "styled-components": ">=5.3.11"
   },
   "devDependencies": {
-    "@oaknational/oak-components": "^3.32.1",
+    "@oaknational/oak-components": "^3.34.0",
     "@portabletext/react": "^4.0.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
+    "@testing-library/user-event": "^14.6.14",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
-    "next": "^16.4.6",
+    "next": "^16.5.0",
     "next-cloudinary": "^7.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "styled-components": "^6.7.0",
     "tsup": "^9.0.0",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@oaknational/resource-adapter-contracts": "workspace:*",
     "@oaknational/resource-document": "workspace:*",
-    "@trpc/client": "11.32.2"
+    "@trpc/client": "11.36.6"
   }
 }
