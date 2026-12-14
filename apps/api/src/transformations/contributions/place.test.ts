@@ -25,13 +25,15 @@ const scaffold: ResourceNode = {
 beforeAll(async () => {
   worksheet = await originalResourceDocuments.get({
     source: "oak",
-    lessonSlug: "adopting-different-perspectives",
-    programmeSlug: "english-primary-ks2",
+    lessonSlug: "the-river-nile",
+    programmeSlug: "history-primary-ks2",
     resourceType: "worksheet",
   });
-  const first = getResourceNodesByType(worksheet, "question")[0];
+  const first = getResourceNodesByType(worksheet, "question").find((node) =>
+    node.children.some((child) => child.type === "responseSpace"),
+  );
   if (first === undefined) {
-    throw new Error("The fixture has no question.");
+    throw new Error("The fixture has no question with a response space.");
   }
   question = first;
 });
