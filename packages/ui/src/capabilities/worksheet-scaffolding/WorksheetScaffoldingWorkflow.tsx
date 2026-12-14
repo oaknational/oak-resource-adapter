@@ -223,10 +223,12 @@ function BarStatus({
 function PendingScaffoldFrame({
   children,
   isRetryingReview,
+  name,
   reviewControls,
 }: Readonly<{
   children: ReactNode;
   isRetryingReview: boolean;
+  name: string | undefined;
   reviewControls: ReactNode;
 }>) {
   const focusAfter = useFocusAfterLoadingScreen(isRetryingReview);
@@ -235,7 +237,7 @@ function PendingScaffoldFrame({
     <OakBox ref={focusAfter.frame} tabIndex={-1}>
       <ScaffoldProgress isWorking={isRetryingReview} />
       {!isRetryingReview && (
-        <ScaffoldingSuggestion>
+        <ScaffoldingSuggestion name={name}>
           {children}
           {reviewControls}
         </ScaffoldingSuggestion>
@@ -248,6 +250,7 @@ function frameContributionContent(
   {
     acceptedRef,
     isRetryingReview,
+    name,
     onRemove,
     pendingReview,
     removeDisabled,
@@ -255,6 +258,7 @@ function frameContributionContent(
   }: Readonly<{
     acceptedRef: (node: HTMLDivElement | null) => void;
     isRetryingReview: boolean;
+    name: string | undefined;
     onRemove: () => void;
     pendingReview: boolean;
     removeDisabled: boolean;
@@ -265,12 +269,18 @@ function frameContributionContent(
   return pendingReview ? (
     <PendingScaffoldFrame
       isRetryingReview={isRetryingReview}
+      name={name}
       reviewControls={reviewControls}
     >
       {children}
     </PendingScaffoldFrame>
   ) : (
-    <AddedScaffold disabled={removeDisabled} frameRef={acceptedRef} onRemove={onRemove}>
+    <AddedScaffold
+      disabled={removeDisabled}
+      frameRef={acceptedRef}
+      name={name}
+      onRemove={onRemove}
+    >
       {children}
     </AddedScaffold>
   );
@@ -690,6 +700,7 @@ function renderReadyWorkflow({
         {
           acceptedRef: inPlaceFocus.focusIfAccepted(contributionId),
           isRetryingReview,
+          name: state.value.scaffoldNames[contributionId],
           onRemove: () => removeContribution(contributionId),
           pendingReview: pendingReview?.contributionId === contributionId,
           // Removal waits for the pending scaffold to be accepted or undone.

@@ -6,6 +6,7 @@ import { addWordBankPrompt } from "./prompt";
 export const addWordBankTransformation = defineTransformation({
   kind: "scaffold-add-word-bank",
   label: "Add a word bank",
+  name: "Vocabulary bank",
   status: "active",
   suggestion: {
     description: "Adds the vocabulary a pupil needs for one question.",

@@ -1,10 +1,11 @@
 import {
   definePreparedContribution,
+  helpLead,
   type TransformationContribution,
 } from "../../contributions/contribution";
 import { applyLineList, lineListSchemaOf } from "../../contributions/line-list";
 
-const LEAD = "You could begin your answer like this:";
+const LEAD = helpLead("Try starting with:");
 
 export const sentenceStartersContribution: TransformationContribution = {
   prepare: (context) =>

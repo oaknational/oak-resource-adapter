@@ -57,9 +57,10 @@ test(
       .click();
 
     await expect(lessonHeading(page)).toHaveText("Forming ions for ionic bonding");
-    await expect(
-      page.getByText("Structure and bonding", { exact: true }),
-    ).toBeVisible();
+    const unit = page.getByText("Structure and bonding", { exact: true });
+    await expect(unit).toBeHidden();
+    await page.getByText("Lesson metadata", { exact: true }).click();
+    await expect(unit).toBeVisible();
     await page.getByText("Browse extracted markup").click();
     await expect(
       page.getByLabel("Extracted markup for Forming ions for ionic bonding"),
@@ -96,8 +97,11 @@ test(
 
     await load.click();
 
-    await expect(page.getByText("Oak is unreachable.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled();
+    const material = page.getByRole("region", {
+      name: "What Oak publishes for this lesson",
+    });
+    await expect(material.getByText("Oak is unreachable.")).toBeVisible();
+    await expect(material.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(requests).toBe(1);
   },
 );

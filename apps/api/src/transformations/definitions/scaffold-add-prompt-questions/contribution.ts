@@ -5,14 +5,15 @@ import type { InlineContent, ResourceNode } from "@oaknational/resource-document
 import {
   contributionExtensions,
   definePreparedContribution,
+  helpLead,
 } from "../../contributions/contribution";
-import { insertAtStart } from "../../contributions/place";
+import { insertAfterIntroduction } from "../../contributions/place";
 import type {
   ContributionContext,
   TransformationContribution,
 } from "../../contributions/contribution";
 
-const LEAD = "Look back at the lesson so far and consider these questions:";
+const LEAD = helpLead("Try using these hints:");
 
 const promptQuestionsSchema = z.strictObject({
   questions: z
@@ -40,7 +41,8 @@ function promptQuestions(
       {
         id: `${context.contributionId}-prompt-questions-lead`,
         type: "paragraph",
-        content: text(LEAD),
+        layout: { keepWithNext: true },
+        content: LEAD,
         extensions,
       },
       ...questions.map((question, index) => {
@@ -48,17 +50,9 @@ function promptQuestions(
 
         return {
           id: `${context.contributionId}-prompt-question-${number}`,
-          type: "question" as const,
-          label: String(number),
+          type: "paragraph" as const,
+          content: text(`${number}. ${question}`),
           extensions,
-          children: [
-            {
-              id: `${context.contributionId}-prompt-question-${number}-text`,
-              type: "paragraph" as const,
-              content: text(question),
-              extensions,
-            },
-          ],
         };
       }),
     ],
@@ -76,7 +70,7 @@ export const promptQuestionsContribution: TransformationContribution = {
       name: "prompt_questions",
       schema: promptQuestionsSchema,
       apply: (output) => [
-        insertAtStart(
+        insertAfterIntroduction(
           context.document,
           promptQuestions(context, output.questions),
           task.id,

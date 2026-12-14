@@ -11,7 +11,7 @@ import type {
   ResourceNode,
 } from "@oaknational/resource-document";
 
-import { insertAtStart, insertBefore, insertBeneath } from "./place";
+import { insertAfterIntroduction, insertBefore, insertBeneath } from "./place";
 
 let worksheet: ResourceDocument;
 let question: QuestionNode;
@@ -151,37 +151,69 @@ describe("insertBefore", () => {
   });
 });
 
-describe("insertAtStart", () => {
+describe("insertAfterIntroduction", () => {
   const heading: ResourceNode = {
     id: "task-heading",
     type: "heading",
     level: 2,
     content: [{ type: "text", text: "Task A" }],
   };
+  const instruction: ResourceNode = {
+    id: "instruction",
+    type: "callout",
+    role: "instruction",
+    content: [{ type: "text", text: "Answer the following questions." }],
+  };
 
   function taskWith(children: ResourceNode[]): ResourceDocument {
     return { ...worksheet, content: [{ id: "task", type: "task", children }] };
   }
 
-  it("leads the target's children after its heading", () => {
-    const placed = insertAtStart(taskWith([heading, question]), scaffold, "task");
+  it("places the node after the task's instructions, before its first question", () => {
+    const placed = insertAfterIntroduction(
+      taskWith([heading, instruction, question, question]),
+      scaffold,
+      "task",
+    );
 
     expect(getResourceNodeById(placed, "task")).toMatchObject({
-      children: [heading, scaffold, question],
+      children: [heading, instruction, scaffold, question, question],
     });
   });
 
-  it("leads a target that has no heading", () => {
-    const placed = insertAtStart(taskWith([question]), scaffold, "task");
+  it("keeps reference material that comes before the first question with the instructions", () => {
+    const grid: ResourceNode = {
+      id: "letter-grid",
+      type: "table",
+      role: "reference",
+      rows: [[{ kind: "content", content: [{ type: "text", text: "A" }] }]],
+    };
+    const placed = insertAfterIntroduction(
+      taskWith([heading, instruction, grid, question]),
+      scaffold,
+      "task",
+    );
 
     expect(getResourceNodeById(placed, "task")).toMatchObject({
-      children: [scaffold, question],
+      children: [heading, instruction, grid, scaffold, question],
+    });
+  });
+
+  it("ends a target that holds only introduction", () => {
+    const placed = insertAfterIntroduction(
+      taskWith([heading, instruction]),
+      scaffold,
+      "task",
+    );
+
+    expect(getResourceNodeById(placed, "task")).toMatchObject({
+      children: [heading, instruction, scaffold],
     });
   });
 
   it("refuses a target that holds no children", () => {
-    expect(() => insertAtStart(taskWith([heading]), scaffold, "task-heading")).toThrow(
-      /has no children to lead/,
-    );
+    expect(() =>
+      insertAfterIntroduction(taskWith([heading]), scaffold, "task-heading"),
+    ).toThrow(/has no children/);
   });
 });

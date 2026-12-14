@@ -18,8 +18,8 @@ export function tableColumnWidths(
         .map((run) => (run.type === "text" ? run.text : readableMathText(run.value)))
         .join("");
       for (const word of text.split(/\s+/u)) {
-        // Twips: approximate a wide 11 pt glyph, plus cell margins. Cap outliers such as URLs.
-        const estimate = Math.min(2400, Array.from(word).length * 150 + 200);
+        // Twips: approximate a wide 14 pt glyph, plus cell margins. Cap outliers such as URLs.
+        const estimate = Math.min(3000, Array.from(word).length * 190 + 200);
         preferred[column] = Math.max(preferred[column]!, estimate);
       }
     });

@@ -3,17 +3,19 @@ import {
   type LessonIdentity,
 } from "@oaknational/resource-adapter-curriculum";
 import { oakMaterialRequestSchema } from "@oaknational/resource-adapter-dev-api-contracts";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-export function parseDevLessonMaterialIdentity(input: unknown): LessonIdentity {
-  return oakMaterialRequestSchema.parse(input).lesson;
-}
+import { getCorsHeaders } from "../cors";
+import {
+  createDevOptionsHandler,
+  devRouteNotFound,
+  devRoutesEnabled,
+} from "../dev-routes";
 
-export function devLessonMaterialErrorResponse(
-  error: unknown,
-  headers: HeadersInit,
-): Response {
+const allowedMethods = "POST, OPTIONS";
+
+function errorResponse(error: unknown, headers: HeadersInit): Response {
   if (error instanceof z.ZodError) {
     return NextResponse.json(
       { error: "The lesson material request is invalid." },
@@ -30,4 +32,25 @@ export function devLessonMaterialErrorResponse(
     { error: "The lesson material could not be read." },
     { headers, status: 500 },
   );
+}
+
+/** The handlers for a `/dev` route that reads something about one lesson. */
+export function createDevLessonRoute(
+  read: (identity: LessonIdentity) => Promise<unknown>,
+) {
+  return {
+    OPTIONS: createDevOptionsHandler(allowedMethods),
+    async POST(request: NextRequest): Promise<Response> {
+      if (!devRoutesEnabled()) {
+        return devRouteNotFound();
+      }
+      const headers = getCorsHeaders(request, allowedMethods);
+      try {
+        const { lesson } = oakMaterialRequestSchema.parse(await request.json());
+        return NextResponse.json(await read(lesson), { headers });
+      } catch (error) {
+        return errorResponse(error, headers);
+      }
+    },
+  };
 }

@@ -152,6 +152,8 @@ export type TransformationDefinition<
   kind: TKind;
   /** Teacher-facing. */
   label: string;
+  /** Labels the scaffold in the scaffolding view; never written into the worksheet. */
+  name?: string;
   /** Oak lesson material this definition selectively consumes. */
   materialRequirements?: readonly OakMaterialRequirement[];
   outputs: TransformationOutputs;

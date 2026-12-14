@@ -7,6 +7,7 @@ import { chunkTasksPrompt } from "./prompt";
 export const chunkTasksTransformation = defineTransformation({
   kind: "scaffold-chunk-tasks",
   label: "Break the task into ordered steps",
+  name: "Task steps",
   status: "retired",
   suggestion: {
     description: "Breaks one multi-stage task into a short sequence of ordered steps.",

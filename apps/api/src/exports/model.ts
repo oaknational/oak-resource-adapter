@@ -1,16 +1,16 @@
 // Format-independent readings of the resource model. A second exporter must
 // reproduce these decisions identically, so they do not belong in a renderer.
 
-import type { ResourceNode } from "@oaknational/resource-document";
+import { contributionIdOf, type ResourceNode } from "@oaknational/resource-document";
 
 const calloutLabels = {
-  instruction: "Instructions",
   note: "Note",
   warning: "Warning",
 } as const;
 
 const responseSpaceDefaults = { lines: 4, box: 6, grid: 6 } as const;
 
+type QuestionNode = Extract<ResourceNode, { type: "question" }>;
 type ResponseSpaceNode = Extract<ResourceNode, { type: "responseSpace" }>;
 
 export const missingImageText = "Image unavailable in this document";
@@ -19,15 +19,43 @@ export function calloutLabel(role: keyof typeof calloutLabels): string {
   return `${calloutLabels[role]}: `;
 }
 
-export function questionHeading(
-  node: Extract<ResourceNode, { type: "question" }>,
-): string {
-  const parts = ["Question"];
-  if (node.label) parts.push(node.label);
-  if (node.marks !== undefined) {
-    parts.push(`(${node.marks} ${node.marks === 1 ? "mark" : "marks"})`);
-  }
-  return parts.join(" ");
+/** "3" becomes "3."; a label ending in punctuation, such as "7(a)", is kept as it is. */
+export function formattedQuestionLabel(node: QuestionNode): string | undefined {
+  if (node.label === undefined) return undefined;
+  return /[\p{L}\p{N}]$/u.test(node.label) ? `${node.label}.` : node.label;
+}
+
+export function marksText(node: QuestionNode): string | undefined {
+  if (node.marks === undefined) return undefined;
+  return `(${node.marks} ${node.marks === 1 ? "mark" : "marks"})`;
+}
+
+type ParagraphNode = Extract<ResourceNode, { type: "paragraph" }>;
+
+/** The paragraph that opens a question, which carries its number. */
+export function questionPrompt(node: QuestionNode): ParagraphNode | undefined {
+  const first = leavesOf(node.children)[0]?.node;
+  return first?.type === "paragraph" ? first : undefined;
+}
+
+/**
+ * The question's last paragraph, which carries its marks. A question can open
+ * with background before the instruction a pupil answers, so this is not the prompt.
+ */
+export function questionClosing(node: QuestionNode): ParagraphNode | undefined {
+  return ownParagraphs(node.children).at(-1);
+}
+
+function ownParagraphs(nodes: readonly ResourceNode[]): ParagraphNode[] {
+  return nodes.flatMap((child) => {
+    if (isScaffold(child)) return [];
+    if (child.type === "paragraph") return [child];
+    return child.type === "section" ? ownParagraphs(child.children) : [];
+  });
+}
+
+export function isScaffold(node: ResourceNode): boolean {
+  return contributionIdOf(node.extensions) !== undefined;
 }
 
 export function unsupportedText(

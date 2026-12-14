@@ -30,7 +30,7 @@ import type { ImageLoader } from "./images";
 setupDocxTests();
 
 describe("DOCX synthetic node semantics", () => {
-  it("renders questions inside nested sections and preserves heading six and optional labels/marks", async () => {
+  it("numbers questions inside nested sections from their labels and marks, without headings", async () => {
     const document = documentWith([
       {
         id: "section",
@@ -65,12 +65,14 @@ describe("DOCX synthetic node semantics", () => {
     const { paragraphs } = unpack(await generateDocx(document));
     expect(paragraphs.map((node) => [text(node), paragraphStyle(node)])).toEqual([
       ["Deep heading", "Heading6"],
-      ["Question 7(a) (1 mark)", "Heading7"],
-      ["Nested prompt", "Normal"],
-      ["Question (0 marks)", "Heading7"],
-      ["Question", "Heading7"],
-      ["Question B", "Heading7"],
+      ["7(a)\tNested prompt (1 mark)", "Normal"],
+      ["(0 marks)", "Normal"],
+      ["B.", "Normal"],
     ]);
+    expect(attributes(one([paragraphs[1]!], "w:ind"))).toMatchObject({
+      "w:left": "425",
+      "w:hanging": "425",
+    });
   });
 
   it("renders every definition-list variation without inventing missing definitions or examples", async () => {
@@ -364,12 +366,95 @@ describe("DOCX synthetic node semantics", () => {
     },
   );
 
-  it("consumes a pending break at a question heading before rendering its children", async () => {
+  it("numbers a question at its opening and puts its marks after the last of its text", async () => {
+    const document = documentWith([
+      {
+        id: "question",
+        type: "question",
+        label: "1",
+        marks: 4,
+        children: [
+          paragraph("background", "A kettle provides 8 000 J of energy per second."),
+          paragraph("part-a", "a) Calculate the energy provided to the water."),
+          {
+            id: "scaffold",
+            type: "section",
+            extensions: { "oak:contribution": "scaffold" },
+            children: [paragraph("hint", "Need help? Try starting with:")],
+          },
+          { id: "answer", type: "responseSpace", kind: "lines", lines: 4 },
+        ],
+      },
+    ]);
+
+    const { paragraphs } = unpack(
+      await generateDocx(document, { embedFigures: false }),
+    );
+
+    expect(paragraphs.map(text).slice(0, 3)).toEqual([
+      "1.\tA kettle provides 8 000 J of energy per second.",
+      "a) Calculate the energy provided to the water. (4 marks)",
+      "Need help? Try starting with:",
+    ]);
+  });
+
+  it("keeps a question number and marks with a display-maths prompt", async () => {
+    const document = documentWith([
+      {
+        id: "question",
+        type: "question",
+        label: "2",
+        marks: 2,
+        children: [
+          {
+            id: "equation",
+            type: "paragraph",
+            content: [{ type: "math", value: "x + 1 = 4", display: true }],
+          },
+        ],
+      },
+    ]);
+
+    const { paragraphs } = unpack(
+      await generateDocx(document, { embedFigures: false }),
+    );
+
+    expect(paragraphs.map(text)).toEqual(["2.\t", "x + 1 = 4", " (2 marks)"]);
+    expect(paragraphs.map((node) => enabled([node], "w:keepNext").length > 0)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("keeps a scaffold's lead with its first line", async () => {
+    const document = documentWith([
+      {
+        id: "bank",
+        type: "definitionList",
+        lead: inline("Need help? Try using these words:"),
+        entries: [{ term: inline("ion") }, { term: inline("shell") }],
+      },
+    ]);
+
+    const { paragraphs } = unpack(
+      await generateDocx(document, { embedFigures: false }),
+    );
+
+    expect(paragraphs.map((node) => enabled([node], "w:keepNext").length > 0)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it("consumes a pending break at a question's numbered prompt", async () => {
     const document = documentWith([
       { ...paragraph("before", "Before"), layout: { breakAfter: "page" } },
       {
         id: "question",
         type: "question",
+        label: "1",
         children: [
           { ...paragraph("prompt", "Prompt"), layout: { breakAfter: "page" } },
         ],
@@ -379,21 +464,14 @@ describe("DOCX synthetic node semantics", () => {
     const { paragraphs, body } = unpack(
       await generateDocx(document, { embedFigures: false }),
     );
-    expect(paragraphs.map(text)).toEqual([
-      "Before",
-      "",
-      "Question",
-      "Prompt",
-      "",
-      "After",
-    ]);
+    expect(paragraphs.map(text)).toEqual(["Before", "", "1.\tPrompt", "", "After"]);
     expect(enabled(body, "w:pageBreakBefore")).toHaveLength(2);
-    for (const index of [1, 4])
+    for (const index of [1, 3])
       expect(enabled([paragraphs[index]!], "w:pageBreakBefore")).toHaveLength(1);
   });
 
   it.each([
-    ["instruction", "Instructions: Aim", "Normal"],
+    ["instruction", "Aim", "Normal"],
     ["note", "Note: Aim", "Callout"],
     ["warning", "Warning: Aim", "Callout"],
   ] as const)("labels a %s callout", async (role, expected, style) => {
@@ -428,7 +506,7 @@ describe("DOCX synthetic node semantics", () => {
   });
 
   it.each([1, 2, 3, 4])(
-    "keeps a level-%i heading inside a question below the question's own heading",
+    "keeps a level-%i heading inside a question below the heading the question falls under",
     async (level) => {
       const document = documentWith([
         { id: "top", type: "heading", level: 1, content: inline("Worksheet") },
@@ -449,8 +527,7 @@ describe("DOCX synthetic node semantics", () => {
 
       expect(paragraphs.map((node) => [text(node), paragraphStyle(node)])).toEqual([
         ["Worksheet", "Heading1"],
-        ["Question", "Heading2"],
-        ["Part one", `Heading${Math.max(3, level)}`],
+        ["Part one", `Heading${Math.max(2, level)}`],
         ["Prompt", "Normal"],
         ["After the question", "Normal"],
       ]);
@@ -849,8 +926,7 @@ describe("DOCX question grouping", () => {
 
       const lead = beforeFirstTable(body);
       expect(lead.map(text)).toEqual([
-        "Question 1",
-        "Draw the ion.",
+        "1.\tDraw the ion.",
         "1 step 1",
         "1 step 2",
         "1 step 3",
@@ -896,7 +972,7 @@ describe("DOCX question grouping", () => {
       ]);
 
       const lead = beforeFirstTable(body);
-      expect(lead.length).toBeGreaterThan(4);
+      expect(lead.length).toBeGreaterThan(3);
       expect(keptNext(lead)).toEqual(lead.map(() => true));
     },
   );
@@ -925,8 +1001,7 @@ describe("DOCX question grouping", () => {
 
     const lead = beforeFirstTable(body);
     expect(lead.map(text)).toEqual([
-      "Question 1",
-      "Explain how an ion forms.",
+      "1.\tExplain how an ion forms.",
       "You could begin your answer like this:",
       "Metals form positive ions because",
       "Vocabulary you could include:",
@@ -967,7 +1042,7 @@ describe("DOCX question grouping", () => {
       ]),
     ]);
 
-    const second = body.findIndex((node) => text(node) === "Question 2");
+    const second = body.findIndex((node) => text(node) === "2.\tSecond prompt.");
     const [box, spacer] = body.slice(second - 2, second);
     expect(Object.hasOwn(box!, "w:tbl")).toBe(true);
     expect(enabled([box!], "w:keepNext")).toHaveLength(0);
@@ -999,8 +1074,7 @@ describe("DOCX question grouping", () => {
       );
       expect(keptNext([body[broken - 1]!])).toEqual([false]);
       expect(body.map(text).filter(Boolean)).toEqual([
-        "Question 1",
-        "Draw the ion.",
+        "1.\tDraw the ion.",
         "1 step 1",
         "1 step 2",
         "1 step 3",
@@ -1020,7 +1094,7 @@ describe("DOCX question grouping", () => {
       ),
     ]);
 
-    const lead = paragraphs.filter((node) => /^(Draw|1 step)/.test(text(node)));
+    const lead = paragraphs.filter((node) => /^(1\.\tDraw|1 step)/.test(text(node)));
     expect(keptNext(lead)).toEqual([true, true, false, true, true]);
   });
 
@@ -1053,7 +1127,7 @@ describe("DOCX question grouping", () => {
     ]);
 
     const lead = beforeFirstTable(body);
-    expect(lead).toHaveLength(6);
+    expect(lead).toHaveLength(5);
     expect(keptNext(lead)).toEqual(lead.map(() => true));
   });
 
@@ -1068,7 +1142,7 @@ describe("DOCX question grouping", () => {
     ]);
 
     const lead = beforeFirstTable(body);
-    expect(lead).toHaveLength(5);
+    expect(lead).toHaveLength(4);
     expect(keptNext(lead)).toEqual(lead.map(() => true));
   });
 
@@ -1086,7 +1160,7 @@ describe("DOCX question grouping", () => {
 
     const [writing, box] = select(body, "w:tbl");
     const lead = body.slice(0, body.indexOf(writing!));
-    expect(lead).toHaveLength(1 + 60 + 5);
+    expect(lead).toHaveLength(60 + 5);
     expect(keptNext(lead)).toEqual(lead.map(() => true));
     expect(rows(writing!)).toHaveLength(40);
     for (const row of rows(writing!))
@@ -1095,5 +1169,94 @@ describe("DOCX question grouping", () => {
     expectRowHeight(boxRow!, 2400);
     expect(enabled([boxRow!], "w:cantSplit")).toHaveLength(1);
     expect(enabled(body, "w:pageBreakBefore")).toHaveLength(0);
+  });
+});
+
+describe("DOCX scaffolds and worksheet styles", () => {
+  const scaffoldExtensions = { "oak:contribution": "scaffold-1" };
+
+  it("renders each scaffold as its own box, with a bold 'Need help?' and one-line definitions", async () => {
+    const document = documentWith([
+      {
+        id: "question",
+        type: "question",
+        label: "1",
+        children: [
+          paragraph("prompt", "Explain how an ion forms."),
+          {
+            id: "starters",
+            type: "section",
+            extensions: scaffoldExtensions,
+            children: [
+              {
+                id: "starters-lead",
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "Need help?", strong: true },
+                  { type: "text", text: " Try starting with:" },
+                ],
+              },
+              paragraph("starter-1", "Metals form positive ions because"),
+            ],
+          },
+          {
+            id: "bank",
+            type: "definitionList",
+            extensions: { "oak:contribution": "scaffold-2" },
+            lead: inline("Words"),
+            entries: [
+              { term: inline("ion"), definition: inline("a charged particle") },
+            ],
+          },
+          { id: "answer", type: "responseSpace", kind: "box" },
+        ],
+      },
+    ]);
+
+    const { paragraphs, part } = unpack(
+      await generateDocx(document, { embedFigures: false }),
+    );
+
+    expect(paragraphs.map((node) => [text(node), paragraphStyle(node)])).toEqual([
+      ["1.\tExplain how an ion forms.", "Normal"],
+      ["Need help? Try starting with:", "Scaffold"],
+      ["Metals form positive ions because", "Scaffold"],
+      ["", "Normal"],
+      ["Words", "Scaffold"],
+      ["ion – a charged particle", "Scaffold"],
+      ["", "Normal"],
+      ["", "Normal"],
+    ]);
+    const [needHelp, suggestion] = select(children(paragraphs[1]!), "w:r");
+    expect(enabled([needHelp!], "w:b")).toHaveLength(1);
+    expect(enabled([suggestion!], "w:b")).toHaveLength(0);
+    for (const index of [1, 2, 4, 5])
+      expect(attributes(one([paragraphs[index]!], "w:ind"))).toEqual({
+        "w:left": "425",
+      });
+    const scaffoldStyle = find(part("word/styles.xml"), "w:style").filter(
+      (node) => attributes(node)["w:styleId"] === "Scaffold",
+    );
+    expect(attributes(one(scaffoldStyle, "w:sz"))["w:val"]).toBe("24");
+    expect(attributes(one(scaffoldStyle, "w:color"))["w:val"]).toBe("505050");
+    expect(find(scaffoldStyle, "w:pBdr")).toHaveLength(1);
+  });
+
+  it("sizes the title and task headings, and rules off the title", async () => {
+    const { part } = unpack(
+      await generateDocx(worksheetFixture(), { embedFigures: false }),
+    );
+    const style = (id: string) =>
+      find(part("word/styles.xml"), "w:style").filter(
+        (node) => attributes(node)["w:styleId"] === id,
+      );
+
+    expect(attributes(one(style("Heading1"), "w:sz"))["w:val"]).toBe("36");
+    expect(attributes(one(style("Heading2"), "w:sz"))["w:val"]).toBe("32");
+    expect(attributes(one(style("Heading1"), "w:bottom"))).toMatchObject({
+      "w:val": "single",
+      "w:sz": "24",
+    });
+    expect(find(style("Heading2"), "w:pBdr")).toHaveLength(0);
   });
 });

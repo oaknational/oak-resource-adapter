@@ -3,6 +3,7 @@
 import { OakLoadingSpinner } from "@oaknational/oak-components";
 
 import { LessonAiPanel } from "../shared/LessonAiPanel";
+import { LessonDetails } from "./LessonDetails";
 import { LessonMetadata } from "./LessonMetadata";
 import { OakMaterialPanel } from "./OakMaterialPanel";
 import { ScenarioLayout } from "../shared/ScenarioLayout";
@@ -77,6 +78,11 @@ export function LessonScenarioView({
               />
             )}
           </div>
+          <LessonDetails
+            key={`${lesson.programmeSlug}/${lesson.lessonSlug}`}
+            lessonSlug={lesson.lessonSlug}
+            programmeSlug={lesson.programmeSlug}
+          />
           <LessonMetadata scenario={scenario} />
           <OakMaterialPanel scenario={scenario} />
           <WorksheetPanel scenario={scenario} />

@@ -110,6 +110,13 @@ describe("chunkTasksContribution", () => {
       children: [
         {
           type: "paragraph",
+          content: [
+            { type: "text", text: "Need help?", strong: true },
+            { type: "text", text: " Try breaking the task into these steps:" },
+          ],
+        },
+        {
+          type: "paragraph",
           content: [{ type: "text", text: "Step 1: Plan the scene" }],
         },
         {
