@@ -20,6 +20,7 @@ export interface OakLessonFixtureMetadata {
     examBoard: string | null;
     keyStage: string;
     keyStageSlug: string;
+    yearGroupSlug: string;
     subject: string;
     subjectSlug: string;
     tier: string | null;
@@ -61,6 +62,7 @@ function oakWorksheetFixture(
     programmeSlug: string;
     keyStage: string;
     keyStageSlug: string;
+    yearGroupSlug: string;
     subject: string;
     subjectSlug: string;
     examBoard?: string;
@@ -89,6 +91,7 @@ function oakWorksheetFixture(
         examBoard: lesson.examBoard ?? null,
         keyStage: lesson.keyStage,
         keyStageSlug: lesson.keyStageSlug,
+        yearGroupSlug: lesson.yearGroupSlug,
         subject: lesson.subject,
         subjectSlug: lesson.subjectSlug,
         tier: lesson.tier ?? null,
@@ -121,6 +124,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "maths-primary-ks1",
     keyStage: "KS1",
     keyStageSlug: "ks1",
+    yearGroupSlug: "year-2",
     subject: "Maths",
     subjectSlug: "maths",
     unitSlug: "doubling-halving-quotative-and-partitive-division",
@@ -134,6 +138,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "english-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
+    yearGroupSlug: "year-6",
     subject: "English",
     subjectSlug: "english",
     unitSlug: "a-kind-of-spark-narrative-writing",
@@ -146,6 +151,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "chemistry-secondary-ks4-higher-aqa",
     keyStage: "KS4",
     keyStageSlug: "ks4",
+    yearGroupSlug: "year-10",
     subject: "Chemistry",
     subjectSlug: "chemistry",
     examBoard: "AQA",
@@ -160,6 +166,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "computing-secondary-ks4-gcse-aqa",
     keyStage: "KS4",
     keyStageSlug: "ks4",
+    yearGroupSlug: "year-10",
     subject: "Computing",
     subjectSlug: "computing",
     examBoard: "AQA",
@@ -174,6 +181,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "science-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
+    yearGroupSlug: "year-5",
     subject: "Science",
     subjectSlug: "science",
     unitSlug: "forces-including-simple-machines",
@@ -188,6 +196,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "history-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
+    yearGroupSlug: "year-3",
     subject: "History",
     subjectSlug: "history",
     unitSlug: "ancient-egypt-what-stayed-the-same-across-3-000-years",
@@ -201,6 +210,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "history-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
+    yearGroupSlug: "year-4",
     subject: "History",
     subjectSlug: "history",
     unitSlug: "ancient-greek-civilisation-what-do-we-know-about-ancient-greece",
@@ -215,6 +225,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "history-primary-ks2",
     keyStage: "KS2",
     keyStageSlug: "ks2",
+    yearGroupSlug: "year-4",
     subject: "History",
     subjectSlug: "history",
     unitSlug: "ancient-greek-civilisation-what-do-we-know-about-ancient-greece",
@@ -232,6 +243,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "english-primary-ks1",
     keyStage: "KS1",
     keyStageSlug: "ks1",
+    yearGroupSlug: "year-2",
     subject: "English",
     subjectSlug: "english",
     unitSlug: "adverbial-complex-sentences",
@@ -246,6 +258,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "english-secondary-ks3",
     keyStage: "KS3",
     keyStageSlug: "ks3",
+    yearGroupSlug: "year-9",
     subject: "English",
     subjectSlug: "english",
     unitSlug: "a-world-at-war-poetry",
@@ -262,6 +275,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "maths-secondary-ks3",
     keyStage: "KS3",
     keyStageSlug: "ks3",
+    yearGroupSlug: "year-7",
     subject: "Maths",
     subjectSlug: "maths",
     unitSlug: "arithmetic-procedures-with-integers-and-decimals",
@@ -276,6 +290,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "science-secondary-ks3",
     keyStage: "KS3",
     keyStageSlug: "ks3",
+    yearGroupSlug: "year-9",
     subject: "Science",
     subjectSlug: "science",
     unitSlug: "carbon-cycle-and-climate-change",
@@ -289,6 +304,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "citizenship-secondary-ks3",
     keyStage: "KS3",
     keyStageSlug: "ks3",
+    yearGroupSlug: "year-7",
     subject: "Citizenship",
     subjectSlug: "citizenship",
     unitSlug: "how-does-the-rule-of-law-contribute-to-fairness",
@@ -304,6 +320,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "physics-secondary-ks4-foundation-aqa",
     keyStage: "KS4",
     keyStageSlug: "ks4",
+    yearGroupSlug: "year-10",
     subject: "Physics",
     subjectSlug: "physics",
     examBoard: "AQA",
@@ -320,6 +337,7 @@ export const originalResourceDocumentFixtureManifest = [
     programmeSlug: "design-technology-secondary-ks4",
     keyStage: "KS4",
     keyStageSlug: "ks4",
+    yearGroupSlug: "year-11",
     subject: "Design and technology",
     subjectSlug: "design-technology",
     unitSlug: "designing-and-making-principles",

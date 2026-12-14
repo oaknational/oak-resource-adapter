@@ -93,6 +93,7 @@ describe("Resource Adapter API contracts", () => {
         title: "Adding fractions",
         subjectSlug: "maths",
         keyStageSlug: "ks2",
+        yearGroupSlug: "year-6",
         availableResources: ["worksheet"],
       }),
     ).toMatchObject({ title: "Adding fractions" });
@@ -166,6 +167,7 @@ describe("Resource Adapter API contracts", () => {
           title: "Adding fractions",
           subjectSlug: "maths",
           keyStageSlug: "ks2",
+          yearGroupSlug: "year-6",
           availableResources: ["worksheet"],
         }),
       ).resolves.toMatchObject({ capabilities: [{ id: "worksheetScaffolding" }] });
@@ -196,6 +198,7 @@ describe("Resource Adapter API contracts", () => {
           title: "Adding fractions",
           subjectSlug: "maths",
           keyStageSlug: "ks2",
+          yearGroupSlug: "year-6",
           availableResources: ["worksheet"],
         }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
@@ -223,6 +226,7 @@ describe("Resource Adapter API contracts", () => {
           title: "Adding fractions",
           subjectSlug: "maths",
           keyStageSlug: "ks2",
+          yearGroupSlug: "year-6",
           availableResources: ["worksheet"],
           supportedCapabilityIds: ["worksheetScaffolding"],
         }),
@@ -251,6 +255,7 @@ describe("Resource Adapter API contracts", () => {
           title: "Adding fractions",
           subjectSlug: "maths",
           keyStageSlug: "ks2",
+          yearGroupSlug: "year-6",
           availableResources: ["worksheet"],
         }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
@@ -278,6 +283,7 @@ describe("Resource Adapter API contracts", () => {
           title: "Adding fractions",
           subjectSlug: "maths",
           keyStageSlug: "ks2",
+          yearGroupSlug: "year-6",
           availableResources: ["worksheet"],
         }),
       ).rejects.toMatchObject({ code: "UNAUTHORIZED" });

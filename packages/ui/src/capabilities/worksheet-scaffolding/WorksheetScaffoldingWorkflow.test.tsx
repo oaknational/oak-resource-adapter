@@ -69,6 +69,7 @@ const lesson: LessonContext = {
   title: "Adding fractions",
   subjectSlug: "maths",
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   availableResources: ["worksheet"],
 };
 

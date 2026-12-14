@@ -46,6 +46,7 @@ const capability: ResourceAdapterCapability = {
 const lesson: LessonContext = {
   availableResources: ["worksheet"],
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   lessonSlug: "adding-fractions",
   programmeSlug: "ks2-maths",
   subjectSlug: "maths",

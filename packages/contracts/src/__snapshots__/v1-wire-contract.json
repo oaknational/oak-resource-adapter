@@ -25,6 +25,10 @@
         "type": "string",
         "minLength": 1
       },
+      "yearGroupSlug": {
+        "type": "string",
+        "minLength": 1
+      },
       "availableResources": {
         "readOnly": true,
         "type": "array",
@@ -50,6 +54,7 @@
       "title",
       "subjectSlug",
       "keyStageSlug",
+      "yearGroupSlug",
       "availableResources"
     ],
     "additionalProperties": false
@@ -174,6 +179,10 @@
         "type": "string",
         "minLength": 1
       },
+      "yearGroupSlug": {
+        "type": "string",
+        "minLength": 1
+      },
       "availableResources": {
         "readOnly": true,
         "type": "array",
@@ -199,6 +208,7 @@
       "title",
       "subjectSlug",
       "keyStageSlug",
+      "yearGroupSlug",
       "availableResources"
     ],
     "additionalProperties": false

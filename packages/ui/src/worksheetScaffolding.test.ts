@@ -55,6 +55,7 @@ const suggestionId = "55555555-5555-4555-8555-555555555555";
 const lesson = {
   availableResources: ["worksheet"],
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   lessonSlug: "adding-fractions",
   programmeSlug: "maths-primary-ks2",
   subjectSlug: "maths",

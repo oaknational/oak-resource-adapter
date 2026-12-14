@@ -93,6 +93,7 @@ describeWithDatabase("worksheet scaffolding service integration", () => {
         ...lessonReference,
         availableResources: ["worksheet"],
         keyStageSlug: "ks2",
+        yearGroupSlug: "year-6",
         subjectSlug: "english",
         title: "Adopting different perspectives",
       },

@@ -20,6 +20,7 @@ const lesson = {
   programmeSlug: "english-primary-ks2",
   subjectSlug: "english",
   title: "Adopting different perspectives",
+  yearGroupSlug: "year-6",
 };
 
 function request(method: "GET" | "POST", body?: unknown): NextRequest {

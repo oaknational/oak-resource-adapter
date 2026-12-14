@@ -45,6 +45,7 @@ export const lessonContextSchema = z.object({
   title: nonEmptyStringSchema,
   subjectSlug: nonEmptyStringSchema,
   keyStageSlug: nonEmptyStringSchema,
+  yearGroupSlug: nonEmptyStringSchema,
   availableResources: z.readonly(z.array(lessonResourceTypeSchema)),
 });
 
