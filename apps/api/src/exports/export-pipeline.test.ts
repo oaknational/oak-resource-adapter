@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from "fflate";
 import type { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { POST } from "../../app/dev/exports/docx/route";
+import { POST } from "../../app/dev/exports/docx/route.dev";
 
 // dev-route.test.ts covers the route's contract with the converter mocked; this
 // runs the real one, so the two cannot share a file.

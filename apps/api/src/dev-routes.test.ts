@@ -26,4 +26,11 @@ describe("devRoutesEnabled", () => {
       expect(devRoutesEnabled()).toBe(false);
     },
   );
+
+  it("stays closed in production whatever the flag says", () => {
+    vi.stubEnv("ENABLE_DEV_ROUTES", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+
+    expect(devRoutesEnabled()).toBe(false);
+  });
 });

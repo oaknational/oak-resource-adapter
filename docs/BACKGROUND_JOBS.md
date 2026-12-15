@@ -101,4 +101,5 @@ when that contract is designed.
 
 Every route under `/dev` returns 404 unless `ENABLE_DEV_ROUTES` is `1`, `true`,
 `yes` or `on`, so the smoke test above needs it in your `.env`. Anything else,
-including `0` and `false`, leaves them closed.
+including `0` and `false`, leaves them closed. Production builds leave the routes
+out, and a production deployment refuses them whatever the flag says.

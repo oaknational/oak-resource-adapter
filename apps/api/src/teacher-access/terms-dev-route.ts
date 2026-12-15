@@ -4,7 +4,6 @@ import type { NextRequest } from "next/server";
 import { requestAuthenticator, type RequestAuthenticator } from "../authentication";
 import { getCorsHeaders } from "../cors";
 import { devRouteNotFound, devRoutesEnabled } from "../dev-routes";
-import { isProductionDeployment } from "../environment";
 import { clearTermsAcceptance } from "./terms";
 
 const allowedMethods = "DELETE, OPTIONS";
@@ -19,7 +18,7 @@ export async function devTermsRoute(
     clear?: (teacherId: string) => Promise<void>;
   }> = {},
 ): Promise<Response> {
-  if (!devRoutesEnabled() || isProductionDeployment()) {
+  if (!devRoutesEnabled()) {
     return devRouteNotFound();
   }
   const headers = new Headers(getCorsHeaders(request, allowedMethods));

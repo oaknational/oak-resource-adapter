@@ -4,7 +4,7 @@ import { parseResourceDocument } from "@oaknational/resource-document/parse";
 import type { NextRequest } from "next/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OPTIONS, POST } from "../../app/dev/exports/docx/route";
+import { OPTIONS, POST } from "../../app/dev/exports/docx/route.dev";
 import { ExportLimitError } from "./limits";
 
 const converter = vi.hoisted(() => ({ generateDocx: vi.fn() }));
