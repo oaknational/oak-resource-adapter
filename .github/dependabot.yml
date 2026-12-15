@@ -37,7 +37,8 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: github-actions
-    directory: /
+    # The second entry covers the composite actions' own pinned actions.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
       day: monday
