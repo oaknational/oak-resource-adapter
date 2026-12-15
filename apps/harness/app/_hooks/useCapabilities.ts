@@ -13,7 +13,7 @@ import {
 } from "@oaknational/resource-adapter";
 import { useAuth } from "@clerk/nextjs";
 import { raLogger } from "@oaknational/resource-adapter-logger";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const log = raLogger("harness");
 
@@ -100,6 +100,13 @@ export function useCapabilities({
 
   const [attempt, setAttempt] = useState(0);
 
+  // Server renders pass a new but equal `lesson`; keyed on identity, each one reloads.
+  const lessonKey = JSON.stringify(lesson);
+  const stableLesson = useMemo(
+    () => JSON.parse(lessonKey) as LessonContext,
+    [lessonKey],
+  );
+
   useEffect(() => {
     let current = true;
     const signedOut = !isSignedIn || viewAsSignedOut;
@@ -117,7 +124,7 @@ export function useCapabilities({
         const loaded = await loadCapabilities({
           apiBaseUrl,
           getToken,
-          lesson,
+          lesson: stableLesson,
           signedOut,
         });
         if (!current) {
@@ -153,7 +160,15 @@ export function useCapabilities({
     return () => {
       current = false;
     };
-  }, [apiBaseUrl, attempt, getToken, isLoaded, isSignedIn, lesson, viewAsSignedOut]);
+  }, [
+    apiBaseUrl,
+    attempt,
+    getToken,
+    isLoaded,
+    isSignedIn,
+    stableLesson,
+    viewAsSignedOut,
+  ]);
 
   return {
     account: accountFor(state, signedInAccount),

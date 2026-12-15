@@ -57,12 +57,11 @@ for (const url of [
       await chooseFromAiMenu(page, "Sign in to adapt");
       await expect(page.getByRole("dialog")).toBeVisible();
       await expect(page).not.toHaveURL(/as=signed-out/);
+      await page.evaluate(() => window.Clerk.closeSignIn());
+      await expect(page.getByRole("dialog")).toBeHidden();
       const capabilities = waitForCapabilities(page);
       await clerk.signIn({ page, emailAddress: process.env.E2E_CLERK_USER_EMAIL! });
-      // The test helper establishes a session without completing the modal UI.
-      await page.evaluate(() => window.Clerk.closeSignIn());
       expect((await capabilities).status()).toBe(200);
-      await expect(page.getByRole("dialog")).toBeHidden();
       if (url.includes("case=unsupported-markup")) {
         await expect(page.getByTestId("capability-outcome")).toHaveText(
           /^The capabilities endpoint returned [1-9]\d* capabilities\.$/,
