@@ -129,8 +129,8 @@ importers:
         specifier: 7.71.0
         version: 7.71.0(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.12.3)(ws@8.23.1)(zod@4.6.7)
       posthog-node:
-        specifier: ^5.63.1
-        version: 5.63.1(@opentelemetry/api@1.9.1)
+        specifier: ^6.8.3
+        version: 6.8.3(@opentelemetry/api@1.9.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -6256,14 +6256,17 @@ packages:
       react:
         optional: true
 
-  posthog-node@5.63.1:
-    resolution: {integrity: sha512-CwJ1JEbFYtXYf8rctJdQy8S61bGNenqf1lBd5xw9z6MGMlfRwtWRrs96D3I3yV5MzKPctyGp0wPtYSTECBcLbQ==}
-    engines: {node: ^20.20.0 || >=22.22.0}
+  posthog-node@6.8.3:
+    resolution: {integrity: sha512-NHhnafjyapCxoisHXtMxOxEPZLpR1yg0u/9gGxYLycpOTWvKv5N6lnudnBlc9qlVQAYQptgiiAqcyUcu6vQRog==}
+    engines: {node: '>=22.22.0'}
     peerDependencies:
       '@opentelemetry/api': ^1.2.0
+      '@react-email/render': ^2.1.0
       rxjs: ^7.0.0
     peerDependenciesMeta:
       '@opentelemetry/api':
+        optional: true
+      '@react-email/render':
         optional: true
       rxjs:
         optional: true
@@ -12674,7 +12677,7 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  posthog-node@5.63.1(@opentelemetry/api@1.9.1):
+  posthog-node@6.8.3(@opentelemetry/api@1.9.1):
     dependencies:
       '@posthog/core': 1.72.0
     optionalDependencies:

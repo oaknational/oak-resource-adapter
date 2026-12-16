@@ -1,6 +1,7 @@
 import {
   createTRPCClient,
   httpBatchLink,
+  routerType,
   TRPCClientError,
   type TRPCClient,
 } from "@trpc/client";
@@ -86,7 +87,8 @@ export function createResourceAdapterClient({
   getToken,
 }: CreateResourceAdapterClientOptions): ResourceAdapterPublicApiClient {
   const base = normalizeApiBaseUrl(apiBaseUrl);
-  return createTRPCClient<HostRouter>({
+  return createTRPCClient({
+    router: routerType<HostRouter>(),
     links: [
       httpBatchLink(
         createLinkOptions({
@@ -112,7 +114,8 @@ export function createResourceAdapterInternalClient({
   getToken,
 }: CreateResourceAdapterClientOptions): ResourceAdapterInternalApiClient {
   const base = normalizeApiBaseUrl(apiBaseUrl);
-  return createTRPCClient<InternalRouter>({
+  return createTRPCClient({
+    router: routerType<InternalRouter>(),
     links: [
       httpBatchLink(createLinkOptions({ getToken, url: `${base}/trpc/internal` })),
     ],
