@@ -252,8 +252,7 @@ describeWithDatabase("job repository integration", () => {
     const finished = await create(concurrencyKey);
     await fail(finished.id);
     const queued = await create(concurrencyKey);
-    // Only one job per key can be in flight, so the finished one is made newer
-    // afterwards. One second keeps the queued job inside its deadline.
+    // One job per key can be in flight, so age the queued one 1s, inside its deadline.
     await getDatabaseClient()
       .update(jobs)
       .set({ createdAt: new Date(finished.createdAt.getTime() - 1_000) })

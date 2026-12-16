@@ -19,7 +19,7 @@ export class ConcurrencyConflictError extends Error {
   override readonly name = "ConcurrencyConflictError";
 }
 
-/** Thrown by work whose job a deadline has already failed, so it stops or rolls back. */
+/** Its job is no longer running, so the work stops or rolls back. */
 export class JobNotRunningError extends Error {
   override readonly name = "JobNotRunningError";
 }
@@ -32,8 +32,7 @@ export const JOB_TIMED_OUT: JobFailure = {
 const definitions = Object.values(jobDefinitions);
 const shortestDeadlineMs = Math.min(...definitions.map(({ deadlineMs }) => deadlineMs));
 
-// Compared with `now()` so both sides use the database clock, which also set
-// `created_at`. An unregistered kind gets the shortest deadline.
+// Uses the database clock, as `created_at` does. Unknown kinds get the shortest.
 const deadlineInterval = sql`(CASE ${jobs.kind} ${sql.join(
   definitions.map(
     ({ deadlineMs, kind }) => sql`WHEN ${kind} THEN ${sql.raw(String(deadlineMs))}`,
@@ -285,8 +284,7 @@ export async function failJob(
 
 /**
  * Prefers work still in flight, so a stale failure never masks a running job.
- * First fails in-flight jobs past their kind's deadline: a teacher who is waiting
- * is polling, so this read is what ends a job that will never finish.
+ * First fails in-flight jobs past their deadline, so a poll is what ends a stuck job.
  */
 export async function getLatestJobForConcurrencyKey(
   concurrencyKey: string,

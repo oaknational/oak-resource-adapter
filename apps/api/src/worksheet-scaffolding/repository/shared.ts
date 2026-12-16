@@ -63,8 +63,7 @@ export async function lockRunningJob(
   transaction: Transaction,
   attemptId: string,
 ): Promise<void> {
-  // Not a join with `.for("update", { of: jobs })`: Drizzle schema-qualifies the
-  // `OF` table, which Postgres rejects. FOR UPDATE here locks only the job row.
+  // Not a join with `{ of: jobs }`: Postgres rejects Drizzle's schema-qualified OF.
   const [row] = await transaction
     .select({ status: jobs.status })
     .from(jobs)

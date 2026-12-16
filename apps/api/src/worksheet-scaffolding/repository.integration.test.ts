@@ -86,7 +86,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
     }
   });
 
-  /** A job as its executor sees it: claimed by a run, so its attempt can store results. */
+  /** A job its run has claimed, so its attempt can store results. */
   async function createRunningJob(request: Parameters<typeof createOrGetJob>[0]) {
     const created = await createOrGetJob(request);
     await claimJob(created.job.id, `wrun_${randomUUID()}`);

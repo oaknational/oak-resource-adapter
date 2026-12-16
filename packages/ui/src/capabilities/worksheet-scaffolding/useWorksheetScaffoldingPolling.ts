@@ -47,8 +47,7 @@ export function useWorksheetScaffoldingPolling({
     if (adaptationId === null) {
       return;
     }
-    // Each job escalates from scratch, or the next one would inherit the last
-    // one's cadence and take seconds to notice a change that already happened.
+    // Each job escalates from scratch, or it would inherit the last job's slow cadence.
     const now = Date.now();
     const current = scheduleRef.current?.jobId === jobId ? scheduleRef.current : null;
     const delay = pollDelay(
