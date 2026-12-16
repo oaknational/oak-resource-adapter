@@ -4,16 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import type { WorksheetScaffoldingState } from "@oaknational/resource-adapter-contracts/internal";
 
 const FIRST_POLL_DELAY_MS = 100;
-const MAX_POLL_DELAY_MS = 750;
+const QUICK_POLL_WINDOW_MS = 10_000;
+const QUICK_POLL_MAX_DELAY_MS = 750;
+const MAX_POLL_DELAY_MS = 8_000;
 
 /**
- * Escalates from the first delay to the cap. A removal or dismissal finishes in
- * well under a second, so a fixed cadence spends most of that job's life waiting
- * to notice it; a model run takes many seconds and gains nothing from being asked
- * about seven times a second.
+ * Doubles from the first delay. The cap is 750ms for a job's first ten seconds,
+ * so a removal or dismissal is noticed promptly, then 8s: a model run takes many
+ * seconds and gains nothing from being asked more often.
  */
-function pollDelay(attempt: number): number {
-  return Math.min(FIRST_POLL_DELAY_MS * 2 ** attempt, MAX_POLL_DELAY_MS);
+function pollDelay(previous: number | null, elapsedMs: number): number {
+  if (previous === null) {
+    return FIRST_POLL_DELAY_MS;
+  }
+  const cap =
+    elapsedMs < QUICK_POLL_WINDOW_MS ? QUICK_POLL_MAX_DELAY_MS : MAX_POLL_DELAY_MS;
+  return Math.min(previous * 2, cap);
 }
 
 /** Callbacks must be stable: a new one restarts the timer. */
@@ -31,19 +37,25 @@ export function useWorksheetScaffoldingPolling({
   onFailed: (error: unknown) => void;
 }>) {
   const [pollCount, setPollCount] = useState(0);
-  const attemptRef = useRef<{ attempt: number; jobId: string | null }>({
-    attempt: 0,
-    jobId: null,
-  });
+  const scheduleRef = useRef<{
+    delay: number;
+    jobId: string | null;
+    since: number;
+  } | null>(null);
 
   useEffect(() => {
     if (adaptationId === null) {
       return;
     }
     // Each job escalates from scratch, or the next one would inherit the last
-    // one's cadence and take a second to notice a change that already happened.
-    const attempt = attemptRef.current.jobId === jobId ? attemptRef.current.attempt : 0;
-    attemptRef.current = { attempt: attempt + 1, jobId };
+    // one's cadence and take seconds to notice a change that already happened.
+    const now = Date.now();
+    const current = scheduleRef.current?.jobId === jobId ? scheduleRef.current : null;
+    const delay = pollDelay(
+      current?.delay ?? null,
+      current === null ? 0 : now - current.since,
+    );
+    scheduleRef.current = { delay, jobId, since: current?.since ?? now };
     let cancelled = false;
     const timer = window.setTimeout(() => {
       fetchState(adaptationId).then(
@@ -59,7 +71,7 @@ export function useWorksheetScaffoldingPolling({
           }
         },
       );
-    }, pollDelay(attempt));
+    }, delay);
 
     return () => {
       cancelled = true;
