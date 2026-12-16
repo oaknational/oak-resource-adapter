@@ -5,6 +5,25 @@ import { buildExternalAccountOptions } from "./credentials.js";
 
 let cached: { client: Storage; key: string } | undefined;
 
+/**
+ * Storage resolves a project on its first request even though object requests
+ * never send one. Left to the credentials, that fails against the emulator and
+ * needs Resource Manager access under federation.
+ */
+const emulatorProjectId = "local-emulator";
+
+function serviceAccountProject(serviceAccount: string): string {
+  const project = /@([a-z][a-z\d-]*)\.iam\.gserviceaccount\.com$/.exec(
+    serviceAccount,
+  )?.[1];
+  if (!project) {
+    throw new Error(
+      "GCP_SERVICE_ACCOUNT must be a service account email ending in .iam.gserviceaccount.com.",
+    );
+  }
+  return project;
+}
+
 function createStorage(
   identity: FederatedIdentity | null,
   emulator: string | undefined,
@@ -22,10 +41,13 @@ function createStorage(
         "Artifact storage emulation requires a local HTTP origin without federation or Vercel.",
       );
     }
-    return new Storage({ apiEndpoint: emulator });
+    return new Storage({ apiEndpoint: emulator, projectId: emulatorProjectId });
   }
   return identity
-    ? new Storage({ credentials: buildExternalAccountOptions(identity) })
+    ? new Storage({
+        credentials: buildExternalAccountOptions(identity),
+        projectId: serviceAccountProject(identity.serviceAccount),
+      })
     : new Storage();
 }
 

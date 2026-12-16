@@ -7,7 +7,6 @@ const provider =
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubEnv("GOOGLE_CLOUD_PROJECT", "storage-test");
   vi.stubEnv("GCP_WORKLOAD_IDENTITY_PROVIDER", provider);
   vi.stubEnv("GCP_SERVICE_ACCOUNT", "storage@storage-test.iam.gserviceaccount.com");
 });
@@ -26,6 +25,7 @@ describe("getStorage", () => {
     const storage = getStorage();
     expect(storage.apiEndpoint).toBe("http://127.0.0.1:4443");
     expect(storage.baseUrl).toBe("http://127.0.0.1:4443/storage/v1");
+    expect(storage.projectId).toBe("local-emulator");
     expect(getStorage()).toBe(storage);
     vi.stubEnv("RESOURCE_ARTIFACTS_EMULATOR_ORIGIN", "http://127.0.0.1:4444");
     expect(getStorage()).not.toBe(storage);
@@ -56,10 +56,10 @@ describe("getStorage", () => {
 
     expect(isFederated()).toBe(true);
     const storage = getStorage();
-    const auth = await storage.authClient.getClient();
+    const auth = await storage.storageTransport.authClient.getClient();
 
     expect(getStorage()).toBe(storage);
-    expect(await storage.authClient.getClient()).toBe(auth);
+    expect(await storage.storageTransport.authClient.getClient()).toBe(auth);
     expect(getVercelOidcToken).not.toHaveBeenCalled();
     expect(auth).toMatchObject({
       scopes: expect.arrayContaining([
@@ -77,19 +77,19 @@ describe("getStorage", () => {
     expect(getVercelOidcToken).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["GCP_SERVICE_ACCOUNT", "GCP_WORKLOAD_IDENTITY_PROVIDER"])(
-    "replaces the cached client when %s changes",
-    async (variable) => {
-      const { getStorage } = await import("./client.js");
-      const original = getStorage();
+  it.each([
+    ["GCP_SERVICE_ACCOUNT", "other@storage-test.iam.gserviceaccount.com"],
+    ["GCP_WORKLOAD_IDENTITY_PROVIDER", `${provider}-changed`],
+  ])("replaces the cached client when %s changes", async (variable, value) => {
+    const { getStorage } = await import("./client.js");
+    const original = getStorage();
 
-      vi.stubEnv(variable, `${process.env[variable]}-changed`);
-      const replacement = getStorage();
+    vi.stubEnv(variable, value);
+    const replacement = getStorage();
 
-      expect(replacement).not.toBe(original);
-      expect(getStorage()).toBe(replacement);
-    },
-  );
+    expect(replacement).not.toBe(original);
+    expect(getStorage()).toBe(replacement);
+  });
 
   it("switches to local ADC when federation is removed", async () => {
     const { getStorage, isFederated } = await import("./client.js");
@@ -100,7 +100,7 @@ describe("getStorage", () => {
 
     expect(isFederated()).toBe(false);
     expect(local).not.toBe(federated);
-    expect(local.authClient.jsonContent).toBeNull();
+    expect(local.storageTransport.authClient.jsonContent).toBeNull();
     expect(getStorage()).toBe(local);
   });
 });
