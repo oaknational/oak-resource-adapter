@@ -11,7 +11,8 @@ World runs the identical workflow and step functions as part of `pnpm dev`.
 
 ```text
 queued -> running -> succeeded
-                  \-> failed
+   |          \-> failed
+   \--------------> failed (job_timed_out, past its kind's deadline)
 ```
 
 The row contains:
@@ -36,6 +37,13 @@ Different requests may share a concurrency key. While one is queued or running,
 another resolves to that active job instead of starting in parallel. Succeeded
 and failed jobs release the key automatically. Idempotency therefore identifies
 one request; concurrency groups distinct requests that must run one at a time.
+
+A job that is never delivered, or whose run dies, would otherwise stay queued or
+running. Each kind sets a `deadlineMs`, and reading a concurrency key's latest job
+first fails any job there older than its deadline with `job_timed_out`, which
+releases the key. A run that outlives its deadline writes nothing: executors check
+that their job is still running before they start and again, under a row lock, in
+the transaction that stores their results.
 
 ## Usage limits
 
@@ -65,14 +73,16 @@ in [database](DATABASE.md).
    definition, strict input schema, and Workflow steps.
 2. Set `invokesModel` on the definition. When it is true, the enqueue requires
    the teacher's ID and the job counts towards their usage limit.
-3. Register the definition in `registry.ts`. The `kind` remains a string in
+3. Set `deadlineMs`: comfortably longer than the slowest healthy run, so a stuck
+   job fails without cutting off a slow one.
+4. Register the definition in `registry.ts`. The `kind` remains a string in
    PostgreSQL while the registry gives application code a discriminated union.
-4. Add its executor to the typed map in `workflows/run-job.ts`.
-5. Put work with side effects in `"use step"` functions. Steps can represent a
+5. Add its executor to the typed map in `workflows/run-job.ts`.
+6. Put work with side effects in `"use step"` functions. Steps can represent a
    real pipeline; they do not require child job rows. External writes must use
    an idempotency key that remains stable across retries (normally Workflow's
    step ID).
-6. Persist durable output in its proper domain table and relationship.
+7. Persist durable output in its proper domain table and relationship.
 
 Unknown kinds fail safely rather than being guessed or silently accepted.
 
