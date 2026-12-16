@@ -11,6 +11,7 @@ import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import type { StoredAdaptationHead } from "./heads";
 import {
+  lockRunningJob,
   moderationColumns,
   parseStoredDocumentRow,
   isPrimarySourceOf,
@@ -180,15 +181,18 @@ export async function completeWithheldAttempt(input: {
   attemptId: string;
   moderation: WithheldModeration;
 }): Promise<void> {
-  await getDatabaseClient()
-    .update(transformationAttempts)
-    .set({ completedAt: new Date(), ...moderationColumns(input.moderation) })
-    .where(
-      and(
-        eq(transformationAttempts.id, input.attemptId),
-        isNull(transformationAttempts.completedAt),
-      ),
-    );
+  await getDatabaseClient().transaction(async (transaction) => {
+    await lockRunningJob(transaction, input.attemptId);
+    await transaction
+      .update(transformationAttempts)
+      .set({ completedAt: new Date(), ...moderationColumns(input.moderation) })
+      .where(
+        and(
+          eq(transformationAttempts.id, input.attemptId),
+          isNull(transformationAttempts.completedAt),
+        ),
+      );
+  });
 }
 
 /** Records one internal operation and its single attempt against a document. */

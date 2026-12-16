@@ -17,7 +17,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { AdaptationAllowance } from "../usage/adaptation-allowance";
 
-import { createOrGetJob } from "../jobs/job-repository";
+import { claimJob, createOrGetJob, JobNotRunningError } from "../jobs/job-repository";
 import { transformationDefinitions } from "../transformations/registry";
 import {
   acceptSuggestion,
@@ -86,6 +86,13 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
     }
   });
 
+  /** A job as its executor sees it: claimed by a run, so its attempt can store results. */
+  async function createRunningJob(request: Parameters<typeof createOrGetJob>[0]) {
+    const created = await createOrGetJob(request);
+    await claimJob(created.job.id, `wrun_${randomUUID()}`);
+    return created;
+  }
+
   async function newAdaptation() {
     const teacherId = `integration-${randomUUID()}`;
     const created = expectCreated(
@@ -102,7 +109,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
   }
 
   async function newAttempt(adaptationId: string, resourceDocumentId: string) {
-    const job = await createOrGetJob({
+    const job = await createRunningJob({
       idempotencyKey: `integration-${randomUUID()}`,
       input: { adaptationId, flowId: "worksheet-scaffolding", resourceDocumentId },
       kind: "suggestions.generate",
@@ -122,7 +129,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
     resourceDocumentId: string,
     transformationId: string,
   ) {
-    const job = await createOrGetJob({
+    const job = await createRunningJob({
       idempotencyKey: `integration-${randomUUID()}`,
       input: { adaptationId, flowId: "worksheet-scaffolding", resourceDocumentId },
       kind: "suggestions.generate",
@@ -168,7 +175,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
     if (suggestion === undefined || currentHead === null) {
       throw new Error("The pending-review fixture could not be created.");
     }
-    const applicationJob = await createOrGetJob({
+    const applicationJob = await createRunningJob({
       idempotencyKey: `integration-${randomUUID()}`,
       input: {
         adaptationId,
@@ -309,7 +316,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
       attemptId: accepted.attempt.id,
       expectedHeadId: pendingHeadId,
     });
-    const work = await createOrGetJob({
+    const work = await createRunningJob({
       kind: "transformations.remove",
       idempotencyKey: `integration-${randomUUID()}`,
       input: { adaptationId, resourceDocumentId },
@@ -694,6 +701,80 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
     });
   });
 
+  describe("once a deadline has failed the attempt's job", () => {
+    const timeOut = (jobId: string) =>
+      getDatabaseClient()
+        .update(jobs)
+        .set({ failureCode: "job_timed_out", status: JobStatus.FAILED })
+        .where(eq(jobs.id, jobId));
+    const outputsOf = (attemptId: string) =>
+      getDatabaseClient()
+        .select({ id: resourceDocuments.id })
+        .from(resourceDocuments)
+        .where(eq(resourceDocuments.transformationAttemptId, attemptId));
+
+    it("stores no suggestions", async () => {
+      const { adaptationId, resourceDocumentId } = await newAdaptation();
+      const { attempt, jobId } = await newAttempt(adaptationId, resourceDocumentId);
+      await timeOut(jobId);
+
+      await expect(
+        completeSuggestionAttempt({
+          attemptId: attempt.id,
+          resourceDocumentId,
+          suggestions: [
+            {
+              inputs: [],
+              kind: "scaffold-add-word-bank",
+              params: { supportLevel: "low" },
+              reason: "Vocabulary support would help here.",
+              targetBlockId: null,
+            },
+          ],
+        }),
+      ).rejects.toBeInstanceOf(JobNotRunningError);
+      expect(await listOpenSuggestions(resourceDocumentId)).toEqual([]);
+      expect(await isAttemptComplete(attempt.id)).toBe(false);
+    });
+
+    it("stores no outputs and leaves the head where it was", async () => {
+      const { accepted, adaptationId, applicationJobId, resourceDocumentId } =
+        await newAcceptedSuggestion();
+      await timeOut(applicationJobId);
+
+      await expect(
+        storeOutputsAndAdvanceHead({
+          adaptationId,
+          attemptId: accepted.attempt.id,
+          expectedHeadId: resourceDocumentId,
+          outputs: [{ document: worksheet, purpose: "revised-resource" }],
+          revisedPosition: 0,
+        }),
+      ).rejects.toBeInstanceOf(JobNotRunningError);
+      expect((await getAdaptationHead(adaptationId))?.storedDocument.id).toBe(
+        resourceDocumentId,
+      );
+      expect(await outputsOf(accepted.attempt.id)).toEqual([]);
+      expect(await isAttemptComplete(accepted.attempt.id)).toBe(false);
+    });
+
+    it("leaves a withheld attempt incomplete", async () => {
+      const { accepted, applicationJobId } = await newAcceptedSuggestion();
+      await timeOut(applicationJobId);
+
+      await expect(
+        completeWithheldAttempt({
+          attemptId: accepted.attempt.id,
+          moderation: {
+            result: "toxic",
+            categories: ["t/encourages-harmful-behaviour"],
+          },
+        }),
+      ).rejects.toBeInstanceOf(JobNotRunningError);
+      expect(await isAttemptComplete(accepted.attempt.id)).toBe(false);
+    });
+  });
+
   it("completes a withheld attempt without moving the head", async () => {
     const { accepted, adaptationId, applicationJobId, resourceDocumentId } =
       await newAcceptedSuggestion();
@@ -849,7 +930,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
 
   it("does not install a retry after its pending predecessor was accepted", async () => {
     const { accepted, adaptationId, pendingHeadId } = await newPendingReview();
-    const retryJob = await createOrGetJob({
+    const retryJob = await createRunningJob({
       idempotencyKey: `integration-${randomUUID()}`,
       input: { adaptationId, attemptId: accepted.attempt.id },
       kind: "transformations.retry",
@@ -973,7 +1054,7 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
       if (suggestion === undefined || head === null) {
         throw new Error("The adaptation was not set up.");
       }
-      const applyJob = await createOrGetJob({
+      const applyJob = await createRunningJob({
         idempotencyKey: `integration-${randomUUID()}`,
         input: {
           adaptationId: created.adaptationId,

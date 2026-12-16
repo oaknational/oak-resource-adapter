@@ -5,7 +5,7 @@ import {
 } from "@oaknational/resource-document";
 
 import { createApplicationModelInvoker } from "../ai/application-invoker";
-import { getJob } from "../jobs/job-repository";
+import { getJob, JobNotRunningError } from "../jobs/job-repository";
 import type { ScaffoldSubject } from "../moderation/deterministic-moderator";
 import { createApplicationModerator } from "../moderation/moderation-configuration";
 import { applySuggestionJob } from "../jobs/suggestions/apply-definition";
@@ -95,6 +95,16 @@ const defaultDependencies: WorksheetScaffoldingJobDependencies = {
   resolveMaterial: resolveApplicationMaterial,
 };
 
+/**
+ * A retried step can start after a deadline has failed its job. Stopping here
+ * keeps it from calling the model for results it could no longer store.
+ */
+function assertJobRunning(job: Readonly<{ id: string; status: string }>): void {
+  if (job.status !== "running") {
+    throw new JobNotRunningError(`Job ${job.id} is no longer running.`);
+  }
+}
+
 function lessonOf(
   adaptation: Readonly<{ lessonSlug: string | null; programmeSlug: string | null }>,
 ) {
@@ -111,6 +121,7 @@ export async function executeRemoveTransformation(
   if (job?.kind !== removeTransformationJob.kind) {
     throw new Error("The removal job does not exist or has the wrong kind.");
   }
+  assertJobRunning(job);
   const input = removeTransformationJob.input.parse(job.input);
   await executeAcceptedDocumentOperation({
     adaptationId: input.adaptationId,
@@ -171,6 +182,7 @@ export async function executeGenerateSuggestions(
   if (job?.kind !== generateSuggestionsJob.kind) {
     throw new Error("The suggestion job does not exist or has the wrong kind.");
   }
+  assertJobRunning(job);
   const input = generateSuggestionsJob.input.parse(job.input);
   const head = await repository.getAdaptationHead(input.adaptationId);
   if (head?.storedDocument.id !== input.resourceDocumentId) {
@@ -329,6 +341,7 @@ export async function executeApplySuggestion(
       "The suggestion application job does not exist or has the wrong kind.",
     );
   }
+  assertJobRunning(job);
   const input = applySuggestionJob.input.parse(job.input);
   const { adaptation, attempt, sourceDocument, suggestion, transformation } =
     await resolveAcceptedSuggestion(jobId, input, job.idempotencyKey, repository);
@@ -393,6 +406,7 @@ export async function executeRetryTransformation(
   if (job?.kind !== retryTransformationJob.kind) {
     throw new Error("The retry job does not exist or has the wrong kind.");
   }
+  assertJobRunning(job);
   const input = retryTransformationJob.input.parse(job.input);
   const existingAttempt = await repository.getAttemptForJob(jobId);
   if (
@@ -481,6 +495,7 @@ export async function executeDismissTransformations(
   if (job?.kind !== dismissTransformationsJob.kind) {
     throw new Error("The dismissal job does not exist or has the wrong kind.");
   }
+  assertJobRunning(job);
   const input = dismissTransformationsJob.input.parse(job.input);
   await executeAcceptedDocumentOperation({
     adaptationId: input.adaptationId,
