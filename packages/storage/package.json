@@ -25,8 +25,9 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@google-cloud/storage": "^8.4.0",
-    "@vercel/oidc": "^5.0.2"
+    "@google-cloud/storage": "^9.0.0",
+    "@vercel/oidc": "^5.0.2",
+    "google-auth-library": "^11.4.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

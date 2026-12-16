@@ -418,6 +418,14 @@ describe("artifact storage readiness", () => {
       },
     },
     {
+      code: "ARTIFACT_STORAGE_EMULATOR_HOST_OVERRIDE",
+      message: "The storage SDK emulator host must be unset.",
+      stub: () => {
+        withIdentity();
+        vi.stubEnv("STORAGE_EMULATOR_HOST", "http://127.0.0.1:4443");
+      },
+    },
+    {
       code: "ARTIFACT_STORAGE_IDENTITY_NOT_FEDERATED",
       message: "The artifact storage identity is not federated.",
       stub: () => {},
@@ -452,9 +460,15 @@ describe("artifact storage readiness", () => {
   it("names neither the bucket nor the account it could not use", async () => {
     deployed();
     vi.stubEnv("GCP_WORKLOAD_IDENTITY_PROVIDER", provider);
+    vi.stubEnv("GCP_SERVICE_ACCOUNT", "123-compute@developer.gserviceaccount.com");
 
-    const body = await (await GET(request())).json();
+    const response = await GET(request());
+    const body = await response.json();
 
+    expect(response.status).toBe(503);
+    expect(body).toMatchObject({
+      checks: { artifactStorage: { code: "ARTIFACT_STORAGE_IDENTITY_INCOMPLETE" } },
+    });
     expect(JSON.stringify(body)).not.toContain("oak-ow-staging-ldn-ora-artifacts");
     expect(JSON.stringify(body)).not.toContain("gserviceaccount.com");
   });
