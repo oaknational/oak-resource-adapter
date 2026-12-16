@@ -63,6 +63,8 @@ export const worksheetScaffoldingGetRequestSchema = z.object({
 export const worksheetScaffoldingApplyRequestSchema = z.object({
   adaptationId: internalIdSchema,
   params: z.optional(z.record(z.string(), z.json())),
+  /** A fresh identifier for each deliberate apply; transport replays reuse it. */
+  requestId: internalIdSchema,
   suggestionId: internalIdSchema,
 });
 
@@ -85,12 +87,16 @@ export const worksheetScaffoldingRetrySuggestionsRequestSchema = z.object({
 
 export const worksheetScaffoldingDismissRequestSchema = z.object({
   adaptationId: internalIdSchema,
+  /** A fresh identifier for each deliberate dismissal; transport replays reuse it. */
+  requestId: internalIdSchema,
   targetBlockId: z.nullable(z.string().check(z.minLength(1))),
 });
 
 export const worksheetScaffoldingRemoveRequestSchema = z.object({
   adaptationId: internalIdSchema,
   contributionId: internalIdSchema,
+  /** A fresh identifier for each deliberate removal; transport replays reuse it. */
+  requestId: internalIdSchema,
 });
 
 export type WorksheetScaffoldingOpenRequest = z.infer<

@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { enqueueJob } from "../jobs/enqueue-job";
 import {
+  claimJob,
   createOrGetJob,
   failJob,
   findExistingJob,
@@ -117,6 +118,7 @@ describeWithDatabase("worksheet scaffolding service integration", () => {
       input: { adaptationId, flowId: "worksheet-scaffolding", resourceDocumentId },
       kind: "suggestions.generate",
     });
+    await claimJob(generation.job.id, `wrun_${randomUUID()}`);
     const attempt = await repository.createOperationAttempt({
       adaptationId,
       idempotencyKey: `integration-${randomUUID()}`,
@@ -187,9 +189,10 @@ describeWithDatabase("worksheet scaffolding service integration", () => {
 
   it("returns a replayed application at the limit rather than refusing or counting it", async () => {
     const { adaptationId, suggestionId, teacher } = await newOpenSuggestion();
+    const requestId = randomUUID();
     const apply = () =>
       enqueueSuggestionApplication(
-        { adaptationId, suggestionId },
+        { adaptationId, requestId, suggestionId },
         teacher,
         dependencies(dispatches, limitOfOne),
       );
@@ -198,6 +201,38 @@ describeWithDatabase("worksheet scaffolding service integration", () => {
     await expect(apply()).resolves.toMatchObject({ modelWorkBlocked: null });
 
     await expect(countedJobs(teacher.teacherId)).resolves.toHaveLength(1);
+  });
+
+  it("applies again after a job that never ran times out, while a replay finds the original", async () => {
+    const { adaptationId, suggestionId, teacher } = await newOpenSuggestion();
+    const apply = (requestId: string) =>
+      enqueueSuggestionApplication(
+        { adaptationId, requestId, suggestionId },
+        teacher,
+        dependencies(dispatches),
+      );
+    const firstRequestId = randomUUID();
+    await apply(firstRequestId);
+    const [stuck] = await countedJobs(teacher.teacherId);
+    if (stuck === undefined) {
+      throw new Error("The first application did not create a job.");
+    }
+    // Its run never arrives, so the job is still queued when the deadline passes.
+    await getDatabaseClient()
+      .update(jobs)
+      .set({ createdAt: sql`now() - interval '3 minutes'` })
+      .where(eq(jobs.id, stuck.id));
+
+    await expect(apply(firstRequestId)).resolves.toMatchObject({
+      job: { id: stuck.id, status: JobStatus.FAILED },
+    });
+    const again = await apply(randomUUID());
+
+    expect(again?.job).toMatchObject({
+      kind: "suggestions.apply",
+      status: JobStatus.QUEUED,
+    });
+    expect(again?.job?.id).not.toBe(stuck.id);
   });
 
   it("refuses suggestions at the limit without a job, then generates once the window passes", async () => {

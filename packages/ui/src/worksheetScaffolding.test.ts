@@ -118,10 +118,12 @@ describe("worksheet scaffolding client", () => {
     await applyWorksheetScaffoldingSuggestion({
       ...options,
       adaptationId,
+      requestId,
       suggestionId,
     });
     expect(api.applySuggestion).toHaveBeenNthCalledWith(1, {
       adaptationId,
+      requestId,
       suggestionId,
     });
 
@@ -130,11 +132,13 @@ describe("worksheet scaffolding client", () => {
       ...options,
       adaptationId,
       params,
+      requestId,
       suggestionId,
     });
     expect(api.applySuggestion).toHaveBeenNthCalledWith(2, {
       adaptationId,
       params,
+      requestId,
       suggestionId,
     });
   });
@@ -184,19 +188,21 @@ describe("worksheet scaffolding client", () => {
           ...options,
           adaptationId,
           contributionId,
+          requestId,
         }),
       request: api.remove,
-      value: { adaptationId, contributionId },
+      value: { adaptationId, contributionId, requestId },
     },
     {
       call: () =>
         enqueueWorksheetScaffoldingDismissal({
           ...options,
           adaptationId,
+          requestId,
           targetBlockId: "question-1",
         }),
       request: api.dismiss,
-      value: { adaptationId, targetBlockId: "question-1" },
+      value: { adaptationId, requestId, targetBlockId: "question-1" },
     },
   ])("forwards an operation to its internal procedure", async (entry) => {
     await expect(entry.call()).resolves.toBe(state);

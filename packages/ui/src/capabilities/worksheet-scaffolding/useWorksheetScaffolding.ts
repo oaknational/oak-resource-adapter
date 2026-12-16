@@ -392,6 +392,7 @@ export function useWorksheetScaffolding({
           ...connection,
           adaptationId: appliedAdaptationId,
           ...(params === undefined ? {} : { params }),
+          requestId: newRequestId(),
           suggestionId,
         }),
         { requestAction: "apply", adaptationId: appliedAdaptationId },
@@ -538,7 +539,11 @@ export function useWorksheetScaffolding({
     (targetBlockId: string | null) =>
       runAction(
         "dismiss",
-        ({ adaptationId }) => ({ adaptationId, targetBlockId }),
+        ({ adaptationId }) => ({
+          adaptationId,
+          requestId: newRequestId(),
+          targetBlockId,
+        }),
         enqueueWorksheetScaffoldingDismissal,
         ({ adaptationId, suggestions }) => ({
           name: "Suggestion Dismissal Requested",
@@ -559,7 +564,9 @@ export function useWorksheetScaffolding({
       runAction(
         "remove",
         ({ adaptationId, pendingReview }) =>
-          pendingReview === null ? { adaptationId, contributionId } : null,
+          pendingReview === null
+            ? { adaptationId, contributionId, requestId: newRequestId() }
+            : null,
         enqueueWorksheetScaffoldingRemoval,
         ({ adaptationId }) => ({
           name: "Transformation Removal Requested",

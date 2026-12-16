@@ -54,6 +54,7 @@ export function applyWorksheetScaffoldingSuggestion(
     ).worksheetScaffolding.applySuggestion.mutate({
       adaptationId: options.adaptationId,
       ...(options.params === undefined ? {} : { params: options.params }),
+      requestId: options.requestId,
       suggestionId: options.suggestionId,
     }),
   );
@@ -118,6 +119,7 @@ export function enqueueWorksheetScaffoldingRemoval(
     createResourceAdapterInternalClient(options).worksheetScaffolding.remove.mutate({
       adaptationId: options.adaptationId,
       contributionId: options.contributionId,
+      requestId: options.requestId,
     }),
   );
 }
@@ -128,6 +130,7 @@ export function enqueueWorksheetScaffoldingDismissal(
   return callApi("Resource Adapter could not dismiss scaffolds here.", () =>
     createResourceAdapterInternalClient(options).worksheetScaffolding.dismiss.mutate({
       adaptationId: options.adaptationId,
+      requestId: options.requestId,
       targetBlockId: options.targetBlockId,
     }),
   );

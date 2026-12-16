@@ -33,12 +33,13 @@ export function suggestionRetryJobKey(
 export function applicationJobKey(
   suggestion: { id: string; undoCount: number },
   params: Readonly<Record<string, JobJsonValue>>,
+  requestId: string,
 ): string {
   const paramsHash = createHash("sha256")
     .update(JSON.stringify(params))
     .digest("base64url")
     .slice(0, 16);
-  return `apply:${suggestion.id}:${suggestion.undoCount}:${paramsHash}`;
+  return `apply:${suggestion.id}:${suggestion.undoCount}:${paramsHash}:${requestId}`;
 }
 
 export function transformationRetryJobKey(
@@ -51,15 +52,17 @@ export function transformationRetryJobKey(
 export function removalJobKey(
   resourceDocumentId: string,
   contributionId: string,
+  requestId: string,
 ): string {
-  return `remove:${resourceDocumentId}:${contributionId}`;
+  return `remove:${resourceDocumentId}:${contributionId}:${requestId}`;
 }
 
-export function dismissalJobKey(
-  resourceDocumentId: string,
-  targetBlockId: string | null,
-): string {
-  return `dismiss:${resourceDocumentId}:${targetBlockId ?? "document"}`;
+/**
+ * Leaves out the target block: a generated block ID can be long enough to push the
+ * key past its 128-character limit, and the request ID already identifies the click.
+ */
+export function dismissalJobKey(resourceDocumentId: string, requestId: string): string {
+  return `dismiss:${resourceDocumentId}:${requestId}`;
 }
 
 /** Coordinates work that reads or replaces one version of an adaptation head. */
