@@ -1,4 +1,5 @@
 import { Storage } from "@google-cloud/storage";
+import { PassThroughClient } from "google-auth-library";
 
 import { readFederatedIdentity, type FederatedIdentity } from "./configuration.js";
 import { buildExternalAccountOptions } from "./credentials.js";
@@ -41,7 +42,14 @@ function createStorage(
         "Artifact storage emulation requires a local HTTP origin without federation or Vercel.",
       );
     }
-    return new Storage({ apiEndpoint: emulator, projectId: emulatorProjectId });
+    return new Storage({
+      apiEndpoint: emulator,
+      // v9 authenticates against custom endpoints whatever
+      // useAuthWithCustomEndpoint says:
+      // https://github.com/googleapis/google-cloud-node/issues/9873
+      authClient: new PassThroughClient(),
+      projectId: emulatorProjectId,
+    });
   }
   return identity
     ? new Storage({

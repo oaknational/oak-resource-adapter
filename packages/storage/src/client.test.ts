@@ -1,3 +1,4 @@
+import { PassThroughClient } from "google-auth-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@vercel/oidc", () => ({ getVercelOidcToken: vi.fn() }));
@@ -26,6 +27,9 @@ describe("getStorage", () => {
     expect(storage.apiEndpoint).toBe("http://127.0.0.1:4443");
     expect(storage.baseUrl).toBe("http://127.0.0.1:4443/storage/v1");
     expect(storage.projectId).toBe("local-emulator");
+    expect(await storage.storageTransport.authClient.getClient()).toBeInstanceOf(
+      PassThroughClient,
+    );
     expect(getStorage()).toBe(storage);
     vi.stubEnv("RESOURCE_ARTIFACTS_EMULATOR_ORIGIN", "http://127.0.0.1:4444");
     expect(getStorage()).not.toBe(storage);
@@ -46,6 +50,14 @@ describe("getStorage", () => {
       expect(() => getStorage()).toThrow("Artifact storage emulation requires");
     },
   );
+
+  it("refuses a service account that does not name its project", async () => {
+    vi.stubEnv("GCP_SERVICE_ACCOUNT", "123-compute@developer.gserviceaccount.com");
+    const { getStorage } = await import("./client.js");
+    expect(() => getStorage()).toThrow(
+      "GCP_SERVICE_ACCOUNT must be a service account email",
+    );
+  });
 
   it("lets the SDK cache its auth client and retrieve fresh subject tokens", async () => {
     const { getVercelOidcToken } = await import("@vercel/oidc");
