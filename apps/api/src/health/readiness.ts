@@ -34,6 +34,8 @@ const readinessMessages = {
   DATABASE_UNAVAILABLE: "The database could not be reached.",
   ARTIFACT_STORAGE_CONFIGURED: "Artifact storage configured.",
   ARTIFACT_STORAGE_NOT_CONFIGURED: "The artifact storage bucket is not configured.",
+  ARTIFACT_STORAGE_EMULATOR_HOST_OVERRIDE:
+    "The storage SDK emulator host must be unset.",
   ARTIFACT_STORAGE_IDENTITY_INCOMPLETE: "The artifact storage identity is incomplete.",
   ARTIFACT_STORAGE_IDENTITY_NOT_FEDERATED:
     "The artifact storage identity is not federated.",
@@ -53,6 +55,7 @@ const terminalCodes: ReadonlySet<string> = new Set([
   "DATABASE_CERTIFICATE_REJECTED",
   "DATABASE_REFUSED_CONNECTION",
   "ARTIFACT_STORAGE_NOT_CONFIGURED",
+  "ARTIFACT_STORAGE_EMULATOR_HOST_OVERRIDE",
   "ARTIFACT_STORAGE_IDENTITY_INCOMPLETE",
   "ARTIFACT_STORAGE_IDENTITY_NOT_FEDERATED",
 ]);
@@ -127,6 +130,7 @@ async function database(): Promise<CheckOutcome> {
 
 const storageCodes: Record<StorageProbeFailure, ReadinessCode> = {
   "bucket-not-configured": "ARTIFACT_STORAGE_NOT_CONFIGURED",
+  "emulator-host-override": "ARTIFACT_STORAGE_EMULATOR_HOST_OVERRIDE",
   "identity-incomplete": "ARTIFACT_STORAGE_IDENTITY_INCOMPLETE",
   "identity-not-federated": "ARTIFACT_STORAGE_IDENTITY_NOT_FEDERATED",
 };

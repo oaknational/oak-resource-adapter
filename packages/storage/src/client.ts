@@ -1,7 +1,11 @@
 import { Storage } from "@google-cloud/storage";
 import { PassThroughClient } from "google-auth-library";
 
-import { readFederatedIdentity, type FederatedIdentity } from "./configuration.js";
+import {
+  hasStorageEmulatorHost,
+  readFederatedIdentity,
+  type FederatedIdentity,
+} from "./configuration.js";
 import { buildExternalAccountOptions } from "./credentials.js";
 
 let cached: { client: Storage; key: string } | undefined;
@@ -12,18 +16,6 @@ let cached: { client: Storage; key: string } | undefined;
  * needs Resource Manager access under federation.
  */
 const emulatorProjectId = "local-emulator";
-
-function serviceAccountProject(serviceAccount: string): string {
-  const project = /@([a-z][a-z\d-]*)\.iam\.gserviceaccount\.com$/.exec(
-    serviceAccount,
-  )?.[1];
-  if (!project) {
-    throw new Error(
-      "GCP_SERVICE_ACCOUNT must be a service account email ending in .iam.gserviceaccount.com.",
-    );
-  }
-  return project;
-}
 
 function createStorage(
   identity: FederatedIdentity | null,
@@ -54,7 +46,7 @@ function createStorage(
   return identity
     ? new Storage({
         credentials: buildExternalAccountOptions(identity),
-        projectId: serviceAccountProject(identity.serviceAccount),
+        projectId: identity.projectId,
       })
     : new Storage();
 }
@@ -65,6 +57,12 @@ export function isFederated(): boolean {
 }
 
 export function getStorage(): Storage {
+  if (hasStorageEmulatorHost()) {
+    throw new Error(
+      "Unset STORAGE_EMULATOR_HOST. For local emulation, use RESOURCE_ARTIFACTS_EMULATOR_ORIGIN.",
+    );
+  }
+
   const identity = readFederatedIdentity();
   const emulator = process.env.RESOURCE_ARTIFACTS_EMULATOR_ORIGIN;
   const identityKey = identity

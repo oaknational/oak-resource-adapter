@@ -18,6 +18,19 @@ afterEach(() => {
 });
 
 describe("getStorage", () => {
+  it.each([
+    { mode: "local ADC", provider: "", origin: "" },
+    { mode: "federation", provider, origin: "" },
+    { mode: "emulator", provider: "", origin: "http://127.0.0.1:4443" },
+  ])("rejects STORAGE_EMULATOR_HOST with $mode", async (config) => {
+    vi.stubEnv("GCP_WORKLOAD_IDENTITY_PROVIDER", config.provider);
+    vi.stubEnv("RESOURCE_ARTIFACTS_EMULATOR_ORIGIN", config.origin);
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("STORAGE_EMULATOR_HOST", "http://127.0.0.1:4444");
+    const { getStorage } = await import("./client.js");
+    expect(() => getStorage()).toThrow("Unset STORAGE_EMULATOR_HOST");
+  });
+
   it("uses a local emulator for both metadata and object requests", async () => {
     vi.stubEnv("GCP_WORKLOAD_IDENTITY_PROVIDER", "");
     vi.stubEnv("VERCEL_ENV", "");
