@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getCorsHeaders } from "./cors";
+import { isProductionDeployment } from "./environment";
 
 const affirmativeValues = new Set(["1", "true", "yes", "on"]);
 
@@ -11,6 +12,10 @@ const affirmativeValues = new Set(["1", "true", "yes", "on"]);
  * writing that in a production config intends.
  */
 export function devRoutesEnabled(): boolean {
+  if (isProductionDeployment()) {
+    return false;
+  }
+
   const configured = process.env.ENABLE_DEV_ROUTES?.trim().toLowerCase() ?? "";
 
   return affirmativeValues.has(configured);

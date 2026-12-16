@@ -2,9 +2,9 @@ import { originalResourceDocuments } from "@oaknational/resource-adapter-origina
 import type { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GET as getCatalogue } from "../../app/dev/suggestions/catalogue/route";
-import { POST as postPreview } from "../../app/dev/suggestions/preview/route";
-import { POST as postRun } from "../../app/dev/suggestions/run/route";
+import { GET as getCatalogue } from "../../app/dev/suggestions/catalogue/route.dev";
+import { POST as postPreview } from "../../app/dev/suggestions/preview/route.dev";
+import { POST as postRun } from "../../app/dev/suggestions/run/route.dev";
 import type { ResourceDocument } from "@oaknational/resource-document";
 
 const service = vi.hoisted(() => ({

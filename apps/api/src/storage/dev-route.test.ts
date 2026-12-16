@@ -5,7 +5,7 @@ import {
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OPTIONS, POST } from "../../app/dev/storage/roundtrip/route";
+import { OPTIONS, POST } from "../../app/dev/storage/roundtrip/route.dev";
 
 const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
 
