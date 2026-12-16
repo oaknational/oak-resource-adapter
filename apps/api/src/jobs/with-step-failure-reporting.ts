@@ -26,6 +26,14 @@ function failureReason(error: unknown): string {
   return "unexpected error";
 }
 
+function workflowError(original: unknown, message: string): Error {
+  if (FatalError.is(original)) return new FatalError(message);
+  if (RetryableError.is(original)) {
+    return new RetryableError(message, { retryAfter: original.retryAfter });
+  }
+  return new Error(message);
+}
+
 /** Workflow logs even retried exceptions, including query parameters in driver messages. */
 export async function withStepFailureReporting<T>(
   jobId: string,
@@ -42,14 +50,7 @@ export async function withStepFailureReporting<T>(
     const reason = failureReason(source);
     const message = `Job step ${stepName} failed: ${reason}${reason.endsWith(".") ? "" : "."}`;
     const fatal = FatalError.is(error);
-    const failure = redactedError(
-      source,
-      fatal
-        ? new FatalError(message)
-        : RetryableError.is(error)
-          ? new RetryableError(message, { retryAfter: error.retryAfter })
-          : new Error(message),
-    );
+    const failure = redactedError(source, workflowError(error, message));
 
     if (fatal || attempt >= maxAttempts) {
       log.error(failure, {

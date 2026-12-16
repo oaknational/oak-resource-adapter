@@ -11,7 +11,7 @@ import {
 // and the fields we read inside Oak's JSON columns and download response.
 const queryNames = new Set(
   [LESSON_BY_SLUG_QUERY, LESSON_ELIGIBILITY_FACTS_QUERY].flatMap(
-    (query) => query.match(/[A-Za-z_][A-Za-z_0-9]*/g) ?? [],
+    (query) => query.match(/[A-Za-z_]\w*/g) ?? [],
   ),
 );
 const fields = new Set([
