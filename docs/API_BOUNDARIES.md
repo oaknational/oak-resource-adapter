@@ -23,6 +23,9 @@ New UI-private procedures — analytics, debug state, communication from UI<->AP
 go on `/trpc/internal`. Nothing stops OWA calling it: it is unsupported, not
 unreachable.
 
+Both routers return a fixed message for 5xx responses. Use the HTTP status
+and tRPC code to handle errors.
+
 ## Authentication on the host router
 
 Every teacher-facing procedure uses `authenticatedProcedure`. One exception:

@@ -8,7 +8,8 @@ import {
   resolveTimeoutMs,
   type OakResourceStoreConfig,
 } from "../config.js";
-import { CurriculumError, toCurriculumError } from "../errors.js";
+import { curriculumErrorForLog, toCurriculumError } from "../diagnostics.js";
+import { CurriculumError } from "../errors.js";
 import { fetchWithTimeout } from "../fetch-with-timeout.js";
 import { DOWNLOAD_SELECTIONS } from "./download-selection.js";
 import {
@@ -26,7 +27,6 @@ const unzipArchive = promisify(unzip);
 
 const downloadResponseSchema = z.object({
   data: z.object({ url: z.url() }).optional(),
-  error: z.object({ message: z.string() }).optional(),
 });
 
 /** What one read needs to know, so no step has to be told twice. */
@@ -73,16 +73,17 @@ export function createOakResourceStore(config: OakResourceStoreConfig): Resource
         return { bytes, contentType, type };
       } catch (error) {
         const curriculumError = toCurriculumError(error);
-        // Neither the signed URL nor the bytes may reach a log or a Sentry event.
-        log.error(
-          {
-            lessonSlug: lesson.identity.lessonSlug,
-            resourceType: type,
-            error: curriculumError,
-          },
-          // A lesson without this resource is an ordinary answer, not an incident.
-          { report: curriculumError.code !== "unavailable-resource" },
-        );
+        if (curriculumError.code !== "unavailable-resource") {
+          log.error(curriculumErrorForLog(curriculumError), {
+            report: true,
+            context: {
+              lessonSlug: lesson.identity.lessonSlug,
+              resourceType: type,
+              ...curriculumError.diagnostics,
+            },
+            fingerprint: ["curriculum", curriculumError.code],
+          });
+        }
         throw curriculumError;
       }
     },
@@ -111,7 +112,7 @@ async function requestDownload(
     if (response.status === 401 || response.status === 403) {
       throw new CurriculumError(
         `Oak restricts the ${type} of lesson "${lessonSlug}" to signed-in teachers.`,
-        { code: "upstream-unavailable" },
+        { code: "upstream-unavailable", diagnostics: { httpStatus: response.status } },
       );
     }
 
@@ -125,7 +126,7 @@ async function requestDownload(
     if (!response.ok) {
       throw new CurriculumError(
         `Oak's downloads API answered ${response.status} for a ${type}.`,
-        { code: "upstream-unavailable" },
+        { code: "upstream-unavailable", diagnostics: { httpStatus: response.status } },
       );
     }
 
@@ -133,9 +134,7 @@ async function requestDownload(
 
     if (payload.data === undefined) {
       throw new CurriculumError(
-        `Oak's downloads API returned no download for a ${type}: ${
-          payload.error?.message ?? "no reason given"
-        }`,
+        `Oak's downloads API returned no download for a ${type}.`,
         { code: "malformed-response" },
       );
     }
@@ -153,7 +152,10 @@ function fetchArchive(signedUrl: string, download: Download): Promise<Uint8Array
       if (!response.ok) {
         throw new CurriculumError(
           `Oak's storage answered ${response.status} for a ${download.type} download.`,
-          { code: "upstream-unavailable" },
+          {
+            code: "upstream-unavailable",
+            diagnostics: { httpStatus: response.status },
+          },
         );
       }
 

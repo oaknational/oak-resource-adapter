@@ -1,5 +1,6 @@
+import { isModelInvocationError } from "@oaknational/resource-adapter-ai";
 import type { Lesson } from "@oaknational/resource-adapter-curriculum";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 
 import { applyLessonMaterialsRule } from "../lesson-rules";
 
@@ -44,7 +45,13 @@ async function resolveOakMaterial(
   try {
     return await part.derive(lesson, derivationDependencies);
   } catch (error) {
-    log.error(error, { report: true });
+    log.error(
+      redactedError(error, new Error("Oak lesson material derivation failed.")),
+      {
+        report: true,
+        context: { key, code: isModelInvocationError(error) ? error.code : undefined },
+      },
+    );
     return { failedBecause: "it raised an error" };
   }
 }

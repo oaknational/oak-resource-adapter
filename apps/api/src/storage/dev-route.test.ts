@@ -9,7 +9,8 @@ import { OPTIONS, POST } from "../../app/dev/storage/roundtrip/route.dev";
 
 const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
 
-vi.mock("@oaknational/resource-adapter-logger", () => ({
+vi.mock("@oaknational/resource-adapter-logger", async (original) => ({
+  ...(await original<typeof import("@oaknational/resource-adapter-logger")>()),
   raLogger: () => ({ error: logError }),
 }));
 
@@ -121,7 +122,10 @@ describe("storage development route", () => {
 
       const response = await POST(request());
 
-      expect(logError).toHaveBeenCalledExactlyOnceWith(error, { report: true });
+      expect(logError).toHaveBeenCalledExactlyOnceWith(
+        new Error("Storage round trip failed."),
+        { report: true, context: { environment: "local" } },
+      );
       expect(response.status).toBe(200);
       expectDiagnosticHeaders(response);
       await expect(response.json()).resolves.toEqual({
@@ -150,7 +154,10 @@ describe("storage development route", () => {
 
     const response = await POST(request());
 
-    expect(logError).toHaveBeenCalledExactlyOnceWith(error, { report: true });
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      new Error("Storage round trip failed."),
+      { report: true, context: { environment: "local" } },
+    );
     expect(response.status).toBe(200);
     expectDiagnosticHeaders(response);
     await expect(response.json()).resolves.toEqual({

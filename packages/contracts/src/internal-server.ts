@@ -2,6 +2,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { resourceDocumentSchema } from "@oaknational/resource-document/schema";
 import { z } from "zod";
 
+import { formatServerError } from "./server-error.js";
 import type { ResourceAdapterAuthenticatedTeacher } from "./authentication.js";
 import {
   resourceAdapterFeatureFlagsResponseSchema,
@@ -109,7 +110,9 @@ export type ResourceAdapterApiContextInternal = Readonly<{
   worksheetScaffolding: WorksheetScaffoldingService;
 }>;
 
-const t_internal = initTRPC.context<ResourceAdapterApiContextInternal>().create();
+const t_internal = initTRPC
+  .context<ResourceAdapterApiContextInternal>()
+  .create({ errorFormatter: formatServerError });
 
 const limitedTeacherAllowanceSchema = z.object({
   tier: z.literal("limited"),

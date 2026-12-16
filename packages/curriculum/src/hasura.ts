@@ -1,4 +1,5 @@
 import type { ResolvedOakCurriculumConfig } from "./config.js";
+import { hasuraDiagnostics } from "./diagnostics.js";
 import { CurriculumError } from "./errors.js";
 import { fetchWithTimeout } from "./fetch-with-timeout.js";
 
@@ -26,7 +27,10 @@ export async function executeHasuraQuery(
       if (!response.ok) {
         throw new CurriculumError(
           `Oak's curriculum endpoint answered ${response.status}`,
-          { code: "upstream-unavailable" },
+          {
+            code: "upstream-unavailable",
+            diagnostics: { httpStatus: response.status },
+          },
         );
       }
 
@@ -34,32 +38,18 @@ export async function executeHasuraQuery(
     },
   );
 
-  const errorMessages = graphQLErrorMessages(payload);
-  if (errorMessages !== null) {
-    throw new CurriculumError(`Oak's curriculum endpoint reported: ${errorMessages}`, {
+  // GraphQL can report query failures in a 200 response.
+  if (
+    typeof payload === "object" &&
+    payload !== null &&
+    "errors" in payload &&
+    Array.isArray(payload.errors) &&
+    payload.errors.length > 0
+  ) {
+    throw new CurriculumError("Oak's curriculum endpoint reported a query failure.", {
       code: "upstream-unavailable",
+      diagnostics: hasuraDiagnostics(payload.errors[0]),
     });
   }
-
   return payload;
-}
-
-/** GraphQL reports query failures in a 200 response rather than a status. */
-function graphQLErrorMessages(payload: unknown): string | null {
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("errors" in payload) ||
-    !Array.isArray(payload.errors)
-  ) {
-    return null;
-  }
-
-  return payload.errors
-    .map((error: unknown) =>
-      typeof error === "object" && error !== null && "message" in error
-        ? String(error.message)
-        : "an unreadable error",
-    )
-    .join("; ");
 }

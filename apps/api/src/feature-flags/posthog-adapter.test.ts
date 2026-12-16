@@ -22,7 +22,8 @@ const {
   postHogConstructorMock: vi.fn<(apiKey: string, options: { host: string }) => void>(),
 }));
 
-vi.mock("@oaknational/resource-adapter-logger", () => ({
+vi.mock("@oaknational/resource-adapter-logger", async (original) => ({
+  ...(await original<typeof import("@oaknational/resource-adapter-logger")>()),
   raLogger: (...args: unknown[]) => {
     raLoggerMock(...args);
     return { error: loggerErrorMock };
@@ -170,7 +171,10 @@ describe("PostHogFeatureFlagAdapter", () => {
       await expect(
         adapter.isEnabled("feature-flags-smoke-test-enabled", teacherInOrganisation),
       ).resolves.toBe(false);
-      expect(loggerErrorMock).toHaveBeenCalledWith(providerError, { report: true });
+      expect(loggerErrorMock).toHaveBeenCalledWith(
+        new Error("PostHog flag evaluation failed."),
+        { report: true },
+      );
     });
 
     it("does not reject when the provider throws synchronously", async () => {
@@ -183,7 +187,10 @@ describe("PostHogFeatureFlagAdapter", () => {
       await expect(
         adapter.isEnabled("feature-flags-smoke-test-enabled", teacherInOrganisation),
       ).resolves.toBe(false);
-      expect(loggerErrorMock).toHaveBeenCalledWith(providerError, { report: true });
+      expect(loggerErrorMock).toHaveBeenCalledWith(
+        new Error("PostHog flag evaluation failed."),
+        { report: true },
+      );
     });
 
     it("returns an empty list when fetching all enabled flags fails", async () => {
@@ -192,7 +199,10 @@ describe("PostHogFeatureFlagAdapter", () => {
       const adapter = await loadFreshAdapter();
 
       await expect(adapter.getEnabledFlags(teacherInOrganisation)).resolves.toEqual([]);
-      expect(loggerErrorMock).toHaveBeenCalledWith(providerError, { report: true });
+      expect(loggerErrorMock).toHaveBeenCalledWith(
+        new Error("PostHog flag evaluation failed."),
+        { report: true },
+      );
     });
   });
 });

@@ -37,11 +37,16 @@ function createDerivationDependencies(
   };
 }
 
-export const resolveApplicationMaterial: ResolveTransformationMaterial = async (
-  requirements,
-  lesson,
-  createInvoker,
-) => {
+export const resolveApplicationMaterial: ResolveTransformationMaterial = (...args) =>
+  resolveMaterial("request", ...args);
+
+export const resolveJobMaterial: ResolveTransformationMaterial = (...args) =>
+  resolveMaterial("job", ...args);
+
+async function resolveMaterial(
+  caller: "job" | "request",
+  ...[requirements, lesson, createInvoker]: Parameters<ResolveTransformationMaterial>
+): ReturnType<ResolveTransformationMaterial> {
   if (requirements.length === 0) {
     return { material: {}, warnings: [] };
   }
@@ -65,9 +70,11 @@ export const resolveApplicationMaterial: ResolveTransformationMaterial = async (
     };
   }
 
+  const required = resolvable.some((part) => part.required);
   try {
     const repository = createOakLessonRepository(
       oakCurriculumConfigFromEnv(process.env),
+      { reportFailures: caller !== "job" || !required },
     );
     const derivationDependencies = createDerivationDependencies(
       resolvable,
@@ -85,7 +92,7 @@ export const resolveApplicationMaterial: ResolveTransformationMaterial = async (
       warnings: [...unavailable, ...Object.values(resolution.omissions)],
     };
   } catch (cause) {
-    if (resolvable.some(({ required }) => required)) {
+    if (required) {
       throw new TransformationDependencyError(
         "Required Oak lesson material could not be resolved.",
         { cause },
@@ -99,4 +106,4 @@ export const resolveApplicationMaterial: ResolveTransformationMaterial = async (
       ],
     };
   }
-};
+}

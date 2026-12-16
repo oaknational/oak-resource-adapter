@@ -6,6 +6,7 @@ import type {
   WorksheetScaffoldingState,
 } from "@oaknational/resource-adapter-contracts/internal";
 import type { ResourceAdapterAuthenticatedTeacher } from "@oaknational/resource-adapter-contracts/server";
+import { raLogger } from "@oaknational/resource-adapter-logger";
 
 import { type CalendarMonth, ukCalendarMonth } from "../calendar/uk-calendar-month";
 import { CAPABILITY } from "./capability";
@@ -22,6 +23,8 @@ import {
 } from "../usage/allowance-service";
 import type { AdaptationCreationResult } from "./repository";
 import { getWorksheetScaffoldingState } from "./service";
+
+const log = raLogger("usage");
 
 const RESUMABLE_WINDOW_DAYS = 30;
 
@@ -176,7 +179,7 @@ async function enter(
       kind: "adapted_resources_month",
       retryAt: month.resetsAt.toISOString(),
     } as const;
-    console.warn("Usage limit reached", {
+    log.warn("Usage limit reached", {
       limitKind: usageLimit.kind,
       retryAt: usageLimit.retryAt,
     });

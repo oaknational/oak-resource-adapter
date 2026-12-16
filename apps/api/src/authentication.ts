@@ -1,6 +1,6 @@
 import type { ResourceAdapterAuthenticatedTeacher } from "@oaknational/resource-adapter-contracts/server";
 import { clerkClient } from "@clerk/nextjs/server";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import { getAuthorizedParties } from "./cors";
 
 const log = raLogger("auth");
@@ -33,8 +33,8 @@ export const requestAuthenticator: RequestAuthenticator = async (request) => {
       teacherId: auth.userId,
       organisationId: auth.orgId ?? null,
     };
-  } catch (error: unknown) {
-    log.error(error, {
+  } catch (error) {
+    log.error(redactedError(error, new Error("Clerk request authentication failed.")), {
       report: true,
     });
     return null;

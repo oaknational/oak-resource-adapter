@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ResourceAdapterModelInvoker } from "../ai/model-roles";
 
-const curriculum = vi.hoisted(() => ({ fetch: vi.fn() }));
+const curriculum = vi.hoisted(() => ({ fetch: vi.fn(), create: vi.fn() }));
 const cache = vi.hoisted(() => {
   const rows = new Map<string, unknown>();
   return {
@@ -24,7 +24,7 @@ vi.mock("@oaknational/resource-adapter-curriculum", async () => ({
   ...(await vi.importActual<typeof import("@oaknational/resource-adapter-curriculum")>(
     "@oaknational/resource-adapter-curriculum",
   )),
-  createOakLessonRepository: () => ({ fetch: curriculum.fetch }),
+  createOakLessonRepository: curriculum.create,
   oakCurriculumConfigFromEnv: () => ({
     apiKey: "test-key",
     endpoint: "https://curriculum.example/v1/graphql",
@@ -37,7 +37,8 @@ vi.mock("../oak-material/transcript-summary/repository", () => ({
   writeCachedSummary: cache.write,
 }));
 
-const { resolveApplicationMaterial } = await import("./application-material-resolver");
+const { resolveApplicationMaterial, resolveJobMaterial } =
+  await import("./application-material-resolver");
 
 const identity = {
   lessonSlug: "adopting-different-perspectives",
@@ -76,6 +77,7 @@ const titles = [
 ];
 
 beforeEach(() => {
+  curriculum.create.mockReset().mockReturnValue({ fetch: curriculum.fetch });
   curriculum.fetch.mockReset();
   cache.rows.clear();
   cache.delete.mockClear();
@@ -90,6 +92,22 @@ beforeEach(() => {
 });
 
 describe("resolveApplicationMaterial", () => {
+  it("defers reporting only for required job dependencies", async () => {
+    const required = [{ key: "lesson.keyLearningPoints", required: true }] as const;
+    await resolveJobMaterial(required, identity);
+    expect(curriculum.create).toHaveBeenLastCalledWith(expect.anything(), {
+      reportFailures: false,
+    });
+    await resolveApplicationMaterial(required, identity);
+    expect(curriculum.create).toHaveBeenLastCalledWith(expect.anything(), {
+      reportFailures: true,
+    });
+    await resolveJobMaterial(titles, identity);
+    expect(curriculum.create).toHaveBeenLastCalledWith(expect.anything(), {
+      reportFailures: true,
+    });
+  });
+
   it("summarises once when multiple transcript summary views are requested", async () => {
     const { createInvoker, invokeStructured } = invokerReturningSummary();
 
