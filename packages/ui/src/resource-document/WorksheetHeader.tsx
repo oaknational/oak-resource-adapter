@@ -1,3 +1,5 @@
+"use client";
+
 import { OakFlex, OakIcon, OakSpan } from "@oaknational/oak-components";
 
 export function WorksheetHeader() {
