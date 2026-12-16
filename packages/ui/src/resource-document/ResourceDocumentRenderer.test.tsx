@@ -473,4 +473,25 @@ describe("ResourceDocumentRenderer", () => {
       "Caption: A useful diagram.",
     );
   });
+
+  it("opens a worksheet with the Oak header and rules the title off", () => {
+    renderDocument(document);
+    const header = screen.getByText("Worksheet").parentElement!;
+    expect(header).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("Name:")).not.toBeInTheDocument();
+    const title = screen.getByRole("heading", { level: 3, name: "Practice" });
+    expect(header.compareDocumentPosition(title)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(title.nextElementSibling?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("leaves generic documents without the worksheet header", () => {
+    renderDocument({
+      ...document,
+      profile: "generic.v0",
+      metadata: { title: "Generic" },
+    });
+    expect(screen.queryByText("Worksheet")).not.toBeInTheDocument();
+  });
 });

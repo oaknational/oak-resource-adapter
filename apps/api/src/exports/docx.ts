@@ -41,6 +41,15 @@ import {
   unsupportedText,
 } from "./model";
 import { tableColumnWidths } from "./table-widths";
+import {
+  worksheetHeaderDistance,
+  titleUnderlineParagraph,
+  worksheetFooter,
+  worksheetFirstPageHeader,
+  worksheetHeader,
+  worksheetRunningHeader,
+  worksheetTitleParagraph,
+} from "./worksheet-template";
 
 type Block = Paragraph | Table;
 const bodyFont = "Lexend";
@@ -64,6 +73,9 @@ const pageHeight = 16838;
 const margin = 1134;
 const contentWidth = pageWidth - margin * 2;
 const contentHeight = pageHeight - margin * 2;
+const worksheetTopMargin = 350;
+// The footer must fit between this and the bottom margin, or Pages and Google Docs drop it on full pages.
+const footerDistance = 400;
 const writingLineHeight = 400;
 const gridCellSize = 400;
 const responseSpaceGeometry = { width: contentWidth, cellSize: gridCellSize };
@@ -200,7 +212,9 @@ function spacer(keepNext: boolean): Paragraph {
   });
 }
 
-function headingStyle(level: number) {
+function headingStyle(level: number, ruled = true) {
+  const isRuledTitle = level === 1 && ruled;
+  const isUnruledTitle = level === 1 && !ruled;
   return {
     name: `Heading ${level}`,
     basedOn: "Normal",
@@ -217,8 +231,8 @@ function headingStyle(level: number) {
       outlineLevel: level - 1,
       keepNext: true,
       keepLines: true,
-      spacing: { before: 240, after: 120 },
-      ...(level === 1
+      spacing: isUnruledTitle ? { before: 80, after: 0 } : { before: 240, after: 120 },
+      ...(isRuledTitle
         ? {
             border: {
               bottom: {
@@ -721,6 +735,25 @@ function assertNever(node: never): never {
   throw new Error(`Unknown resource node: ${String(node)}`);
 }
 
+function withWorksheetTemplate(
+  blocks: Block[],
+  document: Extract<ResourceDocument, { profile: "worksheet.v0" }>,
+): Block[] {
+  const header = worksheetHeader(contentWidth);
+  const underline = titleUnderlineParagraph(contentWidth);
+  const first = document.content[0];
+  const [renderedTitle, ...rest] = blocks;
+  if (first?.type === "heading" && first.level === 1 && renderedTitle) {
+    return [header, renderedTitle, underline, ...rest];
+  }
+  return [
+    header,
+    worksheetTitleParagraph(xmlText(document.metadata.title)),
+    underline,
+    ...blocks,
+  ];
+}
+
 export async function generateDocx(
   document: ResourceDocument,
   options: DocxOptions = {},
@@ -741,6 +774,8 @@ export async function generateDocx(
     keptWithFollowing: new Set(),
     pendingPageBreak: { value: false },
   });
+  const worksheet = document.profile === "worksheet.v0" ? document : undefined;
+  const body = worksheet ? withWorksheetTemplate(children, worksheet) : children;
   const file = new Document({
     title: xmlText(document.metadata.title ?? "Untitled resource"),
     creator: "Oak National Academy",
@@ -750,7 +785,7 @@ export async function generateDocx(
           run: { ...normalRun, language: { value: document.language } },
           paragraph: normalParagraph,
         },
-        heading1: headingStyle(1),
+        heading1: headingStyle(1, document.profile !== "worksheet.v0"),
         heading2: headingStyle(2),
         heading3: headingStyle(3),
         heading4: headingStyle(4),
@@ -857,12 +892,36 @@ export async function generateDocx(
     sections: [
       {
         properties: {
+          ...(worksheet ? { titlePage: true } : {}),
           page: {
             size: { width: pageWidth, height: pageHeight },
-            margin: { top: margin, bottom: margin, left: margin, right: margin },
+            margin: {
+              top: worksheet ? worksheetTopMargin : margin,
+              bottom: margin,
+              left: margin,
+              right: margin,
+              ...(worksheet
+                ? { header: worksheetHeaderDistance, footer: footerDistance }
+                : {}),
+            },
           },
         },
-        children: children.length ? children : [new Paragraph({ style: "Normal" })],
+        ...(worksheet
+          ? {
+              headers: {
+                default: worksheetRunningHeader(
+                  xmlText(worksheet.metadata.title),
+                  contentWidth,
+                ),
+                first: worksheetFirstPageHeader(),
+              },
+              footers: {
+                default: worksheetFooter(contentWidth),
+                first: worksheetFooter(contentWidth),
+              },
+            }
+          : {}),
+        children: body.length ? body : [new Paragraph({ style: "Normal" })],
       },
     ],
   });

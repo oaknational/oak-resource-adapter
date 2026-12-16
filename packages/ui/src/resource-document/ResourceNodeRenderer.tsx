@@ -11,6 +11,7 @@ import {
 import {
   OakBox,
   OakFlex,
+  OakHandDrawnHR,
   OakHeading,
   OakP,
   OakScreenReader,
@@ -117,19 +118,21 @@ const headingFonts = {
 
 function Heading({
   children,
-  isTitle = false,
   level,
-}: Readonly<{ children: ReactNode; isTitle?: boolean; level: ContentHeadingLevel }>) {
+}: Readonly<{ children: ReactNode; level: ContentHeadingLevel }>) {
   return (
-    <OakHeading
-      $font={headingFonts[level]}
-      $ma="spacing-0"
-      // With the list's 24px gap, the designs' 32px after the worksheet title.
-      $mb={isTitle ? "spacing-8" : "spacing-0"}
-      tag={`h${level}`}
-    >
+    <OakHeading $font={headingFonts[level]} $ma="spacing-0" tag={`h${level}`}>
       {children}
     </OakHeading>
+  );
+}
+
+function TitleHeading({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <OakFlex $flexDirection="column" $gap="spacing-8" $mb="spacing-8">
+      <Heading level={headingLevel(1)}>{children}</Heading>
+      <OakHandDrawnHR $height="spacing-8" $width="100%" />
+    </OakFlex>
   );
 }
 
@@ -360,8 +363,12 @@ export function ResourceNodeRenderer({
       );
     }
     case resourceVocabulary.nodes.heading.nodeType:
-      return (
-        <Heading isTitle={node.level === 1} level={headingLevel(node.level)}>
+      return node.level === 1 ? (
+        <TitleHeading>
+          <InlineContentRenderer content={node.content} />
+        </TitleHeading>
+      ) : (
+        <Heading level={headingLevel(node.level)}>
           <InlineContentRenderer content={node.content} />
         </Heading>
       );

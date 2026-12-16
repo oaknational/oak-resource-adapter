@@ -192,7 +192,6 @@ function Worksheet({
         $gap="spacing-24"
         $pa={["spacing-16", "spacing-40"]}
       >
-        <OakP $font="body-3-bold">Worksheet</OakP>
         {children}
       </OakFlex>
       {isWorking && (
