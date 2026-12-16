@@ -23,8 +23,12 @@ import {
 
 import { oakAcorn, titleUnderline, worksheetIcon } from "./worksheet-images";
 
+const licenceUrl =
+  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/";
 const termsUrl = "https://www.thenational.academy/legal/terms-and-conditions";
 const lexend = "Lexend";
+// Oak's text-subdued token (Grey 60).
+const textSubdued = "575757";
 
 const iconPixels = 48;
 // Inline images sit on the baseline, so the acorn matches the page number's digit height.
@@ -66,7 +70,7 @@ function cellParagraph(
 
 export function worksheetHeader(contentWidth: number): Table {
   const text = { size: 24, font: lexend, bold: true } as const;
-  const widths = { name: 900, line: 3000, icon: 720, label: 1500, labelGap: 80 };
+  const widths = { name: 1300, line: 3000, icon: 720, label: 1500, labelGap: 80 };
   const gap =
     contentWidth -
     widths.name -
@@ -204,7 +208,7 @@ export function worksheetFirstPageHeader(): Header {
 }
 
 export function worksheetFooter(contentWidth: number): Footer {
-  const small = { size: 18, font: lexend } as const;
+  const small = { size: 18, font: lexend, color: textSubdued } as const;
   const line = (
     children: (TextRun | ExternalHyperlink | ImageRun)[],
     tabStops: IParagraphOptions["tabStops"] = [],
@@ -225,10 +229,7 @@ export function worksheetFooter(contentWidth: number): Footer {
             ...small,
             bold: true,
           }),
-          new TextRun({
-            text: ". Licensed on the Open Government Licence v3.0,",
-            ...small,
-          }),
+          new TextRun({ text: ".", ...small }),
           new TextRun({ children: [new Tab()], ...small }),
           new TextRun({
             children: [PageNumber.CURRENT],
@@ -247,7 +248,18 @@ export function worksheetFooter(contentWidth: number): Footer {
         [{ type: TabStopType.RIGHT, position: contentWidth }],
       ),
       line([
-        new TextRun({ text: "except where otherwise stated. See ", ...small }),
+        new TextRun({ text: "Licensed on the ", ...small }),
+        new ExternalHyperlink({
+          link: licenceUrl,
+          children: [
+            new TextRun({
+              text: "Open Government Licence v3.0",
+              ...small,
+              underline: {},
+            }),
+          ],
+        }),
+        new TextRun({ text: ", except where otherwise stated. See ", ...small }),
         new ExternalHyperlink({
           link: termsUrl,
           children: [
