@@ -40,15 +40,14 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Explain what a trace table is and describe how and why programmers use one."
+                  "text": "Explain what a trace table is and describe how and why programmers use them."
                 }
               ]
             },
             {
               "id": "question-1-response",
               "type": "responseSpace",
-              "kind": "lines",
-              "lines": 8
+              "kind": "box"
             }
           ]
         }
@@ -72,10 +71,10 @@
         {
           "id": "question-2",
           "type": "question",
-          "label": "2",
+          "label": "1",
           "children": [
             {
-              "id": "unstable:paragraph-create-a-trace-table-to-trace-the-values-of-line-varia",
+              "id": "question-2-text",
               "type": "paragraph",
               "content": [
                 {
@@ -85,14 +84,617 @@
               ]
             },
             {
-              "id": "countdown-program",
-              "type": "codeBlock",
-              "source": "from time import sleep\ncount = 5\nwhile count != 0:\n    print(count)\n    count = count - 1\n    sleep(1)"
+              "id": "question-2-instruction",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Use the trace table to trace through the code."
+                }
+              ]
             },
             {
-              "id": "question-2-response",
-              "type": "responseSpace",
-              "kind": "grid"
+              "id": "countdown-program",
+              "type": "codeBlock",
+              "source": "1  from time import sleep\n2  count = 5\n3  while count != 0:\n4      print(count)\n5      count = count - 1\n6      sleep(1)"
+            },
+            {
+              "id": "countdown-trace-table",
+              "type": "table",
+              "role": "trace-table",
+              "header": [
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "line"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "variable: count"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "condition: count!=0"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "output"
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "question-3",
+          "type": "question",
+          "label": "2",
+          "children": [
+            {
+              "id": "question-3-text",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Create a trace table to trace the values of line, variable, count and conditions in this program."
+                }
+              ]
+            },
+            {
+              "id": "question-3-instruction",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Use the trace table to trace through the code."
+                }
+              ]
+            },
+            {
+              "id": "even-numbers-program",
+              "type": "codeBlock",
+              "source": "1  number = 2\n2  while number < 11:\n3      print(number)\n4      number = number + 2"
+            },
+            {
+              "id": "even-numbers-trace-table",
+              "type": "table",
+              "role": "trace-table",
+              "header": [
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "line"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "variable: number"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "condition: number<11"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "output"
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ]
+              ]
             }
           ]
         }

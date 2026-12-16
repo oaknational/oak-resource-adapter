@@ -274,6 +274,8 @@ export type WorksheetScaffoldingState = Readonly<{
   }>;
   /** The latest scaffold moderation withheld, until other work happens on this worksheet. */
   withheld: WithheldScaffold | null;
+  /** Short names for the scaffolds in the document, keyed by contribution ID. */
+  scaffoldNames: Readonly<Record<string, string>>;
   suggestions: readonly Readonly<{
     id: string;
     inputs?: readonly TransformationInput[];

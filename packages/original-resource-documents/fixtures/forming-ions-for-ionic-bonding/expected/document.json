@@ -35,12 +35,12 @@
           "label": "1",
           "children": [
             {
-              "id": "unstable:paragraph-use-a-periodic-table-to-complete-the-table",
+              "id": "unstable:paragraph-use-a-periodic-table-to-complete-the-table-below",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Use a periodic table to complete the table."
+                  "text": "Use a periodic table to complete the table below."
                 }
               ]
             },
@@ -102,7 +102,7 @@
                     "content": [
                       {
                         "type": "text",
-                        "text": "Na+"
+                        "text": "Na⁺"
                       }
                     ]
                   }
@@ -185,12 +185,12 @@
           "label": "2",
           "children": [
             {
-              "id": "unstable:paragraph-why-do-metals-form-positively-charged-ions-also-called",
+              "id": "unstable:paragraph-why-do-metals-form-positively-charged-ions-cations",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Why do metals form positively charged ions, also called cations?"
+                  "text": "Why do metals form positively charged ions (cations)?"
                 }
               ]
             },
@@ -213,21 +213,337 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Beryllium, Be, is in Group 2 of the periodic table. Draw the electronic configuration of a beryllium ion, "
-                },
-                {
-                  "type": "math",
-                  "value": "Be^{2+}",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": "."
+                  "text": "Beryllium, Be, is in Group 2 of the periodic table. Draw the electronic configuration of a beryllium ion, Be²⁺."
                 }
               ]
             },
             {
               "id": "question-3-response",
+              "type": "responseSpace",
+              "kind": "box"
+            }
+          ]
+        },
+        {
+          "id": "question-4",
+          "type": "question",
+          "label": "4",
+          "children": [
+            {
+              "id": "unstable:paragraph-during-a-chemical-reaction-lithium-ions-are-formed-com",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "During a chemical reaction, lithium ions are formed. Compare the electronic configuration of a lithium atom with a lithium ion."
+                }
+              ]
+            },
+            {
+              "id": "question-4-response",
+              "type": "responseSpace",
+              "kind": "lines",
+              "lines": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "task-b",
+      "type": "task",
+      "children": [
+        {
+          "id": "task-b-heading",
+          "type": "heading",
+          "level": 2,
+          "content": [
+            {
+              "type": "text",
+              "text": "Task B: Forming negatively charged ions"
+            }
+          ]
+        },
+        {
+          "id": "question-5",
+          "type": "question",
+          "label": "1",
+          "children": [
+            {
+              "id": "unstable:paragraph-use-a-periodic-table-to-complete-the-table-below-2",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Use a periodic table to complete the table below."
+                }
+              ]
+            },
+            {
+              "id": "negative-ion-table",
+              "type": "table",
+              "role": "ions",
+              "header": [
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "non–metal"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "charge"
+                    }
+                  ]
+                },
+                {
+                  "kind": "content",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "metal ion"
+                    }
+                  ]
+                }
+              ],
+              "rows": [
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "fluorine"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "1–"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "F⁻"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "oxygen"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "chlorine"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "sulfur"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ],
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "bromine"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "answer"
+                  },
+                  {
+                    "kind": "answer"
+                  }
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "question-6",
+          "type": "question",
+          "label": "2",
+          "children": [
+            {
+              "id": "unstable:paragraph-why-do-non-metals-form-negatively-charged-ions-anions",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Why do non–metals form negatively charged ions (anions)?"
+                }
+              ]
+            },
+            {
+              "id": "question-6-response",
+              "type": "responseSpace",
+              "kind": "lines",
+              "lines": 5
+            }
+          ]
+        },
+        {
+          "id": "question-7",
+          "type": "question",
+          "label": "3",
+          "children": [
+            {
+              "id": "unstable:paragraph-a-rule-when-drawing-a-dot-and-cross-diagram-is-that-th",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "A rule when drawing a dot–and–cross diagram is that the outer shell of each ion should be full. Some pupils are discussing this rule. Explain whether each pupil is correct or incorrect."
+                }
+              ]
+            },
+            {
+              "id": "pupil-statements",
+              "type": "table",
+              "role": "speech",
+              "rows": [
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Lucas"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "This rule explains why atoms react."
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Andeep"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "This rule helps work out the charge of different ions."
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Sofia"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "content",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "This rule works because atoms want a full outer shell."
+                      }
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "id": "question-7-response",
+              "type": "responseSpace",
+              "kind": "lines",
+              "lines": 8
+            }
+          ]
+        },
+        {
+          "id": "question-8",
+          "type": "question",
+          "label": "4",
+          "children": [
+            {
+              "id": "unstable:paragraph-oxygen-is-in-group-6-of-the-periodic-table-draw-a-dot-",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Oxygen is in Group 6 of the periodic table. Draw a dot–and–cross diagram to show the formation of the O²⁻ ion."
+                }
+              ]
+            },
+            {
+              "id": "question-8-response",
               "type": "responseSpace",
               "kind": "box"
             }

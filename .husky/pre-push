@@ -90,6 +90,9 @@ else
   pnpm exec turbo run lint type-check test
 fi
 
+echo "Checking dependency boundaries..."
+pnpm deps:check
+
 # Unconditional: the published surface can break from a new source module, a
 # changed export, or an edit to the check itself, and the module lists it
 # enforces are maintained by hand.

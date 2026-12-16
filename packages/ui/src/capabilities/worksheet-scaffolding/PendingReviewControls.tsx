@@ -28,7 +28,22 @@ const ReviewDisclosure = styled(OakLink<"button">)`
   }
 `;
 
-export function ScaffoldingSuggestion({ children }: Readonly<{ children: ReactNode }>) {
+function ScaffoldTitle({
+  name,
+  tag,
+}: Readonly<{ name: string | undefined; tag: ReactNode }>) {
+  return (
+    <OakFlex $alignItems="center" $flexWrap="wrap" $gap="spacing-12">
+      {tag}
+      {name !== undefined && <OakP $font="body-2-bold">{name}</OakP>}
+    </OakFlex>
+  );
+}
+
+export function ScaffoldingSuggestion({
+  children,
+  name,
+}: Readonly<{ children: ReactNode; name: string | undefined }>) {
   return (
     <OakFlex
       $background="bg-decorative3-very-subdued"
@@ -39,12 +54,16 @@ export function ScaffoldingSuggestion({ children }: Readonly<{ children: ReactNo
       $gap="spacing-32"
       $pa="spacing-16"
     >
-      <OakTagFunctional
-        $alignSelf="flex-start"
-        $background="bg-decorative3-main"
-        $borderRadius="border-radius-s"
-        label="Suggested by Aila"
-        useSpan
+      <ScaffoldTitle
+        name={name}
+        tag={
+          <OakTagFunctional
+            $background="bg-decorative3-main"
+            $borderRadius="border-radius-s"
+            label="Suggested by Aila"
+            useSpan
+          />
+        }
       />
       {children}
     </OakFlex>
@@ -55,11 +74,13 @@ export function AddedScaffold({
   children,
   disabled,
   frameRef,
+  name,
   onRemove,
 }: Readonly<{
   children: ReactNode;
   disabled: boolean;
   frameRef: (node: HTMLDivElement | null) => void;
+  name: string | undefined;
   onRemove: () => void;
 }>) {
   return (
@@ -74,12 +95,16 @@ export function AddedScaffold({
       ref={frameRef}
       tabIndex={-1}
     >
-      <OakTagFunctional
-        $alignSelf="flex-start"
-        $background="bg-decorative1-main"
-        $borderRadius="border-radius-s"
-        label="Added to worksheet"
-        useSpan
+      <ScaffoldTitle
+        name={name}
+        tag={
+          <OakTagFunctional
+            $background="bg-decorative1-main"
+            $borderRadius="border-radius-s"
+            label="Added to worksheet"
+            useSpan
+          />
+        }
       />
       {children}
       <OakFlex>

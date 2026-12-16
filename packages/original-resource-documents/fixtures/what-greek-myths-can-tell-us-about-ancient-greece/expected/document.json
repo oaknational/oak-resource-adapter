@@ -55,86 +55,8 @@
             },
             {
               "id": "gods-and-goddesses",
-              "type": "table",
-              "role": "diagram-notes",
-              "header": [
-                {
-                  "kind": "content",
-                  "content": [
-                    {
-                      "type": "text",
-                      "text": "God or goddess"
-                    }
-                  ]
-                },
-                {
-                  "kind": "content",
-                  "content": [
-                    {
-                      "type": "text",
-                      "text": "Notes"
-                    }
-                  ]
-                }
-              ],
-              "rows": [
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Zeus"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ],
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Hera"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ],
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Ares"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ],
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Aphrodite"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ]
-              ]
+              "type": "figure",
+              "assetId": "greek-gods-image"
             }
           ]
         }
@@ -229,16 +151,7 @@
                     "content": [
                       {
                         "type": "text",
-                        "text": "Alex"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Hades"
+                        "text": "Alex - Hades"
                       }
                     ]
                   }
@@ -249,16 +162,7 @@
                     "content": [
                       {
                         "type": "text",
-                        "text": "Sam"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Demeter"
+                        "text": "Sam - Demeter"
                       }
                     ]
                   }
@@ -269,16 +173,7 @@
                     "content": [
                       {
                         "type": "text",
-                        "text": "Sofia"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "Persephone"
+                        "text": "Sofia - Persephone"
                       }
                     ]
                   }
@@ -291,7 +186,19 @@
     }
   ],
   "answers": [],
-  "assets": [],
+  "assets": [
+    {
+      "id": "greek-gods-image",
+      "mediaType": "image/svg+xml",
+      "contentRef": "/fixtures/greek-gods.svg",
+      "alternative": {
+        "kind": "text",
+        "text": "Four circles joined in a ring by a dashed line, labelled Zeus, Hera, Ares and Aphrodite, with space around each circle for notes.",
+        "origin": "authored"
+      },
+      "rights": "Authored fixture diagram under the repository licence."
+    }
+  ],
   "provenance": {
     "source": {
       "system": "oak",

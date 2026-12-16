@@ -10,7 +10,14 @@ export default defineConfig({
   bundle: false,
   clean: true,
   // Compiling a .d.ts would ship a module importing test-only packages.
-  entry: ["src/**/*.ts", "src/**/*.tsx", "!src/**/*.test.*", "!src/**/*.d.ts"],
+  entry: [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "!src/**/*.test.*",
+    "!src/**/*.d.ts",
+    "!src/**/*.stories.tsx",
+    "!src/stories/**",
+  ],
   define: packageVersionDefine,
   format: ["esm"],
   sourcemap: true,

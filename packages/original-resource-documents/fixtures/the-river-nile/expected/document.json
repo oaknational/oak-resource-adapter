@@ -25,7 +25,21 @@
           "content": [
             {
               "type": "text",
-              "text": "Task A: Words historians use"
+              "text": "Task A: When and where did the Ancient Egyptians live?"
+            }
+          ]
+        },
+        {
+          "id": "task-a-instruction",
+          "layout": {
+            "keepWithNext": true
+          },
+          "type": "callout",
+          "role": "instruction",
+          "content": [
+            {
+              "type": "text",
+              "text": "Choose the correct word to complete each sentence."
             }
           ]
         },
@@ -35,82 +49,81 @@
           "label": "1",
           "children": [
             {
-              "id": "unstable:paragraph-write-the-meaning-of-each-word-in-your-own-words",
+              "id": "unstable:paragraph-egypt-is-a-country-in-the-north-of-africa-asia",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Write the meaning of each word in your own words."
+                  "text": "Egypt is a country in the north of Africa/Asia."
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "id": "question-2",
+          "type": "question",
+          "label": "2",
+          "children": [
             {
-              "id": "vocabulary",
-              "type": "table",
-              "role": "vocabulary",
-              "header": [
+              "id": "unstable:paragraph-the-river-nile-flows-into-the-red-mediterranean-sea",
+              "type": "paragraph",
+              "content": [
                 {
-                  "kind": "content",
-                  "content": [
-                    {
-                      "type": "text",
-                      "text": "Word"
-                    }
-                  ]
-                },
-                {
-                  "kind": "content",
-                  "content": [
-                    {
-                      "type": "text",
-                      "text": "What it means"
-                    }
-                  ]
+                  "type": "text",
+                  "text": "The River Nile flows into the Red/Mediterranean Sea."
                 }
-              ],
-              "rows": [
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "civilisation"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ],
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "BCE"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ],
-                [
-                  {
-                    "kind": "content",
-                    "content": [
-                      {
-                        "type": "text",
-                        "text": "fertile"
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "answer"
-                  }
-                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "question-3",
+          "type": "question",
+          "label": "3",
+          "children": [
+            {
+              "id": "unstable:paragraph-the-ancient-egyptian-civilisation-began-when-two-kingd",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The Ancient Egyptian civilisation began when two kingdoms were split/united."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "question-4",
+          "type": "question",
+          "label": "4",
+          "children": [
+            {
+              "id": "unstable:paragraph-the-ancient-egyptian-civilisation-began-ended-around-t",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "The Ancient Egyptian civilisation began/ended around the year 3000 BCE."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "question-5",
+          "type": "question",
+          "label": "5",
+          "children": [
+            {
+              "id": "unstable:paragraph-in-ancient-egypt-the-people-rulers-were-called-pharaoh",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "In Ancient Egypt, the people/rulers were called Pharaohs"
+                }
               ]
             }
           ]
@@ -128,12 +141,12 @@
           "content": [
             {
               "type": "text",
-              "text": "Task B: Why the Nile mattered"
+              "text": "Task B: The importance of the River Nile in Ancient Egypt"
             }
           ]
         },
         {
-          "id": "reading",
+          "id": "task-b-instruction",
           "layout": {
             "keepWithNext": true
           },
@@ -142,28 +155,27 @@
           "content": [
             {
               "type": "text",
-              "text": "The Ancient Egyptians lived beside a long, deep river they called the Nile, in North Africa. Dry land on either side protected them from their enemies."
+              "text": "Answer the following questions. You could discuss your answers with your partner or your teacher first."
             }
           ]
         },
         {
-          "id": "question-2",
+          "id": "question-6",
           "type": "question",
-          "label": "2",
-          "marks": 2,
+          "label": "1",
           "children": [
             {
-              "id": "unstable:paragraph-the-nile-carried-a-dark-black-mud-explain-what-happene",
+              "id": "unstable:paragraph-why-was-the-river-nile-so-important-to-the-ancient-egy",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "The Nile carried a dark black mud. Explain what happened to the land when the river flooded."
+                  "text": "Why was the River Nile so important to the Ancient Egyptians?"
                 }
               ]
             },
             {
-              "id": "question-2-response",
+              "id": "question-6-response",
               "type": "responseSpace",
               "kind": "lines",
               "lines": 4
@@ -171,26 +183,48 @@
           ]
         },
         {
-          "id": "question-3",
+          "id": "question-7",
           "type": "question",
-          "label": "3",
-          "marks": 3,
+          "label": "2",
           "children": [
             {
-              "id": "unstable:paragraph-around-3-000-bce-the-two-kingdoms-of-upper-egypt-and-l",
+              "id": "unstable:paragraph-why-did-the-river-nile-flooding-help-the-ancient-egypt",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Around 3,000 BCE the two kingdoms of Upper Egypt and Lower Egypt were united. Why might a river have helped to join the two kingdoms together?"
+                  "text": "Why did the River Nile flooding help the Ancient Egyptians?"
                 }
               ]
             },
             {
-              "id": "question-3-response",
+              "id": "question-7-response",
               "type": "responseSpace",
               "kind": "lines",
-              "lines": 6
+              "lines": 4
+            }
+          ]
+        },
+        {
+          "id": "question-8",
+          "type": "question",
+          "label": "3",
+          "children": [
+            {
+              "id": "unstable:paragraph-why-were-the-banks-of-the-river-nile-a-safe-place-for-",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Why were the banks of the River Nile a safe place for the Ancient Egyptians to live?"
+                }
+              ]
+            },
+            {
+              "id": "question-8-response",
+              "type": "responseSpace",
+              "kind": "lines",
+              "lines": 4
             }
           ]
         }

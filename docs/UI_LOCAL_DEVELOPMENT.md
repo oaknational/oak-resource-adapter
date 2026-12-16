@@ -7,6 +7,16 @@ change needs verifying against the real OWA integration before it is
 released. How releases themselves work is covered in the
 [release process](RELEASE_PROCESS.md).
 
+## Storybook
+
+`pnpm storybook` serves the UI package's stories at http://localhost:6006.
+They live in `packages/ui/src/stories` and cover every state a teacher can
+reach, rendered from fixtures, so they need no API, account or harness.
+
+`pnpm test:storybook` renders every story in headless Chromium and fails on
+any axe violation, as CI does. Install the browser once first with
+`pnpm exec playwright install --only-shell chromium`.
+
 ## How yalc works
 
 [yalc](https://github.com/wclr/yalc) is a small tool that acts like a local
