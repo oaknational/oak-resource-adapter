@@ -10,6 +10,7 @@ coverage/
 playwright-report/
 playwright/.auth/
 test-results/
+debug-storybook.log
 
 .env
 .env.*

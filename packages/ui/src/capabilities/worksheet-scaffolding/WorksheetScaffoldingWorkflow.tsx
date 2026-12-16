@@ -478,10 +478,7 @@ function failedJobRetry(
   {
     retryAttempt,
     retrySuggestions,
-  }: Pick<
-    ReturnType<typeof useWorksheetScaffolding>,
-    "retryAttempt" | "retrySuggestions"
-  >,
+  }: Pick<WorksheetScaffolding, "retryAttempt" | "retrySuggestions">,
 ): (() => void) | null {
   if (canRetrySuggestions) {
     return () => retrySuggestions("try_again_button");
@@ -490,8 +487,17 @@ function failedJobRetry(
   return attemptId === undefined ? null : () => retryAttempt(attemptId);
 }
 
+export type WorksheetScaffolding = ReturnType<typeof useWorksheetScaffolding>;
+
 export function WorksheetScaffoldingWorkflow(props: WorksheetScaffoldingWorkflowProps) {
   const workflow = useWorksheetScaffolding(props);
+  return <WorksheetScaffoldingView {...props} workflow={workflow} />;
+}
+
+export function WorksheetScaffoldingView({
+  workflow,
+  ...props
+}: WorksheetScaffoldingWorkflowProps & Readonly<{ workflow: WorksheetScaffolding }>) {
   const { state } = workflow;
 
   if (state.status === "idle") {
@@ -525,7 +531,7 @@ function WorkflowContent({
 }: Readonly<{
   showsLoadingScreen: boolean;
   workflowProps: WorksheetScaffoldingWorkflowProps;
-  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflow: WorksheetScaffolding;
 }>) {
   const { confirmSpend, resume, startFresh, state, tryAgain } = workflow;
   const focusAfter = useFocusAfterLoadingScreen(showsLoadingScreen);
@@ -603,7 +609,7 @@ function renderReadyWorkflow({
   focusAfter: ReturnType<typeof useFocusAfterLoadingScreen>;
   inPlaceFocus: ReturnType<typeof useInPlaceFocus>;
   state: ReadyWorkflow;
-  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflow: WorksheetScaffolding;
   workflowProps: WorksheetScaffoldingWorkflowProps;
 }>) {
   const {

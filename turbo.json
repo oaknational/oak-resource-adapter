@@ -61,6 +61,15 @@
       "dependsOn": ["^build"],
       "outputs": []
     },
+    "storybook": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "persistent": true
+    },
+    "test:storybook": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
     "test:coverage": {
       "dependsOn": ["^build"],
       "env": ["DATABASE_CA_CERT", "DATABASE_URL", "RUN_DATABASE_INTEGRATION_TESTS"],

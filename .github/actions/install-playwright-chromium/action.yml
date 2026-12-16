@@ -1,0 +1,22 @@
+name: Install Playwright's Chromium
+description: Restores the cached browser, then installs the headless shell.
+
+runs:
+  using: composite
+  steps:
+    - name: Cache the Playwright browser
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-chromium
+        restore-keys: playwright-${{ runner.os }}-
+
+    # Runs even on a cache hit: it takes about a second and re-downloads the
+    # browser after a Playwright bump. The runner image already has the system
+    # libraries, and headless tests only need the headless shell. A download
+    # can stall, so each attempt is time-limited and the second is a retry.
+    - name: Install Playwright browser
+      shell: bash
+      run: |
+        timeout 300 pnpm exec playwright install --only-shell chromium ||
+          timeout 300 pnpm exec playwright install --only-shell chromium
