@@ -11,6 +11,8 @@ export type JobDefinition<
   input: TInputSchema;
   /** A job that invokes a model counts towards the requesting teacher's usage. */
   invokesModel: TInvokesModel;
+  /** How long a job may stay queued or running before a read fails it as `job_timed_out`. */
+  deadlineMs: number;
 };
 
 export function defineJob<

@@ -252,10 +252,11 @@ describeWithDatabase("job repository integration", () => {
     const finished = await create(concurrencyKey);
     await fail(finished.id);
     const queued = await create(concurrencyKey);
-    // Only one job per key can be in flight, so the finished one is made newer afterwards.
+    // Only one job per key can be in flight, so the finished one is made newer
+    // afterwards. One second keeps the queued job inside its deadline.
     await getDatabaseClient()
       .update(jobs)
-      .set({ createdAt: new Date(finished.createdAt.getTime() - 60_000) })
+      .set({ createdAt: new Date(finished.createdAt.getTime() - 1_000) })
       .where(eq(jobs.id, queued.id));
     await create(`integration-${randomUUID()}`);
 
@@ -267,5 +268,109 @@ describeWithDatabase("job repository integration", () => {
     await expect(
       getLatestJobForConcurrencyKey(concurrencyKey, ["test.echo"]),
     ).resolves.toMatchObject({ id: finished.id });
+  });
+
+  describe("deadlines", () => {
+    const create = async (kind: string, concurrencyKey: string) => {
+      const { job } = await createOrGetJob({
+        concurrencyKey,
+        idempotencyKey: `integration-${randomUUID()}`,
+        input: { message: "hello" },
+        kind,
+      });
+      createdJobIds.push(job.id);
+      return job;
+    };
+    const age = (id: string, ms: number) =>
+      getDatabaseClient()
+        .update(jobs)
+        .set({ createdAt: new Date(Date.now() - ms) })
+        .where(eq(jobs.id, id));
+
+    it("fails queued and running jobs that are past their deadline", async () => {
+      const queuedKey = `integration-${randomUUID()}`;
+      const runningKey = `integration-${randomUUID()}`;
+      const queued = await create("test.echo", queuedKey);
+      const running = await create("test.echo", runningKey);
+      await claimJob(running.id, "wrun_late");
+      await age(queued.id, 31_000);
+      await age(running.id, 31_000);
+
+      for (const [key, id] of [
+        [queuedKey, queued.id],
+        [runningKey, running.id],
+      ] as const) {
+        await expect(
+          getLatestJobForConcurrencyKey(key, ["test.echo"]),
+        ).resolves.toMatchObject({
+          completedAt: expect.any(Date),
+          failureCode: "job_timed_out",
+          id,
+          status: JobStatus.FAILED,
+        });
+      }
+    });
+
+    it("takes the deadline from the job's kind", async () => {
+      const byKind = async (kind: string) => {
+        const concurrencyKey = `integration-${randomUUID()}`;
+        const job = await create(kind, concurrencyKey);
+        await age(job.id, 31_000);
+        return {
+          job,
+          read: () => getLatestJobForConcurrencyKey(concurrencyKey, [kind]),
+        };
+      };
+      const removal = await byKind("transformations.remove");
+      const unregistered = await byKind("test.unregistered");
+      const generation = await byKind("suggestions.generate");
+
+      await expect(removal.read()).resolves.toMatchObject({ status: JobStatus.FAILED });
+      await expect(unregistered.read()).resolves.toMatchObject({
+        status: JobStatus.FAILED,
+      });
+      await expect(generation.read()).resolves.toMatchObject({
+        status: JobStatus.QUEUED,
+      });
+
+      await age(generation.job.id, 121_000);
+      await expect(generation.read()).resolves.toMatchObject({
+        failureCode: "job_timed_out",
+        status: JobStatus.FAILED,
+      });
+    });
+
+    it("leaves finished jobs and jobs inside their deadline alone", async () => {
+      const recentKey = `integration-${randomUUID()}`;
+      const finishedKey = `integration-${randomUUID()}`;
+      const recent = await create("test.echo", recentKey);
+      const finished = await create("test.echo", finishedKey);
+      await claimJob(finished.id, "wrun_finished");
+      await completeJob(finished.id, "wrun_finished");
+      await age(recent.id, 29_000);
+      await age(finished.id, 31_000);
+
+      await expect(
+        getLatestJobForConcurrencyKey(recentKey, ["test.echo"]),
+      ).resolves.toMatchObject({ failureCode: null, status: JobStatus.QUEUED });
+      await expect(
+        getLatestJobForConcurrencyKey(finishedKey, ["test.echo"]),
+      ).resolves.toMatchObject({ failureCode: null, status: JobStatus.SUCCEEDED });
+    });
+
+    it("releases the concurrency key once a job times out", async () => {
+      const concurrencyKey = `integration-${randomUUID()}`;
+      const stuck = await create("test.echo", concurrencyKey);
+      await age(stuck.id, 31_000);
+
+      await expect(create("test.echo", concurrencyKey)).rejects.toBeInstanceOf(
+        ConcurrencyConflictError,
+      );
+      await getLatestJobForConcurrencyKey(concurrencyKey, ["test.echo"]);
+
+      await expect(create("test.echo", concurrencyKey)).resolves.toMatchObject({
+        status: JobStatus.QUEUED,
+      });
+    });
   });
 });
