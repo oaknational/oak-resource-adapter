@@ -17,7 +17,7 @@ import {
   TableRow,
   TabStopType,
   TextRun,
-  VerticalAlign,
+  VerticalAlignTable,
   WidthType,
 } from "docx";
 
@@ -44,7 +44,7 @@ const noMargins = { top: 0, bottom: 0, left: 0, right: 0 };
 function cell(width: number, children: Paragraph[], left = 0): TableCell {
   return new TableCell({
     width: { size: width, type: WidthType.DXA },
-    verticalAlign: VerticalAlign.CENTER,
+    verticalAlign: VerticalAlignTable.CENTER,
     borders: noBorders,
     margins: { ...noMargins, left },
     children,
