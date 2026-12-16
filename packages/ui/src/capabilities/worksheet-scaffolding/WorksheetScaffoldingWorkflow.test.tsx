@@ -1007,7 +1007,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
     renderDialog();
 
     await screen.findByRole("alert");
-    const bar = screen.getByTestId("worksheet-scaffolding-bar");
+    const bar = await screen.findByTestId("worksheet-scaffolding-bar");
     expect(bar).toHaveTextContent("1 scaffold added · 0 to review");
     expect(within(bar).getByRole("button", { name: "Download" })).toBeEnabled();
   });
