@@ -26,11 +26,11 @@
   },
   "dependencies": {
     "@google-cloud/storage": "^9.0.0",
-    "@vercel/oidc": "^5.0.2",
+    "@vercel/oidc": "^5.1.0",
     "google-auth-library": "^11.4.0"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
