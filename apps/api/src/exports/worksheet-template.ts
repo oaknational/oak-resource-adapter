@@ -21,12 +21,12 @@ import {
   WidthType,
 } from "docx";
 
+import { bodyFont, contentWidth, noRule, twipsPerPixel } from "./docx-layout";
 import { oakAcorn, titleUnderline, worksheetIcon } from "./worksheet-images";
 
 const licenceUrl =
   "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/";
 const termsUrl = "https://www.thenational.academy/legal/terms-and-conditions";
-const lexend = "Lexend";
 // Oak's text-subdued token (Grey 60).
 const textSubdued = "575757";
 
@@ -39,10 +39,8 @@ const runningHeaderGap = 560;
 const runningHeaderLead = 250;
 export const worksheetHeaderDistance = 250;
 const underlineHeightPixels = 6;
-const twipsPerPixel = 15;
 
-const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } as const;
-const noBorders = { top: none, bottom: none, left: none, right: none };
+const noBorders = { top: noRule, bottom: noRule, left: noRule, right: noRule };
 const noMargins = { top: 0, bottom: 0, left: 0, right: 0 };
 
 function cell(width: number, children: Paragraph[], left = 0): TableCell {
@@ -55,7 +53,7 @@ function cell(width: number, children: Paragraph[], left = 0): TableCell {
   });
 }
 
-function cellParagraph(
+function plainParagraph(
   children: (TextRun | ImageRun | ExternalHyperlink)[],
   options: IParagraphOptions = {},
 ): Paragraph {
@@ -68,8 +66,15 @@ function cellParagraph(
   });
 }
 
-export function worksheetHeader(contentWidth: number): Table {
-  const text = { size: 24, font: lexend, bold: true } as const;
+function fixedHeightParagraph(line: number): Paragraph {
+  return new Paragraph({
+    style: "Normal",
+    spacing: { before: 0, after: 0, line, lineRule: LineRuleType.EXACT },
+  });
+}
+
+export function worksheetHeader(): Table {
+  const text = { size: 24, font: bodyFont, bold: true } as const;
   const widths = { name: 1300, line: 3000, icon: 720, label: 1500, labelGap: 80 };
   const gap =
     contentWidth -
@@ -89,14 +94,16 @@ export function worksheetHeader(contentWidth: number): Table {
     width: { size: contentWidth, type: WidthType.DXA },
     columnWidths,
     layout: TableLayoutType.FIXED,
-    borders: { ...noBorders, insideHorizontal: none, insideVertical: none },
+    borders: { ...noBorders, insideHorizontal: noRule, insideVertical: noRule },
     rows: [
       new TableRow({
         height: { value: iconPixels * twipsPerPixel, rule: HeightRule.ATLEAST },
         children: [
-          cell(widths.name, [cellParagraph([new TextRun({ text: "Name:", ...text })])]),
+          cell(widths.name, [
+            plainParagraph([new TextRun({ text: "Name:", ...text })]),
+          ]),
           cell(widths.line, [
-            cellParagraph([], {
+            plainParagraph([], {
               border: {
                 bottom: {
                   style: BorderStyle.SINGLE,
@@ -108,9 +115,9 @@ export function worksheetHeader(contentWidth: number): Table {
               run: text,
             }),
           ]),
-          cell(gap, [cellParagraph([])]),
+          cell(gap, [plainParagraph([])]),
           cell(widths.icon + widths.labelGap, [
-            cellParagraph([
+            plainParagraph([
               new ImageRun({
                 data: worksheetIcon,
                 type: "png",
@@ -120,7 +127,7 @@ export function worksheetHeader(contentWidth: number): Table {
             ]),
           ]),
           cell(widths.label, [
-            cellParagraph([new TextRun({ text: "Worksheet", ...text })]),
+            plainParagraph([new TextRun({ text: "Worksheet", ...text })]),
           ]),
         ],
       }),
@@ -136,7 +143,7 @@ export function worksheetTitleParagraph(title: string): Paragraph {
   });
 }
 
-export function titleUnderlineParagraph(contentWidth: number): Paragraph {
+export function titleUnderlineParagraph(): Paragraph {
   return new Paragraph({
     style: "Normal",
     spacing: {
@@ -159,70 +166,35 @@ export function titleUnderlineParagraph(contentWidth: number): Paragraph {
   });
 }
 
-export function worksheetRunningHeader(title: string, contentWidth: number): Header {
-  const small = { size: 18, font: lexend } as const;
+export function worksheetRunningHeader(title: string): Header {
+  const small = { size: 18, font: bodyFont } as const;
   return new Header({
     children: [
-      new Paragraph({
-        style: "Normal",
-        spacing: {
-          before: 0,
-          after: 0,
-          line: runningHeaderLead,
-          lineRule: LineRuleType.EXACT,
-        },
-      }),
-      new Paragraph({
-        style: "Normal",
-        alignment: AlignmentType.LEFT,
-        spacing: { before: 0, after: 0 },
-        tabStops: [{ type: TabStopType.RIGHT, position: contentWidth }],
-        children: [
+      fixedHeightParagraph(runningHeaderLead),
+      plainParagraph(
+        [
           new TextRun({ text: title, ...small }),
           new TextRun({ children: [new Tab()], ...small }),
           new TextRun({ text: "Worksheet", ...small, bold: true }),
         ],
-      }),
-      new Paragraph({
-        style: "Normal",
-        spacing: {
-          before: 0,
-          after: 0,
-          line: runningHeaderGap,
-          lineRule: LineRuleType.EXACT,
-        },
-      }),
+        { tabStops: [{ type: TabStopType.RIGHT, position: contentWidth }] },
+      ),
+      fixedHeightParagraph(runningHeaderGap),
     ],
   });
 }
 
 export function worksheetFirstPageHeader(): Header {
   return new Header({
-    children: [
-      new Paragraph({
-        style: "Normal",
-        spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT },
-      }),
-    ],
+    children: [fixedHeightParagraph(20)],
   });
 }
 
-export function worksheetFooter(contentWidth: number): Footer {
-  const small = { size: 18, font: lexend, color: textSubdued } as const;
-  const line = (
-    children: (TextRun | ExternalHyperlink | ImageRun)[],
-    tabStops: IParagraphOptions["tabStops"] = [],
-  ) =>
-    new Paragraph({
-      style: "Normal",
-      alignment: AlignmentType.LEFT,
-      spacing: { before: 0, after: 0 },
-      tabStops,
-      children,
-    });
+export function worksheetFooter(): Footer {
+  const small = { size: 18, font: bodyFont, color: textSubdued } as const;
   return new Footer({
     children: [
-      line(
+      plainParagraph(
         [
           new TextRun({
             text: `© Oak National Academy ${new Date().getFullYear()}`,
@@ -234,7 +206,7 @@ export function worksheetFooter(contentWidth: number): Footer {
           new TextRun({
             children: [PageNumber.CURRENT],
             size: 24,
-            font: lexend,
+            font: bodyFont,
             bold: true,
           }),
           new TextRun({ text: "\u2003", size: 24 }),
@@ -245,9 +217,9 @@ export function worksheetFooter(contentWidth: number): Footer {
             altText: { name: "Oak logo", title: "", description: "" },
           }),
         ],
-        [{ type: TabStopType.RIGHT, position: contentWidth }],
+        { tabStops: [{ type: TabStopType.RIGHT, position: contentWidth }] },
       ),
-      line([
+      plainParagraph([
         new TextRun({ text: "Licensed on the ", ...small }),
         new ExternalHyperlink({
           link: licenceUrl,

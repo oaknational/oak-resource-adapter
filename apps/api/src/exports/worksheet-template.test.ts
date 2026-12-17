@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { generateDocx } from "./docx";
 import {
   documentWith,
+  enabled,
   attributes,
   find,
   inline,
@@ -59,6 +60,66 @@ describe("worksheet template", () => {
     expect(paragraphStyle(blocks[1]!)).toBe("Heading1");
   });
 
+  it("puts the underline after every block of a title that contains display maths", async () => {
+    const title = {
+      ...heading("Before"),
+      content: [
+        { type: "text" as const, text: "Before " },
+        { type: "math" as const, value: "x^2", display: true },
+        { type: "text" as const, text: " after" },
+      ],
+    };
+    const { blocks } = await exported(worksheetWith([title, body], "Metadata title"));
+    const underline = blocks.findIndex(
+      (block) => drawings([block])[0] === 1 && block !== blocks[0],
+    );
+    expect(underline).toBeGreaterThan(2);
+    expect(blocks.slice(underline + 1).map(text)).toEqual(["Show your working."]);
+  });
+
+  it("places the underline after the page break that precedes a title", async () => {
+    const title = { ...heading("Equations"), layout: { breakBefore: "page" as const } };
+    const { blocks } = await exported(worksheetWith([title, body], "Metadata title"));
+    expect(blocks.map(text)).toEqual([
+      header,
+      "",
+      "Equations",
+      "",
+      "Show your working.",
+    ]);
+  });
+
+  it("carries a page break after the title to the content below the underline", async () => {
+    const title = { ...heading("Equations"), layout: { breakAfter: "page" as const } };
+    const { blocks } = await exported(worksheetWith([title, body], "Metadata title"));
+    expect(blocks.map(text)).toEqual([
+      header,
+      "Equations",
+      "",
+      "",
+      "Show your working.",
+    ]);
+    expect(drawings(blocks)).toEqual([1, 0, 1, 0, 0]);
+    expect(blocks.map((block) => enabled([block], "w:pageBreakBefore").length)).toEqual(
+      [0, 0, 0, 1, 0],
+    );
+  });
+
+  it("keeps a heading inside a question below the worksheet title", async () => {
+    const question = {
+      id: "question",
+      type: "question" as const,
+      children: [{ ...heading("Part A"), id: "part" }, body],
+    };
+    const { blocks } = await exported(
+      worksheetWith([heading("Equations"), question], "Metadata title"),
+    );
+    const styleOf = (value: string) =>
+      paragraphStyle(blocks.find((block) => text(block) === value)!);
+    expect(styleOf("Equations")).toBe("Heading1");
+    expect(styleOf("Part A")).toBe("Heading2");
+  });
+
   it("adds the metadata title as Heading 1 when there is no leading heading", async () => {
     const { blocks } = await exported(worksheetWith([body], "Metadata title"));
     expect(blocks.map(text)).toEqual([
@@ -69,6 +130,36 @@ describe("worksheet template", () => {
     ]);
     expect(paragraphStyle(blocks[1]!)).toBe("Heading1");
     expect(drawings(blocks)).toEqual([1, 0, 1, 0]);
+  });
+
+  it("uses the leading heading, not the metadata title, in the running header", async () => {
+    const { part, files } = await exported(
+      worksheetWith([heading("Equations"), body], "Metadata title"),
+    );
+    const running = Object.keys(files)
+      .filter((name) => /word\/header\d*\.xml$/.test(name))
+      .map((name) => part(name).map(text).join(""))
+      .filter(Boolean);
+    expect(running).toEqual(["Equations\tWorksheet"]);
+  });
+
+  it("shows maths in the running header as it appears in the title", async () => {
+    const title = {
+      ...heading("Calculate"),
+      content: [
+        { type: "text" as const, text: "Calculate " },
+        { type: "math" as const, value: "3 \\times 4", display: false },
+      ],
+    };
+    const { part, files, blocks } = await exported(
+      worksheetWith([title, body], "Metadata title"),
+    );
+    const running = Object.keys(files)
+      .filter((name) => /word\/header\d*\.xml$/.test(name))
+      .map((name) => part(name).map(text).join(""))
+      .filter(Boolean);
+    expect(text(blocks[1]!)).toBe("Calculate 3 × 4");
+    expect(running).toEqual(["Calculate 3 × 4\tWorksheet"]);
   });
 
   it("shows the running header after page one and the licence, page number and logo on every page", async () => {
