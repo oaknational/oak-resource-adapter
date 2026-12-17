@@ -168,7 +168,7 @@ function ResourceAdapterDialogInner({
   track,
 }: ResourceAdapterDialogInnerProps) {
   const Workflow = capabilityWorkflows[capability.id];
-  const terms = useTermsGate({ apiBaseUrl, getToken, isOpen, onError });
+  const terms = useTermsGate({ apiBaseUrl, getToken, isOpen, onError, track });
 
   return (
     <ResourceAdapterDialogFrame

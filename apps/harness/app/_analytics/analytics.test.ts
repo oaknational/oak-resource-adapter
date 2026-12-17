@@ -35,6 +35,7 @@ describe("harness analytics", () => {
     const { client, analytics } = setup();
     analytics.capture({
       name: "Teaching Materials Selected",
+      componentType: "lesson_ai_menu_item",
       packageVersion: "0.1.0",
       teachingMaterialType: "glossary",
     });
@@ -42,6 +43,7 @@ describe("harness analytics", () => {
       "Teaching Materials Selected",
       {
         "Analytics Use Case": "Teacher",
+        "Component Type": "lesson_ai_menu_item",
         "Engagement Intent": "explore",
         "Event Version": "2.0.0",
         "Package Version": "0.1.0",

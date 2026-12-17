@@ -55,6 +55,7 @@ export async function loadLessonScenario(id: string): Promise<LessonScenario> {
       title: entry.title,
       subjectSlug: oakLesson.programme.subjectSlug,
       keyStageSlug: oakLesson.programme.keyStageSlug,
+      yearGroupSlug: oakLesson.programme.yearGroupSlug,
       availableResources: adapterResourceTypes.filter((resourceType) =>
         oakLesson.originalFileResourceTypes.includes(resourceType),
       ),

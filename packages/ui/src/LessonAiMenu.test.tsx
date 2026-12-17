@@ -98,6 +98,7 @@ describe("LessonAiMenu", () => {
     await userEvent.click(glossary);
     expect(track).toHaveBeenCalledWith({
       name: "Teaching Materials Selected",
+      componentType: "lesson_ai_menu_item",
       teachingMaterialType: "glossary",
     });
   });

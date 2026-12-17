@@ -26,6 +26,7 @@ export const lesson: LessonContext = {
   programmeSlug: "maths-primary-ks2",
   subjectSlug: "maths",
   title: "Adding fractions",
+  yearGroupSlug: "year-6",
 };
 
 export const inDialog: Decorator = (Story) => (
