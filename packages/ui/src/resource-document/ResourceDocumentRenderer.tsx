@@ -7,6 +7,7 @@ import {
   ResourceNodeListRenderer,
   type ResourceDocumentDecorations,
 } from "./ResourceNodeRenderer.js";
+import { WorksheetHeader } from "./WorksheetHeader.js";
 
 export function ResourceDocumentRenderer({
   decorations,
@@ -51,6 +52,7 @@ export function ResourceDocumentRenderer({
           {diagnosticCount === 1 ? "part" : "parts"} could not be read exactly.
         </OakBox>
       )}
+      {document.profile === "worksheet.v0" && <WorksheetHeader />}
       <ResourceNodeListRenderer
         assets={document.assets}
         decorations={decorations}

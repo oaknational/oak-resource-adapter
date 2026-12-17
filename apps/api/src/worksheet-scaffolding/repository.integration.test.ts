@@ -56,6 +56,7 @@ const lesson = {
   ...lessonReference,
   availableResources: ["worksheet"],
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   subjectSlug: "english",
   title: "Adopting different perspectives",
 } as const;
@@ -1187,9 +1188,8 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
         findResumableAdaptation(resumableQuery(teacherId)),
       ).resolves.toBeNull();
       expect(consoleError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          cause: expect.objectContaining({ code: "invalid_document" }),
-        }),
+        new Error("Adaptation cannot be resumed."),
+        { adaptationId, code: "invalid_document" },
       );
       consoleError.mockRestore();
     });

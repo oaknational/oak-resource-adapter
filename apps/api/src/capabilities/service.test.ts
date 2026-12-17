@@ -74,6 +74,7 @@ const worksheetLesson: LessonContext = {
   title: "Adopting different perspectives",
   subjectSlug: "english",
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   availableResources: ["worksheet"],
 };
 

@@ -1,10 +1,12 @@
+import { raLogger } from "@oaknational/resource-adapter-logger";
 import { jobFailureSchema, type JobFailure } from "@/jobs/domain";
 import { claimJob, completeJob, failJob } from "@/jobs/job-repository";
+import { withStepFailureReporting } from "@/jobs/with-step-failure-reporting";
 
 export async function claimJobStep(jobId: string, workflowRunId: string) {
   "use step";
 
-  return claimJob(jobId, workflowRunId);
+  return withStepFailureReporting(jobId, () => claimJob(jobId, workflowRunId));
 }
 
 export async function completeJobStep(
@@ -13,7 +15,7 @@ export async function completeJobStep(
 ): Promise<void> {
   "use step";
 
-  await completeJob(jobId, workflowRunId);
+  return withStepFailureReporting(jobId, () => completeJob(jobId, workflowRunId));
 }
 
 export async function failJobStep(
@@ -23,5 +25,16 @@ export async function failJobStep(
 ): Promise<void> {
   "use step";
 
-  await failJob(jobId, workflowRunId, jobFailureSchema.parse(failure));
+  return withStepFailureReporting(jobId, async () => {
+    await failJob(jobId, workflowRunId, jobFailureSchema.parse(failure));
+    if (failure.code === "unsupported_job_kind") {
+      raLogger("jobs").error(
+        new Error("No background worker is registered for this job kind."),
+        {
+          report: true,
+          context: { jobId, workflowRunId },
+        },
+      );
+    }
+  });
 }

@@ -47,9 +47,7 @@ const result = await ai.invokeText({
   signal: jobSignal,
 });
 
-if (result.outcome === "SUCCESS") {
-  console.log(result.output);
-}
+const classification = result.outcome === "SUCCESS" ? result.output : undefined;
 ```
 
 `invokeText` is the common case. `invoke` exposes the lower-level normalised
@@ -97,7 +95,8 @@ schema fails with `INVALID_CONFIGURATION` before a request is recorded or sent.
 Refusals, incomplete or missing output, and validation failures are branchable
 outcomes. Operational failures throw `ModelInvocationError`; its stable `code`
 and derived `retryable` flag are safe to handle outside the package, while raw
-provider details remain on `cause`.
+provider details remain on `cause`. Keep prompts, outputs and raw errors out
+of logs and Sentry.
 
 A `SCHEMA_MISMATCH`, or an output that reaches `max_output_tokens`, gets one
 retry before its outcome is returned, with the failure fed back as a separate

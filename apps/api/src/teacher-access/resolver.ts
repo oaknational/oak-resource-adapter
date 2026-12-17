@@ -1,5 +1,5 @@
 import { clerkClient } from "@clerk/nextjs/server";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 
 import { isProductionDeployment } from "../environment";
 import { teacherAccessFromClerkUser, type TeacherAccess } from "./access";
@@ -36,7 +36,10 @@ export function createCachedTeacherAccessResolver(
   lookUp: LookUp,
   {
     now = Date.now,
-    report = (error) => log.error(error, { report: true }),
+    report = (error) =>
+      log.error(redactedError(error, new Error("Teacher access recheck failed.")), {
+        report: true,
+      }),
     ttlMs = TTL_MS,
   }: { now?: () => number; report?: (error: unknown) => void; ttlMs?: number } = {},
 ): TeacherAccessResolver {

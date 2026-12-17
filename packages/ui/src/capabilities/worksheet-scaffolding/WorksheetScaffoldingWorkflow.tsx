@@ -4,10 +4,9 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import {
   OakBox,
   OakFlex,
-  OakInlineBanner,
   OakP,
   OakPrimaryButton,
-  OakSecondaryButton,
+  OakSmallSecondaryButton,
   parseColor,
 } from "@oaknational/oak-components";
 import {
@@ -34,6 +33,7 @@ import {
   ScaffoldingSuggestion,
 } from "./PendingReviewControls.js";
 import { ResumeChoice } from "./ResumeChoice.js";
+import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import {
   ScaffoldProgress,
   SuggestionGroup,
@@ -70,11 +70,10 @@ import {
 } from "./workflowState.js";
 import {
   APPLYING_SCAFFOLD_STATUS,
-  FAILURE_TITLES,
   LOADING_STATUS,
   NEEDS_SETUP_STATUS,
   PREPARING_SCAFFOLDS_STATUS,
-  failureMessage,
+  failureNotice,
   foundNoScaffolds,
   readyStatus,
   scaffoldCounts,
@@ -192,7 +191,6 @@ function Worksheet({
         $gap="spacing-24"
         $pa={["spacing-16", "spacing-40"]}
       >
-        <OakP $font="body-3-bold">Worksheet</OakP>
         {children}
       </OakFlex>
       {isWorking && (
@@ -416,27 +414,32 @@ function FailedJobBanner({
   const actions = (
     <ActionRow>
       {onTryAgain !== null && (
-        <OakSecondaryButton disabled={tryAgainDisabled} onClick={onTryAgain}>
+        <OakSmallSecondaryButton
+          disabled={tryAgainDisabled}
+          iconName="retake"
+          onClick={onTryAgain}
+        >
           Try again
-        </OakSecondaryButton>
+        </OakSmallSecondaryButton>
       )}
-      <OakSecondaryButton onClick={onStartAgain}>Start again</OakSecondaryButton>
+      <OakSmallSecondaryButton iconName="retake" onClick={onStartAgain}>
+        Start again
+      </OakSmallSecondaryButton>
     </ActionRow>
   );
+  const { message, title } = failureNotice(kind, {
+    canTryAgain: onTryAgain !== null,
+    hasPendingReview,
+  });
   return (
     <StickyWorkflowStatus>
       <WorkflowAlert aria-atomic="true" ref={alertRef} role="alert" tabIndex={-1}>
-        <OakInlineBanner
-          isOpen
-          cta={confirmation === null ? actions : undefined}
-          message={failureMessage(kind, {
-            canTryAgain: onTryAgain !== null,
-            hasPendingReview,
-          })}
-          title={FAILURE_TITLES[kind]}
-          titleTag="h3"
-          type="error"
-          variant="regular"
+        <ScaffoldNotice
+          actions={confirmation === null ? actions : undefined}
+          leadIn={title}
+          leadInTag="h3"
+          message={message}
+          tone="error"
         />
       </WorkflowAlert>
       {confirmation}
@@ -781,6 +784,7 @@ function renderReadyWorkflow({
         apiBaseUrl={workflowProps.apiBaseUrl}
         availability={downloadAvailability(state)}
         getToken={workflowProps.getToken}
+        lesson={workflowProps.lesson}
         onError={workflowProps.onError}
         onRefresh={refresh}
         resourceDocumentId={state.value.resourceDocumentId}

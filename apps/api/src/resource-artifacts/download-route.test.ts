@@ -170,7 +170,7 @@ it("fails a broken response body after streaming starts", async () => {
   const reader = response.body!.getReader();
   expect((await reader.read()).value).toEqual(new Uint8Array(bytes));
   stream.destroy(new Error("late storage error"));
-  await expect(reader.read()).rejects.toThrow("late storage error");
+  await expect(reader.read()).rejects.toThrow("Artifact download stream failed.");
 });
 
 it.each(["body", "request"])("cancels storage on %s cancellation", async (mode) => {

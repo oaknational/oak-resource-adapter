@@ -49,7 +49,7 @@ function oakApiAnswers(status: number, body = "no"): void {
 function captureReports(): unknown[] {
   const reported: unknown[] = [];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  setErrorReporter((error) => reported.push(error));
+  setErrorReporter((error, context) => reported.push({ error, context }));
   return reported;
 }
 
@@ -194,29 +194,21 @@ describe("the downloads API resource store", () => {
     expect((error as Error).message).toContain("signed-in teachers");
   });
 
-  it("reports the reason when the downloads API returns no URL", async () => {
-    oakServes(new Uint8Array(), { error: { message: "no resources found" } });
-    silenceLog();
+  it.each([{}, { error: { message: SIGNED_URL } }])(
+    "keeps upstream error text out of failed downloads",
+    async (payload) => {
+      const logged = captureLog();
+      oakServes(new Uint8Array(), payload);
+      const error: unknown = await createOakResourceStore(config)
+        .fetch(lesson, "worksheet")
+        .catch((e: unknown) => e);
 
-    const error = await createOakResourceStore(config)
-      .fetch(lesson, "worksheet")
-      .catch((e: unknown) => e);
-
-    expect(error).toMatchObject({ code: "malformed-response" });
-    expect((error as Error).message).toContain("no resources found");
-  });
-
-  it("reports an unexplained refusal from the downloads API", async () => {
-    oakServes(new Uint8Array(), {});
-    silenceLog();
-
-    const error = await createOakResourceStore(config)
-      .fetch(lesson, "worksheet")
-      .catch((e: unknown) => e);
-
-    expect(error).toMatchObject({ code: "malformed-response" });
-    expect((error as Error).message).toContain("no reason given");
-  });
+      expect(error).toMatchObject({ code: "malformed-response" });
+      expect(inspect(error)).not.toContain(SIGNED_URL);
+      expect(logged()).not.toContain(SIGNED_URL);
+      expect(logged()).toContain("malformed-response");
+    },
+  );
 
   it("reports an empty zip", async () => {
     oakServes(zipOf({}));
@@ -305,7 +297,14 @@ describe("the downloads API resource store", () => {
       .fetch(lesson, "worksheet")
       .catch(() => undefined);
 
-    expect(reported).toEqual([expect.objectContaining({ resourceType: "worksheet" })]);
+    expect(reported).toEqual([
+      expect.objectContaining({
+        context: expect.objectContaining({
+          resourceType: "worksheet",
+          httpStatus: 503,
+        }),
+      }),
+    ]);
   });
 
   it("reports nothing when the lesson simply has no such resource", async () => {
@@ -316,6 +315,7 @@ describe("the downloads API resource store", () => {
       .catch(() => undefined);
 
     expect(reported).toEqual([]);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("keeps the signed URL and the file out of the log when a fetch fails", async () => {

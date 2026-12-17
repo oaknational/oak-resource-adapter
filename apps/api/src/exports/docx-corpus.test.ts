@@ -374,7 +374,35 @@ describe("DOCX worksheetFixture() exports", () => {
         "w:val"
       ],
     ).toBe("en-GB");
-    expect(mediaFiles(files)).toEqual([]);
+    expect(mediaFiles(files)).toHaveLength(3);
+  });
+
+  it("opens worksheets with the Oak header and closes every page with the licence, page number and logo", async () => {
+    const { files, part, body, paragraphs } = unpack(
+      await generateDocx(worksheetFixture()),
+    );
+    const [header] = select(body, "w:tbl");
+    expect(body[0]).toBe(header);
+    expect(text(header!)).toBe("Name:Worksheet");
+    expect(find([header!], "w:drawing")).toHaveLength(1);
+    expect(text(paragraphs[0]!)).toBe("Exploring linear equations");
+    expect(find([paragraphs[1]!], "w:drawing")).toHaveLength(1);
+    const footer = Object.keys(files).find((name) =>
+      /word\/footer\d*\.xml$/.test(name),
+    );
+    expect(footer).toBeDefined();
+    const footerXml = part(footer!);
+    expect(find(footerXml, "w:drawing")).toHaveLength(1);
+    expect(find(footerXml, "w:instrText").map(text).join("")).toContain("PAGE");
+    const footerText = footerXml.map(text).join("");
+    expect(footerText).toContain("© Oak National Academy");
+    expect(footerText).toContain("Open Government Licence v3.0");
+  });
+
+  it("leaves generic documents without the worksheet header and footer", async () => {
+    const { files, body } = unpack(await generateDocx(documentWith([])));
+    expect(find(body, "w:drawing")).toEqual([]);
+    expect(Object.keys(files).some((name) => name.includes("footer"))).toBe(false);
   });
 
   it("defines Heading1 with outline level zero for document navigation", async () => {
@@ -439,7 +467,7 @@ describe("DOCX worksheetFixture() exports", () => {
     const { body } = unpack(
       await generateDocx(worksheetFixture(), { embedFigures: false }),
     );
-    const tables = select(body, "w:tbl");
+    const [, ...tables] = select(body, "w:tbl");
     expect(tables).toHaveLength(2);
     for (const [index, table] of tables.entries()) {
       const lineCount = [4, 6][index]!;

@@ -1,13 +1,19 @@
 import type { Job } from "@oaknational/resource-adapter-db";
+import { setErrorReporter } from "@oaknational/resource-adapter-logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FatalError } from "workflow";
 
 import { getJob } from "../job-repository";
 import { executeTestEchoStep } from "./steps";
 
-vi.mock("workflow", () => ({
-  FatalError: class FatalError extends Error {
-    override readonly name = "FatalError";
-  },
+vi.mock("workflow", async (original) => ({
+  ...(await original<typeof import("workflow")>()),
+  getStepMetadata: () => ({
+    attempt: 1,
+    maxAttempts: 4,
+    stepName: "test.echo",
+    stepId: "echo",
+  }),
 }));
 
 vi.mock("../job-repository", () => ({
@@ -48,19 +54,16 @@ describe("executeTestEchoStep", () => {
     expect(getJobMock).toHaveBeenCalledWith("job-1");
   });
 
-  it("fails when the job does not exist", async () => {
-    getJobMock.mockResolvedValue(null);
-    await expect(executeTestEchoStep("job-1")).rejects.toThrow(
-      "does not exist or has the wrong kind",
-    );
-  });
-
-  it("fails when the job has a different kind", async () => {
-    getJobMock.mockResolvedValue(echoJob({ kind: "generate.worksheet" }));
-    await expect(executeTestEchoStep("job-1")).rejects.toThrow(
-      "does not exist or has the wrong kind",
-    );
-  });
+  it.each([null, echoJob({ kind: "generate.worksheet" })])(
+    "reports a missing or mismatched job as fatal",
+    async (job) => {
+      getJobMock.mockResolvedValue(job);
+      const report = vi.fn();
+      setErrorReporter(report);
+      await expect(executeTestEchoStep("job-1")).rejects.toBeInstanceOf(FatalError);
+      expect(report).toHaveBeenCalledOnce();
+    },
+  );
 
   it("rejects a job whose input does not match the schema", async () => {
     getJobMock.mockResolvedValue(echoJob({ input: { message: "" } }));

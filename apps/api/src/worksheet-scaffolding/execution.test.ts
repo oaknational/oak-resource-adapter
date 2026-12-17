@@ -1,5 +1,7 @@
+import { setErrorReporter } from "@oaknational/resource-adapter-logger";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { JobInvariantError } from "../jobs/domain";
 import {
   executeApplySuggestion,
   executeGenerateSuggestions,
@@ -96,9 +98,9 @@ describe("generating suggestions", () => {
       }),
     });
 
-    await expect(executeGenerateSuggestions(JOB_ID, dependencies)).rejects.toThrow(
-      "no longer targets the adaptation head",
-    );
+    const result = executeGenerateSuggestions(JOB_ID, dependencies);
+    await expect(result).rejects.toBeInstanceOf(JobInvariantError);
+    await expect(result).rejects.toThrow("no longer targets the adaptation head");
   });
 
   it("reuses the attempt a previous run created for this job", async () => {
@@ -304,18 +306,21 @@ describe("applying an accepted suggestion", () => {
     );
   });
 
-  it("fails the job when the transformation does not apply", async () => {
-    const dependencies = stubDependencies({
-      executeTransformation: vi
-        .fn()
-        .mockResolvedValue({ run: { outcome: "UNUSABLE", reason: "REFUSAL" } }),
-      readJob: vi.fn().mockResolvedValue(applyJob()),
-    });
+  it.each(["REFUSAL", "INCOMPLETE", "OUTPUT_MISSING", "STRUCTURED_OUTPUT_FAILURE"])(
+    "preserves the model outcome %s when the transformation cannot apply",
+    async (reason) => {
+      const dependencies = stubDependencies({
+        executeTransformation: vi
+          .fn()
+          .mockResolvedValue({ run: { outcome: "UNUSABLE", reason } }),
+        readJob: vi.fn().mockResolvedValue(applyJob()),
+      });
 
-    await expect(executeApplySuggestion(JOB_ID, dependencies)).rejects.toThrow(
-      "ended with UNUSABLE",
-    );
-  });
+      const result = executeApplySuggestion(JOB_ID, dependencies);
+      await expect(result).rejects.toBeInstanceOf(JobInvariantError);
+      await expect(result).rejects.toThrow(`ended with UNUSABLE (${reason})`);
+    },
+  );
 
   it("does not rerun a transformation that already produced its revision", async () => {
     const repository = stubRepository({
@@ -565,9 +570,11 @@ describe("moderating a generated scaffold", () => {
       ["p/practical-activities"],
     ],
   ])("stores a shown result with the head: %j", async (outcome, result, categories) => {
+    using warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { applied, repository } = await apply(outcome);
     await applied;
 
+    expect(warn).not.toHaveBeenCalled();
     expect(repository.storeOutputsAndAdvanceHead).toHaveBeenCalledWith(
       expect.objectContaining({ moderation: { result, categories } }),
     );
@@ -578,14 +585,24 @@ describe("moderating a generated scaffold", () => {
     [["n/self-harm-suicide"], "highly-sensitive"],
     [["n/self-harm-suicide", "t/encourages-harmful-behaviour"], "toxic"],
   ])("withholds %j as %s and leaves the head alone", async (codes, result) => {
-    const { applied, repository } = await apply(flagged(codes));
+    using warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const report = vi.fn();
+    setErrorReporter(report);
+    const { applied, repository } = await apply(flagged([...codes, "Added support"]));
     await applied;
 
     expect(repository.completeWithheldAttempt).toHaveBeenCalledWith({
       attemptId: ATTEMPT_ID,
-      moderation: { result, categories: codes },
+      moderation: { result, categories: [...codes, "Added support"] },
     });
     expect(repository.storeOutputsAndAdvanceHead).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("Scaffold withheld by moderation", {
+      attemptId: ATTEMPT_ID,
+      result,
+      categories: codes,
+      unrecognisedCategoryCount: 1,
+    });
+    expect(report).not.toHaveBeenCalled();
   });
 
   it("fails the step when moderation fails, naming only the reason", async () => {
@@ -880,16 +897,16 @@ describe("operation jobs that no longer apply", () => {
     const dependencies = stubDependencies({
       executeTransformation: vi
         .fn()
-        .mockResolvedValue({ run: { outcome: "UNUSABLE", outputs: [] } }),
+        .mockResolvedValue({ run: { outcome: "UNUSABLE", reason: "INCOMPLETE" } }),
       readJob: vi.fn().mockResolvedValue(retryJob()),
       repository: stubRepository({
         getPendingReview: vi.fn().mockResolvedValue(pendingReview()),
       }),
     });
 
-    await expect(executeRetryTransformation(JOB_ID, dependencies)).rejects.toThrow(
-      "ended with UNUSABLE",
-    );
+    const result = executeRetryTransformation(JOB_ID, dependencies);
+    await expect(result).rejects.toBeInstanceOf(JobInvariantError);
+    await expect(result).rejects.toThrow("ended with UNUSABLE (INCOMPLETE)");
   });
 });
 

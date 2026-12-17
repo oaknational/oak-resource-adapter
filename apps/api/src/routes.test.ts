@@ -1,3 +1,5 @@
+import { inspect } from "node:util";
+import { TRPCError } from "@trpc/server";
 import type { NextRequest } from "next/server";
 import { afterEach, describe, beforeEach, expect, it, vi } from "vitest";
 import { ModelInvocationError } from "@oaknational/resource-adapter-ai";
@@ -86,6 +88,7 @@ const lesson = {
   title: "Adopting different perspectives",
   subjectSlug: "english",
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   availableResources: ["worksheet"],
 };
 
@@ -187,10 +190,21 @@ describe("API routes", () => {
     await expect(response.json()).resolves.toMatchObject([{ result: { data: [] } }]);
   });
 
-  it("rejects an unsupported API contract version", async () => {
+  it("reports a contract version mismatch so a stale deployment is visible", async () => {
+    const report = vi.fn();
+    setErrorReporter(report);
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await getCapabilities(capabilitiesRequest(lesson, 999));
 
     expect(response.status).toBe(412);
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Error),
+      {
+        code: "PRECONDITION_FAILED",
+        procedure: "capabilities.get",
+      },
+      ["trpc", "/trpc/v1", "capabilities.get", "PRECONDITION_FAILED"],
+    );
     await expect(response.json()).resolves.toMatchObject([
       { error: { data: { code: "PRECONDITION_FAILED" } } },
     ]);
@@ -199,18 +213,53 @@ describe("API routes", () => {
   it("reports an unexpected server error to the error reporter", async () => {
     const report = vi.fn();
     setErrorReporter(report);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const leak = "leak-7f3a";
     vi.spyOn(capabilities, "getCapabilities").mockImplementation(() => {
-      throw new Error("capabilities service unavailable");
+      throw new Error(`params: ${leak} worksheet\n    at /${leak}.ts:2:3`, {
+        cause: new Error(`${leak} token`),
+      });
     });
 
     const response = await getCapabilities(capabilitiesRequest(lesson));
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toMatchObject([
+    const body: unknown = await response.json();
+    expect(body).toMatchObject([
       { error: { data: { code: "INTERNAL_SERVER_ERROR" } } },
     ]);
-    expect(report).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Error),
+      {
+        code: "INTERNAL_SERVER_ERROR",
+        procedure: "capabilities.get",
+      },
+      ["trpc", "/trpc/v1", "capabilities.get", "INTERNAL_SERVER_ERROR"],
+    );
+    const reported = report.mock.calls[0]![0] as Error;
+    expect(reported.stack).toContain("routes.test.ts:");
+    expect(
+      inspect([body, logged.mock.calls, report.mock.calls], { depth: null }),
+    ).not.toContain(leak);
   });
+
+  it.each(["CONFLICT", "PAYLOAD_TOO_LARGE"] as const)(
+    "warns without reporting %s",
+    async (code) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const report = vi.fn();
+      setErrorReporter(report);
+      vi.spyOn(capabilities, "getCapabilities").mockImplementation(() => {
+        throw new TRPCError({ code });
+      });
+      await getCapabilities(capabilitiesRequest(lesson));
+      expect(warn).toHaveBeenCalledWith("Request rejected", {
+        code,
+        procedure: "capabilities.get",
+      });
+      expect(report).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not report a client input error to the error reporter", async () => {
     const report = vi.fn();

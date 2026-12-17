@@ -4,7 +4,7 @@ import {
   readDatabaseErrorCode,
   type NewTranscriptSummaryCacheRow,
 } from "@oaknational/resource-adapter-db";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import { z } from "zod";
 
 import type { ResourceAdapterModelInvoker } from "@/ai/model-roles";
@@ -25,9 +25,15 @@ function reportCacheError(
   error: unknown,
 ): void {
   const code = readDatabaseErrorCode(error) ?? "unknown";
-  log.error(new Error(`Transcript summary cache ${operation} failed (code ${code}).`), {
-    report: true,
-  });
+  log.error(
+    redactedError(
+      error,
+      new Error(`Transcript summary cache ${operation} failed (code ${code}).`),
+    ),
+    {
+      report: true,
+    },
+  );
 }
 
 function sha256(value: string): string {

@@ -124,13 +124,28 @@ export function documentWith(
   content: ResourceNode[],
   assets: Asset[] = [],
 ): ResourceDocument {
-  const document = structuredClone(fixture);
+  const document: ResourceDocument = {
+    ...structuredClone(fixture),
+    profile: "generic.v0",
+    metadata: { title: fixture.metadata.title },
+  };
   document.content = content;
   document.assets = assets;
   document.answers = [];
   document.diagnostics = [];
   delete document.sourceMap;
   return parseResourceDocument(document);
+}
+
+export function worksheetWith(
+  content: ResourceNode[],
+  title: string,
+): ResourceDocument {
+  return parseResourceDocument({
+    ...documentWith(content),
+    profile: "worksheet.v0",
+    metadata: { ...fixture.metadata, title },
+  });
 }
 
 export function imageDocument(
