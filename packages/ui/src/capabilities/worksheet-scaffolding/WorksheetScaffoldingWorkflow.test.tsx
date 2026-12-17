@@ -754,6 +754,29 @@ describe("WorksheetScaffoldingWorkflow", () => {
     expect(getWorksheetScaffoldingMock).not.toHaveBeenCalled();
   });
 
+  it("says Adapt with AI is unavailable and keeps the worksheet while paused", async () => {
+    openWorksheetScaffoldingMock.mockResolvedValueOnce(
+      opened({
+        ...readyWithSuggestion,
+        modelWorkBlocked: { kind: "model_invocation_paused" },
+      }),
+    );
+    const onAnalyticsEvent = vi.fn();
+    renderDialog({ onAnalyticsEvent });
+
+    expect(
+      await screen.findByText("Adapt with AI is unavailable right now"),
+    ).toBeVisible();
+    expect(screen.getByText("Try adding scaffolds again later.")).toBeVisible();
+    expect(
+      screen.getByRole("article", { name: "Adding fractions worksheet" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add a word bank" })).toBeDisabled();
+    expect(onAnalyticsEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Usage Limit Reached" }),
+    );
+  });
+
   it("lifts the refusal once its retry time passes, without reopening", async () => {
     openWorksheetScaffoldingMock.mockResolvedValueOnce(
       opened({
@@ -910,6 +933,37 @@ describe("WorksheetScaffoldingWorkflow", () => {
         }),
       ),
     );
+  });
+
+  it("keeps the worksheet when Start again is refused while paused", async () => {
+    openWorksheetScaffoldingMock
+      .mockResolvedValueOnce(opened(readyWithAcceptedScaffold))
+      .mockResolvedValueOnce({
+        allowance: fullAccess,
+        outcome: "reopened",
+        state: {
+          ...readyWithAcceptedScaffold,
+          modelWorkBlocked: { kind: "model_invocation_paused" },
+        },
+      });
+    const onAnalyticsEvent = vi.fn();
+    renderDialog({ onAnalyticsEvent });
+    await screen.findByRole("article", { name: "Adding fractions worksheet" });
+
+    await chooseMoreOption(START_AGAIN);
+    await userEvent.click(screen.getByRole("button", { name: "Yes, start again" }));
+
+    expect(
+      await screen.findByText("Adapt with AI is unavailable right now"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("article", { name: "Adding fractions worksheet" }),
+    ).toBeVisible();
+    expect(
+      onAnalyticsEvent.mock.calls.filter(
+        ([event]) => event.name === "Adaptation Started",
+      ),
+    ).toHaveLength(1);
   });
 
   it("closes More options on Escape without closing the dialog", async () => {
@@ -1360,6 +1414,25 @@ describe("WorksheetScaffoldingWorkflow", () => {
         false,
         true,
       ]);
+    });
+
+    it("shows the pause if ORA stops while the teacher is confirming", async () => {
+      openWorksheetScaffoldingMock
+        .mockResolvedValueOnce(asking)
+        .mockResolvedValueOnce({ outcome: "modelInvocationPaused" });
+      const onError = vi.fn();
+      const { props } = renderDialog({ onError });
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Continue adapting" }),
+      );
+
+      expect(
+        await screen.findByText("Adapt with AI is unavailable right now"),
+      ).toBeVisible();
+      expect(onError).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Back to lesson" }));
+      expect(props.onClose).toHaveBeenCalledOnce();
     });
 
     it("closes without spending once the month's adaptations are used", async () => {

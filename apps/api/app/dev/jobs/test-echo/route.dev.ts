@@ -32,8 +32,8 @@ export async function POST(request: NextRequest): Promise<Response> {
       input: { message: body.message },
       kind: testEchoJob.kind,
     });
-    if (result.outcome === "usageLimitReached") {
-      throw new Error("A job that invokes no model cannot reach a usage limit.");
+    if (result.outcome !== "enqueued") {
+      throw new Error("A job that invokes no model cannot be refused.");
     }
 
     return NextResponse.json(toJobResponse(result.job), { headers, status: 202 });

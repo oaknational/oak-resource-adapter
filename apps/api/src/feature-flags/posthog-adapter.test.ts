@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeatureFlagEvaluations } from "posthog-node";
 import type { ResourceAdapterAuthenticatedTeacher } from "@oaknational/resource-adapter-contracts/server";
 
+import { featureFlagCatalogue } from "./catalogue";
+
 const {
   evaluateFlagsMock,
   isEnabledMock,
   loggerErrorMock,
+  reloadFeatureFlagsMock,
   raLoggerMock,
   postHogConstructorMock,
 } = vi.hoisted(() => ({
@@ -17,9 +20,11 @@ const {
       ) => Promise<FeatureFlagEvaluations>
     >(),
   isEnabledMock: vi.fn<FeatureFlagEvaluations["isEnabled"]>(),
+  reloadFeatureFlagsMock: vi.fn<() => Promise<void>>(),
   loggerErrorMock: vi.fn(),
   raLoggerMock: vi.fn(),
-  postHogConstructorMock: vi.fn<(apiKey: string, options: { host: string }) => void>(),
+  postHogConstructorMock:
+    vi.fn<(apiKey: string, options: Readonly<Record<string, unknown>>) => void>(),
 }));
 
 vi.mock("@oaknational/resource-adapter-logger", async (original) => ({
@@ -32,11 +37,12 @@ vi.mock("@oaknational/resource-adapter-logger", async (original) => ({
 
 vi.mock("posthog-node", () => ({
   PostHog: class {
-    constructor(...args: [string, { host: string }]) {
+    constructor(...args: [string, Readonly<Record<string, unknown>>]) {
       postHogConstructorMock(...args);
     }
 
     evaluateFlags = evaluateFlagsMock;
+    reloadFeatureFlags = reloadFeatureFlagsMock;
   },
 }));
 
@@ -71,12 +77,15 @@ describe("PostHogFeatureFlagAdapter", () => {
     vi.clearAllMocks();
     evaluateFlagsMock.mockReset();
     isEnabledMock.mockReset();
+    reloadFeatureFlagsMock.mockReset().mockResolvedValue(undefined);
     vi.stubEnv("POSTHOG_API_KEY", API_KEY);
     vi.stubEnv("POSTHOG_HOST", HOST);
+    vi.stubEnv("POSTHOG_SECRET_KEY", undefined);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
   describe("client construction", () => {
@@ -149,9 +158,31 @@ describe("PostHogFeatureFlagAdapter", () => {
       providerAnswers(true);
       const adapter = await loadFreshAdapter();
 
-      await expect(adapter.getEnabledFlags(teacherInOrganisation)).resolves.toEqual([
-        "feature-flags-smoke-test-enabled",
-      ]);
+      await expect(adapter.getEnabledFlags(teacherInOrganisation)).resolves.toEqual(
+        Object.keys(featureFlagCatalogue),
+      );
+    });
+
+    it("evaluates a teacher's flags against their ID", async () => {
+      providerAnswers(true);
+      const adapter = await loadFreshAdapter();
+
+      await adapter.getEnabledFlags(teacherInOrganisation);
+
+      expect(evaluateFlagsMock).toHaveBeenCalledWith("teacher_123", {
+        personProperties: { signed_in: true },
+      });
+    });
+
+    it("evaluates a signed-out caller's flags against the signed-out ID", async () => {
+      providerAnswers(true);
+      const adapter = await loadFreshAdapter();
+
+      await adapter.isEnabled("model-invocation-paused", null);
+
+      expect(evaluateFlagsMock).toHaveBeenCalledWith("signed-out", {
+        personProperties: { signed_in: false },
+      });
     });
 
     it("returns an empty list when no flags are enabled", async () => {
@@ -159,6 +190,18 @@ describe("PostHogFeatureFlagAdapter", () => {
       const adapter = await loadFreshAdapter();
 
       await expect(adapter.getEnabledFlags(teacherInOrganisation)).resolves.toEqual([]);
+    });
+  });
+
+  describe("local evaluation", () => {
+    it("asks PostHog on every evaluation without a secret key", async () => {
+      providerAnswers(true);
+      const adapter = await loadFreshAdapter();
+
+      await adapter.getEnabledFlags(teacherInOrganisation);
+
+      expect(postHogConstructorMock).toHaveBeenCalledWith(API_KEY, { host: HOST });
+      expect(reloadFeatureFlagsMock).not.toHaveBeenCalled();
     });
   });
 

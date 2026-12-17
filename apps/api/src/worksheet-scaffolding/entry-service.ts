@@ -68,6 +68,20 @@ async function createWithinAllowance(
   return rechecked === "unlimited" ? create("unlimited") : created;
 }
 
+async function keepWhilePaused(
+  adaptationId: string,
+  target: ResourceAdapterAuthenticatedTeacher,
+  dependencies: WorksheetScaffoldingDependencies,
+): Promise<WorksheetScaffoldingEntryOutcome | null> {
+  const state = await getWorksheetScaffoldingState(adaptationId, target, dependencies);
+  return state === null
+    ? null
+    : {
+        outcome: "reopened",
+        state: { ...state, modelWorkBlocked: { kind: "model_invocation_paused" } },
+      };
+}
+
 /** Lesson entry checks current eligibility; calls by adaptation ID use stored work. */
 export async function openWorksheetScaffolding(
   request: WorksheetScaffoldingOpenRequest,
@@ -79,6 +93,7 @@ export async function openWorksheetScaffolding(
     outcome === null ||
     outcome.outcome === "needsSetup" ||
     outcome.outcome === "needsTerms" ||
+    outcome.outcome === "modelInvocationPaused" ||
     outcome.outcome === "needsSpendConfirmation"
   ) {
     return outcome;
@@ -94,6 +109,7 @@ async function enter(
   | WorksheetScaffoldingEntryOutcome
   | Readonly<{ outcome: "needsSetup" }>
   | Readonly<{ outcome: "needsTerms" }>
+  | Readonly<{ outcome: "modelInvocationPaused" }>
   | Readonly<{ outcome: "needsSpendConfirmation"; allowance: LimitedTeacherAllowance }>
   | null
 > {
@@ -104,6 +120,11 @@ async function enter(
     { capabilityId: CAPABILITY.id, lesson },
     target,
   );
+  if (admission.outcome === "modelInvocationPaused") {
+    return replacing === undefined
+      ? admission
+      : keepWhilePaused(replacing.adaptationId, target, dependencies);
+  }
   if (admission.outcome === "unavailable") {
     return null;
   }

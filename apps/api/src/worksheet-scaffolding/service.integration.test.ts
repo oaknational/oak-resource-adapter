@@ -10,6 +10,7 @@ import { originalResourceDocuments } from "@oaknational/resource-adapter-origina
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { createInMemoryFeatureFlags } from "../feature-flags/in-memory";
 import { enqueueJob } from "../jobs/enqueue-job";
 import {
   createOrGetJob,
@@ -166,6 +167,7 @@ describeWithDatabase("worksheet scaffolding service integration", () => {
         enqueueJob(request, {
           createOrGet: createOrGetJob,
           findExisting: findExistingJob,
+          flags: createInMemoryFeatureFlags(),
           markDispatchFailed: failJob,
           recordRun: recordWorkflowRun,
           startWorkflow,

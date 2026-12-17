@@ -129,6 +129,8 @@ export type WorksheetScaffoldingResumable = Readonly<{
 /**
  * `reopened` returns the teacher's latest adaptation of the lesson that has no
  * scaffolds in its head, so closing and reopening the dialog keeps its suggestions.
+ * While model invocation is paused, a request to start again returns the
+ * adaptation it would have replaced, unchanged.
  */
 export type WorksheetScaffoldingEntryOutcome =
   | Readonly<{ outcome: "opened"; state: WorksheetScaffoldingState }>
@@ -142,6 +144,7 @@ export type WorksheetScaffoldingEntryOutcome =
 /**
  * `needsSetup`: the teacher has not completed OWA onboarding.
  * `needsTerms`: the teacher has not accepted the current version of ORA's terms.
+ * `modelInvocationPaused`: Oak has paused ORA. Nothing was opened or spent.
  * `needsSpendConfirmation`: opening would spend one of a limited teacher's
  * adaptations and the request did not set `spendConfirmed`. Nothing was spent.
  * `allowance` is read after any use the request spent.
@@ -149,6 +152,7 @@ export type WorksheetScaffoldingEntryOutcome =
 export type WorksheetScaffoldingEntry =
   | Readonly<{ outcome: "needsSetup" }>
   | Readonly<{ outcome: "needsTerms" }>
+  | Readonly<{ outcome: "modelInvocationPaused" }>
   | Readonly<{ outcome: "needsSpendConfirmation"; allowance: LimitedTeacherAllowance }>
   | (WorksheetScaffoldingEntryOutcome & Readonly<{ allowance: TeacherAllowance }>);
 
@@ -211,6 +215,8 @@ export type UsageLimitReached<TKind extends UsageLimitKind = UsageLimitKind> =
     retryAt: string;
   }>;
 
+export type ModelInvocationPaused = Readonly<{ kind: "model_invocation_paused" }>;
+
 /**
  * Whether the teacher has accepted the current version of ORA's terms. From
  * `terms.accept`, false means the version they were shown is out of date.
@@ -250,7 +256,7 @@ export type WithheldScaffold = Readonly<{
 export type WorksheetScaffoldingState = Readonly<{
   adaptationId: string;
   /** A refusal for this request; null does not imply remaining allowance. */
-  modelWorkBlocked: UsageLimitReached<"model_jobs_24h"> | null;
+  modelWorkBlocked: UsageLimitReached<"model_jobs_24h"> | ModelInvocationPaused | null;
   document: ResourceDocument;
   resourceDocumentId: string;
   downloadAvailability: WorksheetDownloadAvailability;

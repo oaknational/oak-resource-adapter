@@ -202,13 +202,17 @@ export function useWorksheetScaffolding({
         }
         if (entry.outcome === "opened" || entry.outcome === "reopened") {
           const { adaptationId: openedAdaptationId, modelWorkBlocked } = entry.state;
-          trackRef.current({
-            name: "Adaptation Started",
-            componentType: "resource_adapter_dialog",
-            adaptationId: openedAdaptationId,
-            accessTier: entry.allowance.tier,
-            startMode: entry.outcome === "opened" ? "new" : "reopened",
-          });
+          const startAgainRefused =
+            replacing !== null && modelWorkBlocked?.kind === "model_invocation_paused";
+          if (!startAgainRefused) {
+            trackRef.current({
+              name: "Adaptation Started",
+              componentType: "resource_adapter_dialog",
+              adaptationId: openedAdaptationId,
+              accessTier: entry.allowance.tier,
+              startMode: entry.outcome === "opened" ? "new" : "reopened",
+            });
+          }
           analytics.observeUsageLimit(modelWorkBlocked, {
             adaptationId: openedAdaptationId,
             requestAction: "open",
@@ -251,7 +255,8 @@ export function useWorksheetScaffolding({
   const ready = state.status === "ready" ? state : null;
   const adaptationId = ready?.value.adaptationId ?? null;
   const adaptationIdRef = useLatestRef(adaptationId);
-  const retryAt = ready?.value.modelWorkBlocked?.retryAt ?? null;
+  const blocked = ready?.value.modelWorkBlocked ?? null;
+  const retryAt = blocked?.kind === "model_jobs_24h" ? blocked.retryAt : null;
 
   // A refused worksheet isn't polled, so this is what lifts the refusal at `retryAt`.
   useEffect(() => {

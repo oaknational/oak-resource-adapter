@@ -6,6 +6,7 @@ export const worksheetScaffoldingCapability = {
   id: "worksheetScaffolding",
   label: "Scaffold practice tasks",
   resourceType: "worksheet",
+  featureFlag: "capabilities-worksheet-scaffolding",
   rules: [
     resourceInputsRule(
       {

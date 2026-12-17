@@ -52,6 +52,9 @@ A teacher can have their own limit in place of the default: see
 Each admitted job counts once, including failed jobs; invocations and execution
 retries within it do not count separately.
 
+While `model-invocation-paused` is on, the same enqueue returns
+`modelInvocationPaused` instead: see [feature flags](FEATURE_FLAGS.md#pausing-ora).
+
 ## Durable outputs
 
 Job outcomes belong in their domain tables, not on the job. A `transformation_attempts`

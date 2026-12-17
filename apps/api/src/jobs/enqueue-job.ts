@@ -4,7 +4,13 @@ import { JobStatus, type Job } from "@oaknational/resource-adapter-db";
 import { raLogger } from "@oaknational/resource-adapter-logger";
 
 import { runJob } from "../../workflows/run-job";
-import { createModelJobLimiter, type UsageLimiter } from "../usage/limiter";
+import { getFeatureFlagService } from "../feature-flags/service";
+import type { FeatureFlagServiceType } from "../feature-flags/types";
+import {
+  createModelJobLimiter,
+  type UsageCheck,
+  type UsageLimiter,
+} from "../usage/limiter";
 import { concurrencyKeySchema, idempotencyKeySchema } from "./domain";
 import {
   createOrGetJob,
@@ -22,6 +28,7 @@ export type EnqueueDependencies = {
   markDispatchFailed: typeof failJob;
   recordRun: typeof recordWorkflowRun;
   startWorkflow: (jobId: string) => Promise<{ runId: string }>;
+  flags: Pick<FeatureFlagServiceType, "isEnabled">;
   usage: UsageLimiter;
 };
 
@@ -31,11 +38,15 @@ const defaultDependencies: EnqueueDependencies = {
   markDispatchFailed: failJob,
   recordRun: recordWorkflowRun,
   startWorkflow: (jobId) => start(runJob, [jobId]),
+  get flags() {
+    return getFeatureFlagService();
+  },
   usage: createModelJobLimiter(),
 };
 
 export type EnqueueResult =
   | Readonly<{ outcome: "enqueued"; job: Job }>
+  | Readonly<{ outcome: "modelInvocationPaused" }>
   | Readonly<{
       outcome: "usageLimitReached";
       usageLimit: UsageLimitReached<"model_jobs_24h">;
@@ -48,14 +59,23 @@ type EnqueueRequest = RegisteredJobRequest & {
 
 type JobRequest = Parameters<EnqueueDependencies["findExisting"]>[0];
 
-type Admission =
-  | Readonly<{ existing: Job | null }>
+type Refusal =
+  | Readonly<{ modelInvocationPaused: true }>
   | Readonly<{ usageLimit: UsageLimitReached<"model_jobs_24h"> }>;
 
+type Admission = Readonly<{ existing: Job | null }> | Refusal;
+
+function refusal(paused: boolean, usage: UsageCheck): Refusal | null {
+  if (paused) {
+    return { modelInvocationPaused: true };
+  }
+  return usage.allowed ? null : { usageLimit: usage.usageLimit };
+}
+
 /**
- * A model job counts towards its teacher's usage, so the limit is checked only
- * when this request would insert a row. A replay, or a click on work already
- * running, resolves to the existing job and is never refused.
+ * A model job counts towards its teacher's usage, so the pause and the limit
+ * are checked only when this request would insert a row. A replay, or a click
+ * on work already running, resolves to the existing job and is never refused.
  */
 async function admit(
   request: EnqueueRequest,
@@ -66,24 +86,37 @@ async function admit(
   if (existing !== null || request.teacherId === undefined) {
     return { existing };
   }
-  const usage = await dependencies.usage.check(request.teacherId);
-  if (usage.allowed) {
+  const [paused, usage] = await Promise.all([
+    dependencies.flags.isEnabled("model-invocation-paused", {
+      teacherId: request.teacherId,
+    }),
+    dependencies.usage.check(request.teacherId),
+  ]);
+  const refused = refusal(paused, usage);
+  if (refused === null) {
     return { existing: null };
   }
-  // The request may have been admitted while the usage check was in flight.
+  // The request may have been admitted while these checks were in flight.
   const admitted = await dependencies.findExisting(jobRequest);
   if (admitted !== null) {
     return { existing: admitted };
   }
-  log.warn("Usage limit reached", {
+  const logged = {
     ...("adaptationId" in request.input
       ? { adaptationId: request.input.adaptationId }
       : {}),
     kind: request.kind,
-    limitKind: usage.usageLimit.kind,
-    retryAt: usage.usageLimit.retryAt,
-  });
-  return { usageLimit: usage.usageLimit };
+  };
+  if ("usageLimit" in refused) {
+    log.warn("Usage limit reached", {
+      ...logged,
+      limitKind: refused.usageLimit.kind,
+      retryAt: refused.usageLimit.retryAt,
+    });
+  } else {
+    log.warn("Model invocation paused", logged);
+  }
+  return refused;
 }
 
 export async function enqueueJob(
@@ -104,6 +137,9 @@ export async function enqueueJob(
   };
 
   const admission = await admit(request, jobRequest, dependencies);
+  if ("modelInvocationPaused" in admission) {
+    return { outcome: "modelInvocationPaused" };
+  }
   if ("usageLimit" in admission) {
     return { outcome: "usageLimitReached", usageLimit: admission.usageLimit };
   }
