@@ -5,9 +5,6 @@ Follow the repository conventions in [docs](docs/README.md), including
 notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); commit and release
 conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Follow the comment and documentation conventions when writing or reviewing any
-code in this repository:
-
 @docs/COMMENTS_AND_DOCUMENTATION.md
 
 ## Validation
