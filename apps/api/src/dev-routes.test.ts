@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { devRoutesEnabled } from "./dev-routes";
@@ -26,4 +28,27 @@ describe("devRoutesEnabled", () => {
       expect(devRoutesEnabled()).toBe(false);
     },
   );
+
+  it("stays closed in production whatever the flag says", () => {
+    vi.stubEnv("ENABLE_DEV_ROUTES", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+
+    expect(devRoutesEnabled()).toBe(false);
+  });
+});
+
+describe("app/dev", () => {
+  // Production builds drop the dev.ts page extension; anything else under
+  // app/dev ships to production.
+  it("holds only .dev.ts files", () => {
+    const files = readdirSync(new URL("../app/dev", import.meta.url), {
+      recursive: true,
+      withFileTypes: true,
+    }).filter((entry) => entry.isFile());
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(
+      files.map((file) => file.name).filter((name) => !name.endsWith(".dev.ts")),
+    ).toEqual([]);
+  });
 });

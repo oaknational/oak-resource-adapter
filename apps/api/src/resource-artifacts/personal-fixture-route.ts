@@ -1,6 +1,6 @@
 import type { ArtifactDownloadFixture } from "@oaknational/resource-adapter-dev-api-contracts";
 import type { NextRequest } from "next/server";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import { requestAuthenticator } from "../authentication";
 import { getCorsHeaders } from "../cors";
 import { devRoutesEnabled } from "../dev-routes";
@@ -8,7 +8,7 @@ import { storageEnvironment } from "../environment";
 import { personalFixture } from "./personal-fixture";
 
 export function personalFixturesEnabled() {
-  if (!devRoutesEnabled() || process.env.VERCEL_ENV === "production") return false;
+  if (!devRoutesEnabled()) return false;
   const target = process.env.VERCEL_TARGET_ENV;
   if (target && !["development", "preview", "staging"].includes(target)) return false;
   if (process.env.VERCEL_ENV === "preview")
@@ -59,7 +59,10 @@ export async function personalFixtureRoute(request: NextRequest) {
     };
     return Response.json(fixture, { headers });
   } catch (error) {
-    raLogger("internal-api").error(error, { report: true });
+    raLogger("internal-api").error(
+      redactedError(error, new Error("Could not update the download fixture.")),
+      { report: true },
+    );
     return Response.json(
       {
         error:

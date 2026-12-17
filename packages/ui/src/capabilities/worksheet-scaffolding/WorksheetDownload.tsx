@@ -220,8 +220,39 @@ export function WorksheetDownloadProvider({
     void latestDownload.current(target);
   }, []);
 
+  return (
+    <WorksheetDownloadState
+      availability={availability}
+      lastVariant={lastTarget?.variant ?? "scaffolded"}
+      onSelect={select}
+      state={state}
+      tooLargeKeys={tooLargeKeys}
+      worksheetWasRefreshed={worksheetWasRefreshed}
+    >
+      {children}
+    </WorksheetDownloadState>
+  );
+}
+
+export function WorksheetDownloadState({
+  availability,
+  children,
+  lastVariant,
+  onSelect,
+  state,
+  tooLargeKeys,
+  worksheetWasRefreshed,
+}: Readonly<{
+  availability: WorksheetDownloadAvailability;
+  children: ReactNode;
+  lastVariant: WorksheetExportVariant;
+  onSelect: (target: DownloadTarget) => void;
+  state: ResourceDownloadState;
+  tooLargeKeys: ReadonlySet<string>;
+  worksheetWasRefreshed: boolean;
+}>) {
   const { phase } = state;
-  const message = downloadMessage(state, lastTarget?.variant ?? "scaffolded");
+  const message = downloadMessage(state, lastVariant);
   const feedback =
     message || (worksheetWasRefreshed ? refreshedMessage(availability) : "");
   const value = useMemo(
@@ -232,10 +263,10 @@ export function WorksheetDownloadProvider({
       failed: phase === "error" || phase === "tooLarge",
       feedback,
       phase,
-      select,
+      select: onSelect,
       tooLargeKeys,
     }),
-    [availability, feedback, phase, select, tooLargeKeys],
+    [availability, feedback, onSelect, phase, tooLargeKeys],
   );
   return (
     <WorksheetDownloadContext.Provider value={value}>

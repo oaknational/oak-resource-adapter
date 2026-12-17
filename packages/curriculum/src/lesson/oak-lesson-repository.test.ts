@@ -8,8 +8,9 @@ import {
 } from "@oaknational/resource-adapter-logger";
 import { inspect } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 
+import { toCurriculumError } from "../diagnostics.js";
 import { CurriculumError } from "../errors.js";
 import {
   assetRow,
@@ -87,7 +88,7 @@ function oakNeverAnswers(): void {
 function captureReports(): unknown[] {
   const reported: unknown[] = [];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  setErrorReporter((error) => reported.push(error));
+  setErrorReporter((error, context) => reported.push({ error, context }));
   return reported;
 }
 
@@ -536,13 +537,22 @@ describe("the errors the repository raises", () => {
     expect((error as Error).cause).toBe(refused);
   });
 
-  it("reports GraphQL errors carried by a 200 response as unavailable", async () => {
+  it("reports GraphQL failures without copying the upstream message", async () => {
+    const logged = captureLog();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            errors: [{ message: "field 'browseData' not found in type: 'query_root'" }],
+            errors: [
+              {
+                message: "field 'browseData' not found in type: 'query_root'",
+                extensions: {
+                  code: "validation-failed",
+                  path: "$.selectionSet.browseData.selectionSet.programme_fields",
+                },
+              },
+            ],
           }),
         ),
       ),
@@ -554,7 +564,37 @@ describe("the errors the repository raises", () => {
 
     expect(error).toBeInstanceOf(CurriculumError);
     expect((error as CurriculumError).code).toBe("upstream-unavailable");
-    expect((error as Error).message).toContain("field 'browseData' not found");
+    expect((error as Error).message).not.toContain("field 'browseData' not found");
+    expect(logged()).not.toContain("field 'browseData' not found");
+    expect(logged()).toContain("validation-failed");
+    expect(logged()).toContain(
+      "$.selectionSet.browseData.selectionSet.programme_fields",
+    );
+  });
+
+  it("drops unrecognised Hasura codes and paths", async () => {
+    const logged = captureLog();
+    const leak = "leak7f3a";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          errors: [
+            {
+              extensions: { code: `${leak}-value`, path: `$.selectionSet.${leak}Key` },
+            },
+          ],
+        }),
+      ),
+    );
+
+    await expect(
+      createOakLessonRepository(config).fetch(addingFractions),
+    ).rejects.toMatchObject({
+      code: "upstream-unavailable",
+      diagnostics: {},
+    });
+    expect(logged()).not.toContain(leak);
   });
 
   it("reports a GraphQL error it cannot read as unavailable", async () => {
@@ -658,7 +698,23 @@ describe("what reaches the log", () => {
       .fetch(addingFractions)
       .catch(() => undefined);
 
-    expect(reported).toEqual([expect.objectContaining({ identity: addingFractions })]);
+    expect(reported).toEqual([
+      {
+        error: expect.objectContaining({ code: "upstream-unavailable" }),
+        context: { ...addingFractions, httpStatus: 503 },
+      },
+    ]);
+  });
+
+  it("leaves reporting to a caller that retries failed reads", async () => {
+    const logged = captureLog();
+    oakReturnsStatus(503);
+    await expect(
+      createOakLessonRepository(config, { reportFailures: false }).fetch(
+        addingFractions,
+      ),
+    ).rejects.toMatchObject({ code: "upstream-unavailable" });
+    expect(logged()).toBe("");
   });
 
   it("reports nothing when there is no lesson", async () => {
@@ -672,7 +728,7 @@ describe("what reaches the log", () => {
     expect(reported).toEqual([]);
   });
 
-  it("names the field but not the value when a response fails the check", async () => {
+  it("classifies a malformed response without logging its values", async () => {
     const logged = captureLog();
     const bucketPath = "LESS-PRIVATE-9f31c2/worksheet/PDF.pdf";
     oakResponds({
@@ -700,21 +756,30 @@ describe("what reaches the log", () => {
     expect(error).toBeInstanceOf(CurriculumError);
     expect((error as Error).cause).toBeInstanceOf(ZodError);
     expect(logged()).not.toContain(bucketPath);
-    // A log of nothing at all would pass the assertion above.
-    expect(logged()).toContain("asset_uid");
+    expect(logged()).toContain("malformed-response");
+    expect(logged()).toContain("invalid_type.asset_worksheet.asset_uid");
+  });
+
+  it("removes record keys from validation paths", () => {
+    const result = z
+      .record(z.string(), z.boolean())
+      .safeParse({ privateKey: "private value" });
+    expect(toCurriculumError(result.error).diagnostics).toEqual({
+      validationIssues: ["invalid_type.?"],
+    });
   });
 
   it("keeps the API key out of the log when Oak cannot be reached", async () => {
     const logged = captureLog();
     const apiKey = "sk-oak-not-a-real-key";
-    oakIsUnreachable(new Error("ECONNREFUSED"));
+    oakIsUnreachable(new Error(`ECONNREFUSED ${apiKey}`));
 
     await createOakLessonRepository({ ...config, apiKey })
       .fetch(addingFractions)
       .catch(() => undefined);
 
     expect(logged()).not.toContain(apiKey);
-    expect(logged()).toContain("ECONNREFUSED");
+    expect(logged()).toContain("upstream-unavailable");
   });
 });
 

@@ -1,4 +1,5 @@
 import type { Job } from "@oaknational/resource-adapter-db";
+import { setErrorReporter } from "@oaknational/resource-adapter-logger";
 import { describe, expect, it, vi } from "vitest";
 
 import { enqueueJob, type EnqueueDependencies } from "./enqueue-job";
@@ -182,12 +183,22 @@ describe("enqueueJob for a job that invokes a model", () => {
   });
 
   it("refuses a new job over the limit without writing it", async () => {
+    using warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const report = vi.fn();
+    setErrorReporter(report);
     const deps = dependencies({ usage: overTheLimit() });
 
     await expect(enqueueJob(request, deps)).resolves.toEqual({
       outcome: "usageLimitReached",
       usageLimit,
     });
+    expect(warn).toHaveBeenCalledExactlyOnceWith("Usage limit reached", {
+      adaptationId,
+      kind: request.kind,
+      limitKind: usageLimit.kind,
+      retryAt: usageLimit.retryAt,
+    });
+    expect(report).not.toHaveBeenCalled();
     expect(deps.createOrGet).not.toHaveBeenCalled();
     expect(deps.startWorkflow).not.toHaveBeenCalled();
   });

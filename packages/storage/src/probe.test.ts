@@ -36,15 +36,27 @@ describe("probeArtifactStorage", () => {
     );
   });
 
-  it("reports a half-configured identity wherever it runs", () => {
-    vi.stubEnv("GCP_WORKLOAD_IDENTITY_PROVIDER", provider);
-
-    for (const requireFederatedIdentity of [true, false]) {
-      expect(probeArtifactStorage({ requireFederatedIdentity })).toBe(
-        "identity-incomplete",
-      );
-    }
+  it("rejects the SDK endpoint override even with a complete identity", () => {
+    stubFederatedIdentity();
+    vi.stubEnv("STORAGE_EMULATOR_HOST", "http://127.0.0.1:4443");
+    expect(probeArtifactStorage({ requireFederatedIdentity: true })).toBe(
+      "emulator-host-override",
+    );
   });
+
+  it.each([undefined, "123-compute@developer.gserviceaccount.com"])(
+    "reports an incomplete identity when the account cannot supply a project (%s)",
+    (account) => {
+      vi.stubEnv("GCP_WORKLOAD_IDENTITY_PROVIDER", provider);
+      vi.stubEnv("GCP_SERVICE_ACCOUNT", account);
+
+      for (const requireFederatedIdentity of [true, false]) {
+        expect(probeArtifactStorage({ requireFederatedIdentity })).toBe(
+          "identity-incomplete",
+        );
+      }
+    },
+  );
 
   it("reports a missing bucket ahead of the identity, since neither can write", () => {
     vi.stubEnv("RESOURCE_ARTIFACTS_BUCKET", "");

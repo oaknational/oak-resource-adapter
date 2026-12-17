@@ -144,7 +144,9 @@ describe("readOakMaterial", () => {
     expect(resolution.omissions["lesson.transcriptSummary"]).toContain(
       "could not be built because it raised an error",
     );
-    expect(reportedErrors).toEqual([new Error("the model is unavailable")]);
+    expect(reportedErrors).toEqual([
+      new Error("Oak lesson material derivation failed."),
+    ]);
   });
 });
 

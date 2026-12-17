@@ -2,9 +2,9 @@ import { CurriculumError } from "@oaknational/resource-adapter-curriculum";
 import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GET as getRules } from "../../app/dev/rules/route";
-import { POST as postEvaluation } from "../../app/dev/rules/eligibility/route";
-import { GET as getTeachingMaterialsRules } from "../../app/dev/rules/teaching-materials/route";
+import { GET as getRules } from "../../app/dev/rules/route.dev";
+import { POST as postEvaluation } from "../../app/dev/rules/eligibility/route.dev";
+import { GET as getTeachingMaterialsRules } from "../../app/dev/rules/teaching-materials/route.dev";
 import { evaluateDevEligibility } from "./dev-service";
 vi.mock("./dev-service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./dev-service")>()),

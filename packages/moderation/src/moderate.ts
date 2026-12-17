@@ -189,11 +189,7 @@ export function createModerator(config: ModerationConfig): Moderator {
           outcome.cause instanceof ModerationHttpError
             ? outcome.cause.status
             : undefined;
-        log.warn(
-          "Moderation failed: %s (HTTP status %s)",
-          outcome.reason,
-          status ?? "none",
-        );
+        log.warn("Moderation failed", { reason: outcome.reason, status });
       }
       return outcome;
     },

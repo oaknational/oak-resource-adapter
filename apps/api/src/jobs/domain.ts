@@ -13,5 +13,8 @@ export const jobFailureSchema = z.strictObject({
   message: z.string().trim().min(1).max(500),
 });
 
+/** Only include fixed text and application-defined codes. Workflow and Sentry receive this message. */
+export class JobInvariantError extends Error {}
+
 export type JobJsonValue = z.infer<typeof jobJsonSchema>;
 export type JobFailure = z.infer<typeof jobFailureSchema>;

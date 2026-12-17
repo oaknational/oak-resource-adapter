@@ -89,7 +89,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -207,27 +207,8 @@ jobs:
           HARNESS_URL: ${{ steps.harness.outputs.url }}
         run: node scripts/check-deployment-readiness.mjs "$HARNESS_URL/adapter-proxy/health/ready"
 
-      - name: Cache the Playwright browser
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-chromium
-          restore-keys: playwright-${{ runner.os }}-
-
-      # Run this even on a cache hit: it takes about a second and re-downloads
-      # the browser after a Playwright bump. The runner image already has the
-      # system libraries, and headless tests only need the headless shell.
       - name: Install Playwright browser
-        id: playwright_install
-        continue-on-error: true
-        timeout-minutes: 5
-        run: pnpm exec playwright install --only-shell chromium
-
-      # A separate step so the retry still runs if the first attempt times out.
-      - name: Retry Playwright browser install
-        if: steps.playwright_install.outcome == 'failure'
-        timeout-minutes: 5
-        run: pnpm exec playwright install --only-shell chromium
+        uses: ./.github/actions/install-playwright-chromium
 
       # The Clerk values must be the instance the deployed harness verifies
       # against, or the suite dies at sign-in.

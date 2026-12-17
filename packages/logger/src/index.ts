@@ -1,5 +1,7 @@
 import debug from "debug";
 
+export { redactedError } from "./redacted-error.js";
+
 if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_DEBUG) {
   debug.enable(process.env.NEXT_PUBLIC_DEBUG);
 }
@@ -16,14 +18,24 @@ export type LoggerKey =
   | "feature-flags"
   | "harness"
   | "internal-api"
+  | "jobs"
   | "moderation"
-  | "transformations";
+  | "transformations"
+  | "usage";
 
-/**
- * A pluggable error reporter (e.g. `Sentry.captureException`). The logger stays
- * dependency-free; apps inject a reporter at boot via {@link setErrorReporter}.
- */
-type ErrorReporter = (error: unknown) => void;
+type LogContext = Readonly<
+  Record<string, string | number | boolean | readonly string[] | undefined>
+>;
+type LogErrorOptions = {
+  report?: boolean;
+  context?: LogContext;
+  fingerprint?: readonly string[];
+};
+type ErrorReporter = (
+  error: unknown,
+  context?: LogContext,
+  fingerprint?: readonly string[],
+) => void;
 
 const g = globalThis as { __raErrorReporter?: ErrorReporter };
 
@@ -38,20 +50,7 @@ export function resetErrorReporter(): void {
   delete g.__raErrorReporter;
 }
 
-/**
- * The logger uses namespaces so that we can selectively toggle noisy logs.
- * Logs are selected with the DEBUG environment variable.
- * Error logs are always shown.
- *
- * @example Include all logs except the database
- * DEBUG=ra:*,-ra:db
- *
- * @example Usage in a module
- * import { raLogger } from "@oaknational/resource-adapter-logger";
- *
- * const log = raLogger("db");
- * log.info("Hello world");
- */
+/** DEBUG selects info logs by namespace, e.g. ra:ai. Warnings and errors are always visible. */
 export function raLogger(childKey: LoggerKey) {
   const debugLogger = debugBase.extend(childKey);
 
@@ -62,20 +61,17 @@ export function raLogger(childKey: LoggerKey) {
   };
   return {
     info: debugLogger,
-    warn: debugLogger,
-    error: (error: unknown, opts?: { report?: boolean }) => {
-      console.error(error);
-      // `report: true` only forwards to a reporter when an app has registered
-      // one via `setErrorReporter` at boot. Today that is only the API (see
-      // apps/api/src/sentry/init.ts); apps such as the harness register no
-      // reporter, so `report: true` there is a no-op beyond the console.error
-      // above.
+    warn: (message: string, context: LogContext) => {
+      console.warn(message, context);
+    },
+    error: (error: unknown, opts?: LogErrorOptions) => {
+      if (opts?.context === undefined) console.error(error);
+      else console.error(error, opts.context);
       if (opts?.report && g.__raErrorReporter) {
-        // A broken reporter must never mask the original error path.
         try {
-          g.__raErrorReporter(error);
+          g.__raErrorReporter(error, opts.context, opts.fingerprint);
         } catch {
-          // Swallow: the error is already on the console above.
+          // A broken reporter must never mask the original error path.
         }
       }
     },

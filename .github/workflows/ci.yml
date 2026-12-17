@@ -42,7 +42,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -90,7 +90,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -140,7 +140,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -150,6 +150,35 @@ jobs:
 
       - name: Run unit tests
         run: pnpm test
+
+  storybook-tests:
+    name: Check stories for accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        uses: ./.github/actions/install-playwright-chromium
+
+      - name: Run Storybook tests
+        run: pnpm test:storybook
 
   database-integration:
     name: Run database integration tests
@@ -182,7 +211,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -220,7 +249,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -276,7 +305,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: pnpm
@@ -304,31 +333,9 @@ jobs:
       - name: Apply database migrations
         run: pnpm --filter @oaknational/resource-adapter-db db:migrate:deploy
 
-      - name: Cache the Playwright browser
-        if: env.CLERK_SECRET_KEY != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-chromium
-          restore-keys: playwright-${{ runner.os }}-
-
-      # Run this even on a cache hit: it takes about a second and re-downloads
-      # the browser after a Playwright bump. The runner image already has the
-      # system libraries, and headless tests only need the headless shell.
       - name: Install Playwright browser
-        id: playwright_install
         if: env.CLERK_SECRET_KEY != ''
-        continue-on-error: true
-        timeout-minutes: 5
-        run: pnpm exec playwright install --only-shell chromium
-
-      # A separate step so the retry still runs if the first attempt times out.
-      - name: Retry Playwright browser install
-        if: >-
-          env.CLERK_SECRET_KEY != '' &&
-          steps.playwright_install.outcome == 'failure'
-        timeout-minutes: 5
-        run: pnpm exec playwright install --only-shell chromium
+        uses: ./.github/actions/install-playwright-chromium
 
       # Fork pull requests carry no repository secrets, so they have no Clerk
       # credentials to sign in with; Dependabot pull requests read the Dependabot
@@ -388,6 +395,7 @@ jobs:
       - database-integration
       - package-artifact
       - browser-tests
+      - storybook-tests
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/production' &&

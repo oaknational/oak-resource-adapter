@@ -1,7 +1,14 @@
-import { readBucketName, readIdentityConfiguration } from "./configuration.js";
+import {
+  hasStorageEmulatorHost,
+  readBucketName,
+  readIdentityConfiguration,
+} from "./configuration.js";
 
 export type StorageProbeFailure =
-  "bucket-not-configured" | "identity-incomplete" | "identity-not-federated";
+  | "bucket-not-configured"
+  | "emulator-host-override"
+  | "identity-incomplete"
+  | "identity-not-federated";
 
 /**
  * Checks storage configuration without verifying credentials or bucket access.
@@ -16,6 +23,10 @@ export function probeArtifactStorage({
 }): StorageProbeFailure | null {
   if (!readBucketName()) {
     return "bucket-not-configured";
+  }
+
+  if (hasStorageEmulatorHost()) {
+    return "emulator-host-override";
   }
 
   const identity = readIdentityConfiguration();

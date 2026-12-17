@@ -1,3 +1,4 @@
+import { setErrorReporter } from "@oaknational/resource-adapter-logger";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -158,6 +159,9 @@ describe("the monthly allowance when opening worksheet scaffolding", () => {
   });
 
   it("refuses until the next UK month once the allowance is used", async () => {
+    using warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const report = vi.fn();
+    setErrorReporter(report);
     const repository = stubRepository({
       createAdaptationWithSourceDocument: vi.fn().mockResolvedValue(limitReached),
     });
@@ -188,6 +192,11 @@ describe("the monthly allowance when opening worksheet scaffolding", () => {
       },
     });
     expect(dependencies.enqueue).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith("Usage limit reached", {
+      limitKind: "adapted_resources_month",
+      retryAt: "2026-11-01T00:00:00.000Z",
+    });
+    expect(report).not.toHaveBeenCalled();
   });
 
   it("reports the allowance left after the new adaptation", async () => {

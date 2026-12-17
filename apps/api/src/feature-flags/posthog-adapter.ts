@@ -1,4 +1,4 @@
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import { type ResourceAdapterAuthenticatedTeacher } from "@oaknational/resource-adapter-contracts/server";
 import { PostHog } from "posthog-node";
 
@@ -40,7 +40,9 @@ export class PostHogFeatureFlagAdapter implements FeatureFlagServiceType {
 
       return featureFlagEvaluationsSnapshot.isEnabled(flag);
     } catch (error) {
-      log.error(error, { report: true });
+      log.error(redactedError(error, new Error("PostHog flag evaluation failed.")), {
+        report: true,
+      });
       return false;
     }
   }
@@ -57,7 +59,9 @@ export class PostHogFeatureFlagAdapter implements FeatureFlagServiceType {
         featureFlagEvaluationsSnapshot.isEnabled(flag as FeatureFlagKey),
       ) as FeatureFlagKey[];
     } catch (error) {
-      log.error(error, { report: true });
+      log.error(redactedError(error, new Error("PostHog flag evaluation failed.")), {
+        report: true,
+      });
       return [];
     }
   }

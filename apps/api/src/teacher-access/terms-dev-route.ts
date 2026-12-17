@@ -1,10 +1,9 @@
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import type { NextRequest } from "next/server";
 
 import { requestAuthenticator, type RequestAuthenticator } from "../authentication";
 import { getCorsHeaders } from "../cors";
 import { devRouteNotFound, devRoutesEnabled } from "../dev-routes";
-import { isProductionDeployment } from "../environment";
 import { clearTermsAcceptance } from "./terms";
 
 const allowedMethods = "DELETE, OPTIONS";
@@ -19,7 +18,7 @@ export async function devTermsRoute(
     clear?: (teacherId: string) => Promise<void>;
   }> = {},
 ): Promise<Response> {
-  if (!devRoutesEnabled() || isProductionDeployment()) {
+  if (!devRoutesEnabled()) {
     return devRouteNotFound();
   }
   const headers = new Headers(getCorsHeaders(request, allowedMethods));
@@ -41,7 +40,12 @@ export async function devTermsRoute(
     await clear(teacher.teacherId);
     return new Response(null, { status: 204, headers });
   } catch (error) {
-    raLogger("internal-api").error(error, { report: true });
+    raLogger("internal-api").error(
+      redactedError(error, new Error("Could not clear terms acceptance.")),
+      {
+        report: true,
+      },
+    );
     return Response.json(
       { error: "Your terms acceptance could not be cleared." },
       { status: 500, headers },

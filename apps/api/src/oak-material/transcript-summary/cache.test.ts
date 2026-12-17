@@ -197,14 +197,21 @@ describe("createCachedTranscriptSummariser", () => {
 
   it("stores nothing when the summariser returns nothing usable", async () => {
     const { invokeStructured, invoker } = fakeInvoker();
+    const report = vi.fn();
+    setErrorReporter(report);
     invokeStructured.mockResolvedValueOnce({
-      meta,
+      meta: { ...meta, raw: "private transcript" },
       outcome: "REFUSAL",
       refusal: "No.",
     });
 
     await expect(summarise(invoker)).resolves.toBeUndefined();
 
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      new Error("Transcript summary unavailable: REFUSAL."),
+      meta,
+      ["transcript-summary", "REFUSAL"],
+    );
     expect(cache.write).not.toHaveBeenCalled();
   });
 
@@ -230,6 +237,8 @@ describe("createCachedTranscriptSummariser", () => {
       expect(invokeStructured).toHaveBeenCalledOnce();
       expect(report).toHaveBeenCalledExactlyOnceWith(
         new Error(`Transcript summary cache ${failing} failed (code 42501).`),
+        undefined,
+        undefined,
       );
       const reported = report.mock.calls[0]![0] as Error;
       expect(reported.cause).toBeUndefined();

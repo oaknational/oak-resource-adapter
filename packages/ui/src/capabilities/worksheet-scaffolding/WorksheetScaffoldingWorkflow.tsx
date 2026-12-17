@@ -4,10 +4,9 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import {
   OakBox,
   OakFlex,
-  OakInlineBanner,
   OakP,
   OakPrimaryButton,
-  OakSecondaryButton,
+  OakSmallSecondaryButton,
   parseColor,
 } from "@oaknational/oak-components";
 import {
@@ -34,6 +33,7 @@ import {
   ScaffoldingSuggestion,
 } from "./PendingReviewControls.js";
 import { ResumeChoice } from "./ResumeChoice.js";
+import { ScaffoldNotice } from "./ScaffoldNotice.js";
 import {
   ScaffoldProgress,
   SuggestionGroup,
@@ -70,11 +70,10 @@ import {
 } from "./workflowState.js";
 import {
   APPLYING_SCAFFOLD_STATUS,
-  FAILURE_TITLES,
   LOADING_STATUS,
   NEEDS_SETUP_STATUS,
   PREPARING_SCAFFOLDS_STATUS,
-  failureMessage,
+  failureNotice,
   foundNoScaffolds,
   readyStatus,
   scaffoldCounts,
@@ -416,27 +415,32 @@ function FailedJobBanner({
   const actions = (
     <ActionRow>
       {onTryAgain !== null && (
-        <OakSecondaryButton disabled={tryAgainDisabled} onClick={onTryAgain}>
+        <OakSmallSecondaryButton
+          disabled={tryAgainDisabled}
+          iconName="retake"
+          onClick={onTryAgain}
+        >
           Try again
-        </OakSecondaryButton>
+        </OakSmallSecondaryButton>
       )}
-      <OakSecondaryButton onClick={onStartAgain}>Start again</OakSecondaryButton>
+      <OakSmallSecondaryButton iconName="retake" onClick={onStartAgain}>
+        Start again
+      </OakSmallSecondaryButton>
     </ActionRow>
   );
+  const { message, title } = failureNotice(kind, {
+    canTryAgain: onTryAgain !== null,
+    hasPendingReview,
+  });
   return (
     <StickyWorkflowStatus>
       <WorkflowAlert aria-atomic="true" ref={alertRef} role="alert" tabIndex={-1}>
-        <OakInlineBanner
-          isOpen
-          cta={confirmation === null ? actions : undefined}
-          message={failureMessage(kind, {
-            canTryAgain: onTryAgain !== null,
-            hasPendingReview,
-          })}
-          title={FAILURE_TITLES[kind]}
-          titleTag="h3"
-          type="error"
-          variant="regular"
+        <ScaffoldNotice
+          actions={confirmation === null ? actions : undefined}
+          leadIn={title}
+          leadInTag="h3"
+          message={message}
+          tone="error"
         />
       </WorkflowAlert>
       {confirmation}
@@ -478,10 +482,7 @@ function failedJobRetry(
   {
     retryAttempt,
     retrySuggestions,
-  }: Pick<
-    ReturnType<typeof useWorksheetScaffolding>,
-    "retryAttempt" | "retrySuggestions"
-  >,
+  }: Pick<WorksheetScaffolding, "retryAttempt" | "retrySuggestions">,
 ): (() => void) | null {
   if (canRetrySuggestions) {
     return () => retrySuggestions("try_again_button");
@@ -490,8 +491,17 @@ function failedJobRetry(
   return attemptId === undefined ? null : () => retryAttempt(attemptId);
 }
 
+export type WorksheetScaffolding = ReturnType<typeof useWorksheetScaffolding>;
+
 export function WorksheetScaffoldingWorkflow(props: WorksheetScaffoldingWorkflowProps) {
   const workflow = useWorksheetScaffolding(props);
+  return <WorksheetScaffoldingView {...props} workflow={workflow} />;
+}
+
+export function WorksheetScaffoldingView({
+  workflow,
+  ...props
+}: WorksheetScaffoldingWorkflowProps & Readonly<{ workflow: WorksheetScaffolding }>) {
   const { state } = workflow;
 
   if (state.status === "idle") {
@@ -525,7 +535,7 @@ function WorkflowContent({
 }: Readonly<{
   showsLoadingScreen: boolean;
   workflowProps: WorksheetScaffoldingWorkflowProps;
-  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflow: WorksheetScaffolding;
 }>) {
   const { confirmSpend, resume, startFresh, state, tryAgain } = workflow;
   const focusAfter = useFocusAfterLoadingScreen(showsLoadingScreen);
@@ -603,7 +613,7 @@ function renderReadyWorkflow({
   focusAfter: ReturnType<typeof useFocusAfterLoadingScreen>;
   inPlaceFocus: ReturnType<typeof useInPlaceFocus>;
   state: ReadyWorkflow;
-  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflow: WorksheetScaffolding;
   workflowProps: WorksheetScaffoldingWorkflowProps;
 }>) {
   const {

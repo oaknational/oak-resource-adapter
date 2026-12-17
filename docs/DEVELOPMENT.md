@@ -144,10 +144,16 @@ writes are allowed when each run uses unique keys and attempts cleanup on both
 success and failure. A cleanup failure must fail the check and identify the object
 that may remain.
 
-Storage has one live deployment round trip; its harness UI tests mock the responses
-and run without Google credentials. Locally, after `gcloud auth application-default
-login`, run `pnpm test:integration --filter=@oaknational/resource-adapter-storage`
-from the repository root to load the bucket setting from `.env`.
+Storage has one live deployment round trip. Its harness UI tests mock the responses
+and run without Google credentials.
+
+## Local storage
+
+To use the staging bucket locally, run `gcloud auth application-default login`.
+The storage SDK also needs a project ID. If `gcloud config get-value project`
+returns `(unset)`, run `gcloud config set project PROJECT_ID` with your project ID.
+Run `pnpm test:integration --filter=@oaknational/resource-adapter-storage` from
+the repository root to load the bucket setting from `.env`.
 
 ## Sonar issues
 

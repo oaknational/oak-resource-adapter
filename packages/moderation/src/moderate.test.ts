@@ -446,11 +446,10 @@ describe("moderate logging", () => {
 
     await moderate();
 
-    expect(warn).toHaveBeenCalledExactlyOnceWith(
-      "Moderation failed: %s (HTTP status %s)",
-      "UPSTREAM_UNAVAILABLE",
-      503,
-    );
+    expect(warn).toHaveBeenCalledExactlyOnceWith("Moderation failed", {
+      reason: "UPSTREAM_UNAVAILABLE",
+      status: 503,
+    });
     expect(JSON.stringify(warn.mock.calls)).not.toContain(content);
   });
 

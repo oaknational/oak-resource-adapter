@@ -8,7 +8,7 @@ import { uploadArtifact } from "./upload.js";
 /**
  * Writes to the real staging bucket with the developer's own credentials, so it
  * is opt-in: `pnpm test:integration --filter=@oaknational/resource-adapter-storage`
- * after `gcloud auth application-default login`.
+ * after the local storage setup in docs/DEVELOPMENT.md.
  */
 const describeIntegration =
   process.env.RUN_STORAGE_INTEGRATION_TESTS === "1" ? describe : describe.skip;

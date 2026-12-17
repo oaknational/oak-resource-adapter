@@ -38,7 +38,7 @@ describe("raLogger error reporting", () => {
 
     log.error(err, { report: true });
 
-    expect(reporter).toHaveBeenCalledWith(err);
+    expect(reporter).toHaveBeenCalledWith(err, undefined, undefined);
   });
 
   it("does not throw with report true when no reporter is set", async () => {
@@ -72,7 +72,7 @@ describe("raLogger error reporting", () => {
 
     expect(() => log.error(err, { report: true })).not.toThrow();
     expect(console.error).toHaveBeenCalledWith(err);
-    expect(reporter).toHaveBeenCalledWith(err);
+    expect(reporter).toHaveBeenCalledWith(err, undefined, undefined);
   });
 
   it("stops calling a previously-set reporter after resetErrorReporter", async () => {
@@ -85,6 +85,23 @@ describe("raLogger error reporting", () => {
     log.error(new Error("boom"), { report: true });
 
     expect(reporter).not.toHaveBeenCalled();
+  });
+});
+
+describe("raLogger warn", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("writes to console.warn with DEBUG unset", async () => {
+    vi.stubEnv("DEBUG", "");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { raLogger } = await freshLogger();
+
+    raLogger("usage").warn("Usage limit reached", { kind: "test" });
+
+    expect(console.warn).toHaveBeenCalledWith("Usage limit reached", { kind: "test" });
   });
 });
 
