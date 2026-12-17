@@ -574,13 +574,14 @@ describe("the errors the repository raises", () => {
 
   it("drops unrecognised Hasura codes and paths", async () => {
     const logged = captureLog();
+    const leak = "leak7f3a";
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         Response.json({
           errors: [
             {
-              extensions: { code: "private-value", path: "$.selectionSet.privateKey" },
+              extensions: { code: `${leak}-value`, path: `$.selectionSet.${leak}Key` },
             },
           ],
         }),
@@ -593,7 +594,7 @@ describe("the errors the repository raises", () => {
       code: "upstream-unavailable",
       diagnostics: {},
     });
-    expect(logged()).not.toContain("private");
+    expect(logged()).not.toContain(leak);
   });
 
   it("reports a GraphQL error it cannot read as unavailable", async () => {

@@ -213,9 +213,10 @@ describe("API routes", () => {
     const report = vi.fn();
     setErrorReporter(report);
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const leak = "leak-7f3a";
     vi.spyOn(capabilities, "getCapabilities").mockImplementation(() => {
-      throw new Error("params: private worksheet\n    at /private.ts:2:3", {
-        cause: new Error("private token"),
+      throw new Error(`params: ${leak} worksheet\n    at /${leak}.ts:2:3`, {
+        cause: new Error(`${leak} token`),
       });
     });
 
@@ -238,7 +239,7 @@ describe("API routes", () => {
     expect(reported.stack).toContain("routes.test.ts:");
     expect(
       inspect([body, logged.mock.calls, report.mock.calls], { depth: null }),
-    ).not.toContain("private");
+    ).not.toContain(leak);
   });
 
   it.each(["CONFLICT", "PAYLOAD_TOO_LARGE"] as const)(

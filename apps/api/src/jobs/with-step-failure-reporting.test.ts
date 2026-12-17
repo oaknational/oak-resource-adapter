@@ -100,11 +100,12 @@ describe("withStepFailureReporting", () => {
   );
 
   it("reports curriculum diagnostics when a required material read exhausts retries", async () => {
-    const cause = new CurriculumError("private response", {
+    const leak = "leak-7f3a";
+    const cause = new CurriculumError(`${leak} response`, {
       code: "upstream-unavailable",
       diagnostics: { httpStatus: 503 },
     });
-    const error = new Error("private dependency details", { cause });
+    const error = new Error(`${leak} dependency details`, { cause });
     await expect(
       withStepFailureReporting("job", () => Promise.reject(error)),
     ).rejects.toThrow("curriculum upstream-unavailable");
@@ -113,7 +114,7 @@ describe("withStepFailureReporting", () => {
       expect.objectContaining({ httpStatus: 503 }),
       ["job", "test", "curriculum upstream-unavailable"],
     );
-    expect(inspect(reporter.mock.calls)).not.toContain("private");
+    expect(inspect(reporter.mock.calls)).not.toContain(leak);
   });
 
   it("retains the invariant and its throw site", async () => {
