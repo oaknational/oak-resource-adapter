@@ -18,7 +18,7 @@ export default function HarnessError({
 
   return (
     <main className={shared.main} id="main-content">
-      <article className={shared.lesson}>
+      <article className={shared.page}>
         <p className={shared.eyebrow}>Harness error</p>
         <h1>This scenario could not be loaded</h1>
         <p>

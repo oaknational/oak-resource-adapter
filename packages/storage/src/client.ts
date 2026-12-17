@@ -1,9 +1,21 @@
 import { Storage } from "@google-cloud/storage";
+import { PassThroughClient } from "google-auth-library";
 
-import { readFederatedIdentity, type FederatedIdentity } from "./configuration.js";
+import {
+  hasStorageEmulatorHost,
+  readFederatedIdentity,
+  type FederatedIdentity,
+} from "./configuration.js";
 import { buildExternalAccountOptions } from "./credentials.js";
 
 let cached: { client: Storage; key: string } | undefined;
+
+/**
+ * Storage resolves a project on its first request even though object requests
+ * never send one. Left to the credentials, that fails against the emulator and
+ * needs Resource Manager access under federation.
+ */
+const emulatorProjectId = "local-emulator";
 
 function createStorage(
   identity: FederatedIdentity | null,
@@ -22,10 +34,20 @@ function createStorage(
         "Artifact storage emulation requires a local HTTP origin without federation or Vercel.",
       );
     }
-    return new Storage({ apiEndpoint: emulator });
+    return new Storage({
+      apiEndpoint: emulator,
+      // v9 authenticates against custom endpoints whatever
+      // useAuthWithCustomEndpoint says:
+      // https://github.com/googleapis/google-cloud-node/issues/9873
+      authClient: new PassThroughClient(),
+      projectId: emulatorProjectId,
+    });
   }
   return identity
-    ? new Storage({ credentials: buildExternalAccountOptions(identity) })
+    ? new Storage({
+        credentials: buildExternalAccountOptions(identity),
+        projectId: identity.projectId,
+      })
     : new Storage();
 }
 
@@ -35,6 +57,12 @@ export function isFederated(): boolean {
 }
 
 export function getStorage(): Storage {
+  if (hasStorageEmulatorHost()) {
+    throw new Error(
+      "Unset STORAGE_EMULATOR_HOST. For local emulation, use RESOURCE_ARTIFACTS_EMULATOR_ORIGIN.",
+    );
+  }
+
   const identity = readFederatedIdentity();
   const emulator = process.env.RESOURCE_ARTIFACTS_EMULATOR_ORIGIN;
   const identityKey = identity

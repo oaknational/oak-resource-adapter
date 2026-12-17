@@ -35,6 +35,7 @@ function value(overrides: Partial<WorksheetScaffoldingState> = {}) {
     pendingReview: null,
     suggestions: [suggestion],
     withheld: null,
+    scaffoldNames: {},
     ...overrides,
   } satisfies WorksheetScaffoldingState;
 }
@@ -100,6 +101,24 @@ describe("workflowReducer", () => {
         opened(value({ job: job("suggestions.apply", "running") })),
       ).applyingSuggestion,
     ).toBeNull();
+  });
+
+  it("marks only the first suggestion run since opening", () => {
+    const generating = received(value({ job: job("suggestions.generate", "running") }));
+    const first = [opened(value({ job: job("suggestions.generate", "queued") }))];
+
+    expect(run(...first).preparingFirstSuggestions).toBe(true);
+    expect(run(...first, generating).preparingFirstSuggestions).toBe(true);
+
+    const later = [...first, received(value()), generating];
+    expect(run(...later).preparingFirstSuggestions).toBe(false);
+    expect(
+      run(
+        ...later,
+        { type: "loading" },
+        opened(value({ job: job("suggestions.generate", "queued") })),
+      ).preparingFirstSuggestions,
+    ).toBe(true);
   });
 
   it("reports a refresh until the document changes or the teacher acts", () => {

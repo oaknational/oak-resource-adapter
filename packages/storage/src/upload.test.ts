@@ -148,6 +148,7 @@ describe("uploadArtifact", () => {
           audience: `//iam.googleapis.com/${federatedEnv.GCP_WORKLOAD_IDENTITY_PROVIDER}`,
           subject_token_supplier: { getSubjectToken: expect.any(Function) },
         }),
+        projectId: "oak",
       },
     ]);
   });

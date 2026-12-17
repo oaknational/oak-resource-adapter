@@ -183,10 +183,17 @@ export type WorksheetDownloadAvailability = z.infer<
   typeof worksheetDownloadAvailabilitySchema
 >;
 
+export const worksheetExportFormats = ["docx"] as const;
+export type WorksheetExportFormat = (typeof worksheetExportFormats)[number];
+
+export const worksheetExportVariants = ["scaffolded", "original"] as const;
+export type WorksheetExportVariant = (typeof worksheetExportVariants)[number];
+
 export const worksheetExportRequestSchema = z.strictObject({
   adaptationId: internalIdSchema,
   resourceDocumentId: internalIdSchema,
-  format: z.literal("docx"),
+  format: z.enum(worksheetExportFormats),
+  variant: z.enum(worksheetExportVariants),
 });
 export type WorksheetExportRequest = z.infer<typeof worksheetExportRequestSchema>;
 export type WorksheetExportResult = Readonly<{
@@ -267,6 +274,8 @@ export type WorksheetScaffoldingState = Readonly<{
   }>;
   /** The latest scaffold moderation withheld, until other work happens on this worksheet. */
   withheld: WithheldScaffold | null;
+  /** Short names for the scaffolds in the document, keyed by contribution ID. */
+  scaffoldNames: Readonly<Record<string, string>>;
   suggestions: readonly Readonly<{
     id: string;
     inputs?: readonly TransformationInput[];

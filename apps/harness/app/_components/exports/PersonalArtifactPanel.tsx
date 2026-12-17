@@ -10,6 +10,7 @@ import { adapterProxyPath, readApiJson } from "../../harness-api";
 import { downloadArtifactFile } from "./artifact-api";
 import { downloadBlob } from "@oaknational/resource-adapter/internal/downloads";
 import shared from "../shared/shared.module.css";
+import page from "./ExportsView.module.css";
 import styles from "./PersonalArtifactPanel.module.css";
 
 type FixtureAction = "GET" | "POST" | "DELETE" | "download";
@@ -148,7 +149,7 @@ export function PersonalArtifactPanel() {
         finished testing.
       </p>
       {fixture && (
-        <p className={shared.artifactFeedback}>
+        <p className={page.artifactFeedback}>
           Environment: <strong>{fixture.environment}</strong>
         </p>
       )}
@@ -176,7 +177,7 @@ export function PersonalArtifactPanel() {
         <fieldset className={shared.primaryActions} disabled={!isSignedIn || busy}>
           <legend className={shared.visuallyHidden}>Your fixture actions</legend>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             type="button"
             disabled={fixture?.ready}
             onClick={() => void run("POST")}
@@ -184,7 +185,7 @@ export function PersonalArtifactPanel() {
             Create my fixture
           </button>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             type="button"
             disabled={!fixture?.ready}
             onClick={() => void run("download", fixture?.artifactId)}
@@ -192,7 +193,7 @@ export function PersonalArtifactPanel() {
             Download my DOCX
           </button>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             type="button"
             disabled={!fixture || (!fixture.stored && !fixture.artifactId)}
             onClick={() => void run("DELETE")}
@@ -200,7 +201,7 @@ export function PersonalArtifactPanel() {
             Delete my fixture
           </button>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             type="button"
             onClick={() => void run("GET")}
           >

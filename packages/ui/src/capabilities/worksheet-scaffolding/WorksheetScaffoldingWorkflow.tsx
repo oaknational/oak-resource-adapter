@@ -1,55 +1,75 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
+  OakBox,
   OakFlex,
   OakInlineBanner,
+  OakP,
   OakPrimaryButton,
   OakSecondaryButton,
+  parseColor,
 } from "@oaknational/oak-components";
 import {
-  contributionIdOf,
   contributionIdsInDocument,
   type ResourceNode,
 } from "@oaknational/resource-document";
+import { styled } from "styled-components";
 
 import { AllowanceNotice } from "../../AllowanceNotice.js";
 import { rememberOnboardingTrip } from "../../onboardingTrip.js";
 import { ResourceAdapterUnavailableMessage } from "../../ResourceAdapterErrorBoundary.js";
 import { ResourceDocumentRenderer } from "../../resource-document/ResourceDocumentRenderer.js";
 import type { TrackAnalyticsEvent } from "../../analytics.js";
+import type { WorksheetScaffoldingJobKind } from "@oaknational/resource-adapter-contracts/internal";
 import type {
   GetToken,
   LessonContext,
   ResourceAdapterErrorHandler,
 } from "../../publicTypes.js";
 import { LoadingScreen } from "./LoadingScreen.js";
-import { PendingReviewControls } from "./PendingReviewControls.js";
+import {
+  AddedScaffold,
+  PendingReviewControls,
+  ScaffoldingSuggestion,
+} from "./PendingReviewControls.js";
 import { ResumeChoice } from "./ResumeChoice.js";
 import {
-  QuestionCard,
+  ScaffoldProgress,
   SuggestionGroup,
   groupSuggestionsByTarget,
 } from "./SuggestionGroup.js";
 import { ActionRow } from "./styles.js";
-import { SummaryAction, SummaryPanel } from "./SummaryPanel.js";
+import { SummaryBar } from "./SummaryBar.js";
+import {
+  MoreOptionsMenu,
+  StartAgainConfirmation,
+  SummaryPanel,
+  type MoreOption,
+} from "./SummaryPanel.js";
 import { useWorksheetScaffolding } from "./useWorksheetScaffolding.js";
 import { ViewHeader } from "./ViewHeader.js";
 import { WithheldScaffoldNotice } from "./WithheldScaffoldNotice.js";
-import { WorksheetDownload } from "./WorksheetDownload.js";
+import {
+  CompactWorksheetDownload,
+  WorksheetDownload,
+  WorksheetDownloadProvider,
+} from "./WorksheetDownload.js";
 import {
   StickyWorkflowStatus,
+  WorkflowAlert,
   WorkflowFrame,
   WorkflowStatusBanner,
 } from "./WorkflowStatusBanner.js";
 import {
   downloadAvailability,
   jobIsBusy,
-  suggestionGenerationIsBusy,
+  type ReadyWorkflow,
   type WorkflowState,
   worksheetWasRefreshed,
 } from "./workflowState.js";
 import {
+  APPLYING_SCAFFOLD_STATUS,
   FAILURE_TITLES,
   LOADING_STATUS,
   NEEDS_SETUP_STATUS,
@@ -57,7 +77,12 @@ import {
   failureMessage,
   foundNoScaffolds,
   readyStatus,
+  scaffoldCounts,
+  scaffoldTally,
+  startAgainMessage,
+  type WorkflowStatus,
 } from "./workflowStatus.js";
+import { VisibleLoadingSpinner } from "../../VisibleLoadingSpinner.js";
 
 export type WorksheetScaffoldingWorkflowProps = Readonly<{
   apiBaseUrl: string;
@@ -95,6 +120,172 @@ function ResumeChoiceWorkflow({
   );
 }
 
+function NeedsSetupWorkflow({
+  frameRef,
+  lesson,
+  onFinishSetup,
+}: Readonly<{
+  frameRef: RefObject<HTMLDivElement | null>;
+  lesson: LessonContext;
+  onFinishSetup: () => void;
+}>) {
+  return (
+    <WorkflowFrame frameRef={frameRef} status={NEEDS_SETUP_STATUS}>
+      <WorkflowStatusBanner
+        cta={
+          <OakPrimaryButton
+            onClick={() => {
+              rememberOnboardingTrip(lesson);
+              onFinishSetup();
+            }}
+          >
+            Finish setup
+          </OakPrimaryButton>
+        }
+        status={NEEDS_SETUP_STATUS}
+      />
+    </WorkflowFrame>
+  );
+}
+
+function ErrorWorkflow({
+  frameRef,
+  onTryAgain,
+}: Readonly<{
+  frameRef: RefObject<HTMLDivElement | null>;
+  onTryAgain: () => void;
+}>) {
+  return (
+    <WorkflowFrame frameRef={frameRef} status={null}>
+      <ResourceAdapterUnavailableMessage
+        focusOnMount
+        message="Worksheet scaffolding could not be loaded."
+        onTryAgain={onTryAgain}
+        testId="resource-adapter-worksheet-scaffolding-error"
+      />
+    </WorkflowFrame>
+  );
+}
+
+const WorksheetArea = styled.div`
+  position: relative;
+`;
+
+const WorkingOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: ${parseColor("bg-primary")};
+  opacity: 0.75;
+`;
+
+function Worksheet({
+  children,
+  isWorking,
+}: Readonly<{ children: ReactNode; isWorking: boolean }>) {
+  return (
+    <WorksheetArea>
+      <OakFlex
+        $ba="border-solid-m"
+        $borderColor="border-primary"
+        $flexDirection="column"
+        $gap="spacing-24"
+        $pa={["spacing-16", "spacing-40"]}
+      >
+        <OakP $font="body-3-bold">Worksheet</OakP>
+        {children}
+      </OakFlex>
+      {isWorking && (
+        <WorkingOverlay
+          aria-hidden="true"
+          data-testid="worksheet-scaffolding-working-overlay"
+        />
+      )}
+    </WorksheetArea>
+  );
+}
+
+function BarStatus({
+  status,
+  tally,
+}: Readonly<{ status: WorkflowStatus | null; tally: string }>) {
+  if (status?.tone !== "working") {
+    return <OakP $font="body-3-bold">{tally}</OakP>;
+  }
+  return (
+    <OakFlex $alignItems="center" $gap="spacing-8">
+      <VisibleLoadingSpinner aria-hidden="true" />
+      <OakP $font="body-3-bold">{status.title ?? status.message}</OakP>
+    </OakFlex>
+  );
+}
+
+function PendingScaffoldFrame({
+  children,
+  isRetryingReview,
+  name,
+  reviewControls,
+}: Readonly<{
+  children: ReactNode;
+  isRetryingReview: boolean;
+  name: string | undefined;
+  reviewControls: ReactNode;
+}>) {
+  const focusAfter = useFocusAfterLoadingScreen(isRetryingReview);
+
+  return (
+    <OakBox ref={focusAfter.frame} tabIndex={-1}>
+      <ScaffoldProgress isWorking={isRetryingReview} />
+      {!isRetryingReview && (
+        <ScaffoldingSuggestion name={name}>
+          {children}
+          {reviewControls}
+        </ScaffoldingSuggestion>
+      )}
+    </OakBox>
+  );
+}
+
+function frameContributionContent(
+  {
+    acceptedRef,
+    isRetryingReview,
+    name,
+    onRemove,
+    pendingReview,
+    removeDisabled,
+    reviewControls,
+  }: Readonly<{
+    acceptedRef: (node: HTMLDivElement | null) => void;
+    isRetryingReview: boolean;
+    name: string | undefined;
+    onRemove: () => void;
+    pendingReview: boolean;
+    removeDisabled: boolean;
+    reviewControls: ReactNode;
+  }>,
+  children: ReactNode,
+) {
+  return pendingReview ? (
+    <PendingScaffoldFrame
+      isRetryingReview={isRetryingReview}
+      name={name}
+      reviewControls={reviewControls}
+    >
+      {children}
+    </PendingScaffoldFrame>
+  ) : (
+    <AddedScaffold
+      disabled={removeDisabled}
+      frameRef={acceptedRef}
+      name={name}
+      onRemove={onRemove}
+    >
+      {children}
+    </AddedScaffold>
+  );
+}
+
 /**
  * The loading screen's heading takes focus, so focus needs a new home when it
  * goes: the next view's target, or else its frame. A view that focuses itself
@@ -105,16 +296,176 @@ function useFocusAfterLoadingScreen(showing: boolean) {
   const target = useRef<HTMLDivElement>(null);
   const wasShowing = useRef(false);
   useEffect(() => {
-    if (
-      wasShowing.current &&
-      !showing &&
-      !frame.current?.contains(document.activeElement)
-    ) {
+    // Only focus the work took away is restored; a teacher who moved on keeps theirs.
+    const focusWasLost =
+      document.activeElement === null || document.activeElement === document.body;
+    if (wasShowing.current && !showing && focusWasLost) {
       (target.current ?? frame.current)?.focus();
     }
     wasShowing.current = showing;
   }, [showing]);
   return { frame, target };
+}
+
+/** Where a Start again confirmation opened, and the worksheet state it answers to. */
+type StartAgainOrigin = Readonly<
+  { from: "panel"; adaptationId: string } | { from: "banner"; jobId: string }
+>;
+
+/**
+ * Where an open confirmation shows. It goes once there is nothing left to
+ * remove, or the worksheet or failure it was opened for has gone.
+ */
+function startAgainPlacement(
+  origin: StartAgainOrigin | null,
+  {
+    adaptationId,
+    failedJobId,
+    hasScaffoldsInDocument,
+  }: Readonly<{
+    adaptationId: string;
+    failedJobId: string | undefined;
+    hasScaffoldsInDocument: boolean;
+  }>,
+): StartAgainOrigin["from"] | null {
+  if (origin === null || !hasScaffoldsInDocument) return null;
+  const stillApplies =
+    origin.from === "panel"
+      ? origin.adaptationId === adaptationId
+      : origin.jobId === failedJobId;
+  return stillApplies ? origin.from : null;
+}
+
+function moreOptionsFor({
+  hasPendingReview,
+  hasScaffoldsInDocument,
+  isFailed,
+  isWorking,
+  modelWorkRefused,
+  noScaffoldsFound,
+  onRefresh,
+  onStartAgain,
+  refreshingSuggestions,
+  suggestedCount,
+}: Readonly<{
+  hasPendingReview: boolean;
+  hasScaffoldsInDocument: boolean;
+  isFailed: boolean;
+  isWorking: boolean;
+  modelWorkRefused: boolean;
+  noScaffoldsFound: boolean;
+  onRefresh: () => void;
+  onStartAgain: () => void;
+  refreshingSuggestions: boolean;
+  suggestedCount: number;
+}>): MoreOption[] {
+  if (isFailed) return [];
+  const options: MoreOption[] = [];
+  // A refresh in progress keeps its menu item, disabled, so the menu holding
+  // focus stays on screen.
+  const canAskForNewSuggestions =
+    !hasPendingReview &&
+    !modelWorkRefused &&
+    (hasScaffoldsInDocument ||
+      suggestedCount > 0 ||
+      noScaffoldsFound ||
+      refreshingSuggestions);
+  if (canAskForNewSuggestions) {
+    options.push({
+      description:
+        suggestedCount > 0
+          ? "Replaces the ones you haven't added yet"
+          : "Asks Aila to look again",
+      disabled: isWorking,
+      label:
+        suggestedCount > 0
+          ? `Refresh suggestions (${suggestedCount})`
+          : "Refresh suggestions",
+      onSelect: onRefresh,
+    });
+  }
+  if (hasScaffoldsInDocument) {
+    options.push({
+      description: "Removes everything you've added",
+      disabled: isWorking,
+      label: "Start again",
+      onSelect: onStartAgain,
+    });
+  }
+  return options;
+}
+
+function FailedJobBanner({
+  alertRef,
+  confirmation,
+  hasPendingReview,
+  kind,
+  onStartAgain,
+  onTryAgain,
+  tryAgainDisabled,
+}: Readonly<{
+  alertRef: ReturnType<typeof useFocusAfterLoadingScreen>["target"];
+  /** Replaces the banner's buttons while it is open. */
+  confirmation: ReactNode;
+  hasPendingReview: boolean;
+  kind: WorksheetScaffoldingJobKind;
+  onStartAgain: () => void;
+  onTryAgain: (() => void) | null;
+  tryAgainDisabled: boolean;
+}>) {
+  const actions = (
+    <ActionRow>
+      {onTryAgain !== null && (
+        <OakSecondaryButton disabled={tryAgainDisabled} onClick={onTryAgain}>
+          Try again
+        </OakSecondaryButton>
+      )}
+      <OakSecondaryButton onClick={onStartAgain}>Start again</OakSecondaryButton>
+    </ActionRow>
+  );
+  return (
+    <StickyWorkflowStatus>
+      <WorkflowAlert aria-atomic="true" ref={alertRef} role="alert" tabIndex={-1}>
+        <OakInlineBanner
+          isOpen
+          cta={confirmation === null ? actions : undefined}
+          message={failureMessage(kind, {
+            canTryAgain: onTryAgain !== null,
+            hasPendingReview,
+          })}
+          title={FAILURE_TITLES[kind]}
+          titleTag="h3"
+          type="error"
+          variant="regular"
+        />
+      </WorkflowAlert>
+      {confirmation}
+    </StickyWorkflowStatus>
+  );
+}
+
+/**
+ * Work that keeps the worksheet on screen disables or removes the control that
+ * started it, and the browser then drops focus to the page.
+ */
+function useInPlaceFocus() {
+  const summaryPanel = useRef<HTMLDivElement>(null);
+  const [startAgainFrom, setStartAgainFrom] = useState<StartAgainOrigin | null>(null);
+  const acceptedContributionId = useRef<string | null>(null);
+  return {
+    setStartAgainFrom,
+    startAgainFrom,
+    summaryPanel,
+    markAccepted: (contributionId: string) => {
+      acceptedContributionId.current = contributionId;
+    },
+    focusIfAccepted: (contributionId: string) => (node: HTMLDivElement | null) => {
+      if (node !== null && acceptedContributionId.current === contributionId) {
+        acceptedContributionId.current = null;
+        node.focus();
+      }
+    },
+  };
 }
 
 /** What Try again does after a failed job, or null when nothing can run again. */
@@ -127,10 +478,7 @@ function failedJobRetry(
   {
     retryAttempt,
     retrySuggestions,
-  }: Pick<
-    ReturnType<typeof useWorksheetScaffolding>,
-    "retryAttempt" | "retrySuggestions"
-  >,
+  }: Pick<WorksheetScaffolding, "retryAttempt" | "retrySuggestions">,
 ): (() => void) | null {
   if (canRetrySuggestions) {
     return () => retrySuggestions("try_again_button");
@@ -139,8 +487,17 @@ function failedJobRetry(
   return attemptId === undefined ? null : () => retryAttempt(attemptId);
 }
 
+export type WorksheetScaffolding = ReturnType<typeof useWorksheetScaffolding>;
+
 export function WorksheetScaffoldingWorkflow(props: WorksheetScaffoldingWorkflowProps) {
   const workflow = useWorksheetScaffolding(props);
+  return <WorksheetScaffoldingView {...props} workflow={workflow} />;
+}
+
+export function WorksheetScaffoldingView({
+  workflow,
+  ...props
+}: WorksheetScaffoldingWorkflowProps & Readonly<{ workflow: WorksheetScaffolding }>) {
   const { state } = workflow;
 
   if (state.status === "idle") {
@@ -149,12 +506,12 @@ export function WorksheetScaffoldingWorkflow(props: WorksheetScaffoldingWorkflow
 
   const showsLoadingScreen =
     state.status === "loading" ||
-    (state.status === "ready" && suggestionGenerationIsBusy(state.value));
+    (state.status === "ready" && state.preparingFirstSuggestions);
 
   // The header toggles inside one wrapper: remounting WorkflowContent when
   // loading ends would lose the focus that useFocusAfterLoadingScreen restores.
   return (
-    <OakFlex $flexDirection="column" $gap="spacing-32" $flexGrow={1}>
+    <OakFlex $flexDirection="column" $gap="spacing-16" $flexGrow={1}>
       {!showsLoadingScreen && state.status !== "allowanceNotice" && (
         <ViewHeader onBackToLesson={props.onClose} />
       )}
@@ -174,25 +531,11 @@ function WorkflowContent({
 }: Readonly<{
   showsLoadingScreen: boolean;
   workflowProps: WorksheetScaffoldingWorkflowProps;
-  workflow: ReturnType<typeof useWorksheetScaffolding>;
+  workflow: WorksheetScaffolding;
 }>) {
-  const {
-    acceptReview,
-    applySuggestion,
-    confirmSpend,
-    removeContribution,
-    refresh,
-    resume,
-    retryAttempt,
-    retrySuggestions,
-    retryTransformationReview,
-    startFresh,
-    state,
-    dismissTarget,
-    tryAgain,
-    undoReview,
-  } = workflow;
+  const { confirmSpend, resume, startFresh, state, tryAgain } = workflow;
   const focusAfter = useFocusAfterLoadingScreen(showsLoadingScreen);
+  const inPlaceFocus = useInPlaceFocus();
 
   if (state.status === "idle") {
     return null;
@@ -232,35 +575,56 @@ function WorkflowContent({
   }
   if (state.status === "needsSetup") {
     return (
-      <WorkflowFrame frameRef={focusAfter.frame} status={NEEDS_SETUP_STATUS}>
-        <WorkflowStatusBanner
-          cta={
-            <OakPrimaryButton
-              onClick={() => {
-                rememberOnboardingTrip(workflowProps.lesson);
-                workflowProps.onFinishSetup();
-              }}
-            >
-              Finish setup
-            </OakPrimaryButton>
-          }
-          status={NEEDS_SETUP_STATUS}
-        />
-      </WorkflowFrame>
+      <NeedsSetupWorkflow
+        frameRef={focusAfter.frame}
+        lesson={workflowProps.lesson}
+        onFinishSetup={workflowProps.onFinishSetup}
+      />
     );
   }
   if (state.status === "error") {
-    return (
-      <WorkflowFrame frameRef={focusAfter.frame} status={null}>
-        <ResourceAdapterUnavailableMessage
-          focusOnMount
-          message="Worksheet scaffolding could not be loaded."
-          onTryAgain={tryAgain}
-          testId="resource-adapter-worksheet-scaffolding-error"
-        />
-      </WorkflowFrame>
-    );
+    return <ErrorWorkflow frameRef={focusAfter.frame} onTryAgain={tryAgain} />;
   }
+
+  return renderReadyWorkflow({
+    focusAfter,
+    inPlaceFocus,
+    state,
+    workflow,
+    workflowProps,
+  });
+}
+
+/**
+ * A render function rather than a component: WorkflowFrame must stay the same
+ * element as the loading screen's, or its status region remounts.
+ */
+function renderReadyWorkflow({
+  focusAfter,
+  inPlaceFocus,
+  state,
+  workflow,
+  workflowProps,
+}: Readonly<{
+  focusAfter: ReturnType<typeof useFocusAfterLoadingScreen>;
+  inPlaceFocus: ReturnType<typeof useInPlaceFocus>;
+  state: ReadyWorkflow;
+  workflow: WorksheetScaffolding;
+  workflowProps: WorksheetScaffoldingWorkflowProps;
+}>) {
+  const {
+    acceptReview,
+    applySuggestion,
+    removeContribution,
+    refresh,
+    retryAttempt,
+    retrySuggestions,
+    retryTransformationReview,
+    startFresh,
+    dismissTarget,
+    tryAgain,
+    undoReview,
+  } = workflow;
 
   const { applyingSuggestion } = state;
   const isWorking =
@@ -269,14 +633,19 @@ function WorkflowContent({
 
   const listedSuggestions =
     applyingSuggestion?.listedSuggestions ?? state.value.suggestions;
-  const addedCount = contributionIdsInDocument(state.value.document).length;
+  const contributionCount = contributionIdsInDocument(state.value.document).length;
   const suggestedCount = listedSuggestions.length;
   const status = readyStatus(
     state.value,
     suggestedCount,
-    addedCount,
+    contributionCount,
     applyingSuggestion !== null,
   );
+  const counts = scaffoldCounts(state.value, suggestedCount, contributionCount);
+  // The spinner on the question announces an application, so only the summaries
+  // show it; the status region keeps announcing the standing summary.
+  const displayedStatus =
+    applyingSuggestion === null ? status : APPLYING_SCAFFOLD_STATUS;
   const suggestionsByTarget = groupSuggestionsByTarget(listedSuggestions);
   const modelWorkRefused = state.value.modelWorkBlocked !== null;
 
@@ -295,17 +664,35 @@ function WorkflowContent({
   };
 
   const { pendingReview, withheld } = state.value;
+  const hasPendingReview = pendingReview !== null;
 
   const renderWithheldNotice = (targetBlockId: string | null) =>
     withheld?.targetBlockId !== targetBlockId ? null : (
       <WithheldScaffoldNotice
         disabled={isWorking || modelWorkRefused}
-        keepsEarlierVersion={pendingReview !== null}
+        keepsEarlierVersion={hasPendingReview}
         key={withheld.attemptId}
         onTryAgain={() => retryAttempt(withheld.attemptId)}
         safetyResult={withheld.safetyResult}
       />
     );
+
+  const reviewControls = pendingReview !== null && (
+    <PendingReviewControls
+      contentGuidance={pendingReview.contentGuidance}
+      disabled={isWorking}
+      onAccept={() => {
+        inPlaceFocus.markAccepted(pendingReview.contributionId);
+        acceptReview();
+      }}
+      onRetry={retryTransformationReview}
+      onUndo={undoReview}
+      reason={pendingReview.reason}
+      retryDisabled={modelWorkRefused}
+    />
+  );
+  const isRetryingReview =
+    state.value.job?.kind === "transformations.retry" && jobIsBusy(state.value);
 
   const decorations = {
     renderAfterNode: (node: ResourceNode) => (
@@ -314,144 +701,150 @@ function WorkflowContent({
         {renderSuggestionGroup(node.id)}
       </>
     ),
-    renderContributionControls: (contributionId: string) =>
-      pendingReview?.contributionId === contributionId ? (
-        <PendingReviewControls
-          contentGuidance={pendingReview.contentGuidance}
-          disabled={isWorking}
-          onAccept={acceptReview}
-          onRetry={retryTransformationReview}
-          onUndo={undoReview}
-          reason={pendingReview.reason}
-          retryDisabled={modelWorkRefused}
-        />
-      ) : (
-        <OakSecondaryButton
+    frameContribution: (contributionId: string, children: ReactNode) =>
+      frameContributionContent(
+        {
+          acceptedRef: inPlaceFocus.focusIfAccepted(contributionId),
+          isRetryingReview,
+          name: state.value.scaffoldNames[contributionId],
+          onRemove: () => removeContribution(contributionId),
+          pendingReview: pendingReview?.contributionId === contributionId,
           // Removal waits for the pending scaffold to be accepted or undone.
-          disabled={isWorking || pendingReview !== null}
-          iconName="trash"
-          onClick={() => removeContribution(contributionId)}
-        >
-          Remove
-        </OakSecondaryButton>
+          removeDisabled: isWorking || hasPendingReview,
+          reviewControls,
+        },
+        children,
       ),
-    frameNode: (node: ResourceNode) =>
-      node.type === "question" && contributionIdOf(node.extensions) === undefined
-        ? (children: ReactNode) => <QuestionCard>{children}</QuestionCard>
-        : undefined,
   };
 
-  const hasScaffoldsInDocument = addedCount > 0;
-  const hasSuggestedScaffolds = suggestedCount > 0;
-  const noScaffoldsFound = foundNoScaffolds(state.value, suggestedCount);
+  const hasScaffoldsInDocument = contributionCount > 0;
+  const hasAcceptedScaffolds = counts.added > 0;
 
-  const canAskForNewSuggestions =
-    pendingReview === null &&
-    !modelWorkRefused &&
-    (hasScaffoldsInDocument || hasSuggestedScaffolds || noScaffoldsFound);
-  const showActions =
-    (canAskForNewSuggestions || hasScaffoldsInDocument) && failedJob === undefined;
-
-  const canRetryFailedSuggestions =
-    failedJob?.kind === "suggestions.generate" &&
-    hasScaffoldsInDocument &&
-    pendingReview === null;
   const tryFailedJobAgain = failedJobRetry(
     failedJob,
     {
-      canRetrySuggestions: canRetryFailedSuggestions,
-      hasPendingReview: pendingReview !== null,
+      canRetrySuggestions:
+        failedJob?.kind === "suggestions.generate" &&
+        hasScaffoldsInDocument &&
+        !hasPendingReview,
+      hasPendingReview,
     },
     workflow,
   );
 
+  const { setStartAgainFrom } = inPlaceFocus;
+  const origin = inPlaceFocus.startAgainFrom;
+  const startAgainFrom = startAgainPlacement(origin, {
+    adaptationId: state.value.adaptationId,
+    failedJobId: failedJob?.id,
+    hasScaffoldsInDocument,
+  });
+  // A closed confirmation forgets its origin, or the next added scaffold would
+  // bring it back.
+  if (origin !== null && startAgainFrom === null) setStartAgainFrom(null);
+  const startAgainConfirmation = (onConfirm: () => void, returnFocusTo: () => void) => (
+    <StartAgainConfirmation
+      message={startAgainMessage(counts.added, hasPendingReview)}
+      onCancel={() => {
+        setStartAgainFrom(null);
+        returnFocusTo();
+      }}
+      onConfirm={() => {
+        setStartAgainFrom(null);
+        onConfirm();
+      }}
+    />
+  );
+  const moreOptions = moreOptionsFor({
+    hasPendingReview,
+    hasScaffoldsInDocument,
+    isFailed: failedJob !== undefined,
+    isWorking,
+    modelWorkRefused,
+    noScaffoldsFound: foundNoScaffolds(state.value, suggestedCount),
+    onRefresh: () => retrySuggestions("generate_new_suggestions_button"),
+    onStartAgain: () =>
+      setStartAgainFrom({ from: "panel", adaptationId: state.value.adaptationId }),
+    refreshingSuggestions:
+      state.value.job?.kind === "suggestions.generate" && jobIsBusy(state.value),
+    suggestedCount,
+  });
+  const moreOptionsMenu = (align: "end" | "start") =>
+    moreOptions.length === 0 || startAgainFrom !== null ? null : (
+      <MoreOptionsMenu align={align} options={moreOptions} />
+    );
+
   return (
     <WorkflowFrame frameRef={focusAfter.frame} status={status}>
-      <SummaryPanel
-        actions={
-          showActions ? (
-            <>
-              {hasScaffoldsInDocument && (
-                <SummaryAction
-                  disabled={isWorking}
-                  iconName="retake"
-                  onClick={() =>
-                    startFresh(state.value.adaptationId, "remove_all_scaffolds_button")
-                  }
-                >
-                  Start again
-                </SummaryAction>
-              )}
-              {canAskForNewSuggestions && (
-                <SummaryAction
-                  disabled={isWorking}
-                  iconName="ai"
-                  onClick={() => retrySuggestions("generate_new_suggestions_button")}
-                >
-                  New suggestions
-                </SummaryAction>
-              )}
-            </>
-          ) : null
-        }
-        download={
-          <WorksheetDownload
-            apiBaseUrl={workflowProps.apiBaseUrl}
-            getToken={workflowProps.getToken}
-            adaptationId={state.value.adaptationId}
-            resourceDocumentId={state.value.resourceDocumentId}
-            availability={downloadAvailability(state)}
-            onRefresh={refresh}
-            worksheetWasRefreshed={worksheetWasRefreshed(state)}
-            onError={workflowProps.onError}
-            track={workflowProps.track}
-          />
-        }
-        focusRef={
-          status !== null && failedJob === undefined ? focusAfter.target : undefined
-        }
-        heading={workflowProps.capabilityLabel}
-        status={status}
-      />
+      <WorksheetDownloadProvider
+        adaptationId={state.value.adaptationId}
+        apiBaseUrl={workflowProps.apiBaseUrl}
+        availability={downloadAvailability(state)}
+        getToken={workflowProps.getToken}
+        onError={workflowProps.onError}
+        onRefresh={refresh}
+        resourceDocumentId={state.value.resourceDocumentId}
+        track={workflowProps.track}
+        worksheetWasRefreshed={worksheetWasRefreshed(state)}
+      >
+        <SummaryPanel
+          bar={
+            <SummaryBar>
+              <OakFlex $flexBasis={["100%", "spacing-0"]} $flexGrow={1}>
+                <BarStatus status={displayedStatus} tally={scaffoldTally(counts)} />
+              </OakFlex>
+              {moreOptionsMenu("end")}
+              {hasAcceptedScaffolds && <CompactWorksheetDownload />}
+            </SummaryBar>
+          }
+          confirmation={
+            startAgainFrom === "panel"
+              ? startAgainConfirmation(
+                  () =>
+                    startFresh(state.value.adaptationId, "remove_all_scaffolds_button"),
+                  () => inPlaceFocus.summaryPanel.current?.focus(),
+                )
+              : null
+          }
+          download={hasAcceptedScaffolds ? <WorksheetDownload /> : null}
+          focusRef={
+            status !== null && failedJob === undefined ? focusAfter.target : undefined
+          }
+          heading={workflowProps.capabilityLabel}
+          moreOptions={moreOptionsMenu("start")}
+          panelRef={inPlaceFocus.summaryPanel}
+          status={displayedStatus}
+        />
+      </WorksheetDownloadProvider>
       {failedJob !== undefined && (
-        <StickyWorkflowStatus
-          aria-atomic="true"
-          ref={focusAfter.target}
-          role="alert"
-          tabIndex={-1}
-        >
-          <OakInlineBanner
-            isOpen
-            cta={
-              <ActionRow>
-                {tryFailedJobAgain !== null && (
-                  <OakSecondaryButton
-                    disabled={isWorking || modelWorkRefused}
-                    onClick={tryFailedJobAgain}
-                  >
-                    Try again
-                  </OakSecondaryButton>
-                )}
-                <OakSecondaryButton onClick={tryAgain}>Start again</OakSecondaryButton>
-              </ActionRow>
-            }
-            message={failureMessage(failedJob.kind, {
-              canTryAgain: tryFailedJobAgain !== null,
-              hasPendingReview: pendingReview !== null,
-            })}
-            title={FAILURE_TITLES[failedJob.kind]}
-            titleTag="h3"
-            type="error"
-            variant="regular"
-          />
-        </StickyWorkflowStatus>
+        <FailedJobBanner
+          alertRef={focusAfter.target}
+          confirmation={
+            startAgainFrom === "banner"
+              ? startAgainConfirmation(tryAgain, () =>
+                  focusAfter.target.current?.focus(),
+                )
+              : null
+          }
+          hasPendingReview={hasPendingReview}
+          kind={failedJob.kind}
+          onStartAgain={
+            hasScaffoldsInDocument
+              ? () => setStartAgainFrom({ from: "banner", jobId: failedJob.id })
+              : tryAgain
+          }
+          onTryAgain={tryFailedJobAgain}
+          tryAgainDisabled={isWorking || modelWorkRefused}
+        />
       )}
-      {renderWithheldNotice(null)}
-      {renderSuggestionGroup(null)}
-      <ResourceDocumentRenderer
-        decorations={decorations}
-        document={state.value.document}
-      />
+      <Worksheet isWorking={isWorking}>
+        {renderWithheldNotice(null)}
+        {renderSuggestionGroup(null)}
+        <ResourceDocumentRenderer
+          decorations={decorations}
+          document={state.value.document}
+        />
+      </Worksheet>
     </WorkflowFrame>
   );
 }

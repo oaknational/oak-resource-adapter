@@ -15,29 +15,6 @@
       ]
     },
     {
-      "id": "learning-objective",
-      "layout": {
-        "keepWithNext": true
-      },
-      "type": "callout",
-      "role": "learning-objective",
-      "content": [
-        {
-          "type": "text",
-          "text": "Solve equations of the form "
-        },
-        {
-          "type": "math",
-          "value": "ax + b = c",
-          "display": false
-        },
-        {
-          "type": "text",
-          "text": " and explain each step clearly."
-        }
-      ]
-    },
-    {
       "id": "task",
       "type": "task",
       "children": [

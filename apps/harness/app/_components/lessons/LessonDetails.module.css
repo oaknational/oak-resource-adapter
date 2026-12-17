@@ -1,0 +1,43 @@
+.lessonDetails h3 {
+  font-size: 1.25rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.lessonDetails ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.lessonDetails li + li {
+  margin-top: 0.5rem;
+}
+
+.keywords {
+  margin: 0;
+}
+
+.keywords > div + div {
+  margin-top: 0.5rem;
+}
+
+.keywords dt,
+.keywords dd {
+  display: inline;
+  margin: 0;
+}
+
+.keywords dt {
+  font-weight: 700;
+}
+
+.misconception + .misconception {
+  margin-top: 1.5rem;
+}
+
+.misconception p {
+  margin: 0.5rem 0 0;
+}
+
+.misconception .misconceptionText {
+  font-weight: 700;
+}

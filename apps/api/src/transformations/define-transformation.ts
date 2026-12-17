@@ -27,6 +27,7 @@ export type TransformationDeclaration = Readonly<{
   kind: string;
   label: string;
   materialRequirements?: readonly OakMaterialRequirement[];
+  name?: string;
   outputs: TransformationOutputs;
   /** Arguments beyond the support level, which is derived. */
   params?: ParamsObject;

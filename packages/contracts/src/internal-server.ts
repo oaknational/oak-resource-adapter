@@ -165,6 +165,7 @@ const worksheetScaffoldingStateSchema = z.object({
       targetBlockId: z.nullable(z.string()),
     }),
   ),
+  scaffoldNames: z.readonly(z.record(z.string(), z.string())),
   suggestions: z.readonly(
     z.array(
       z.object({

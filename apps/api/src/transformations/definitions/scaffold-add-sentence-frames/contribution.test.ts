@@ -53,7 +53,10 @@ describe("sentenceFramesContribution", () => {
       children: [
         {
           type: "paragraph",
-          content: [{ type: "text", text: "You could shape your answer like this:" }],
+          content: [
+            { type: "text", text: "Need help?", strong: true },
+            { type: "text", text: " Try building your answer with:" },
+          ],
         },
         {
           id: "frames-1-line-1",

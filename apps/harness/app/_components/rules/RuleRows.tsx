@@ -85,7 +85,7 @@ export function LessonMaterialRows({
           <DisplayValues items={displayValues} />
           <Details>
             <DetailsItem term="Rule">
-              {label} (<code>{id}</code>)
+              {label} (<code className={styles.code}>{id}</code>)
             </DetailsItem>
             {description !== undefined && (
               <DetailsItem term="Description">{description}</DetailsItem>

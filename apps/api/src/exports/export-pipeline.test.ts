@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from "fflate";
 import type { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { POST } from "../../app/dev/exports/docx/route";
+import { POST } from "../../app/dev/exports/docx/route.dev";
 
 // dev-route.test.ts covers the route's contract with the converter mocked; this
 // runs the real one, so the two cannot share a file.
@@ -35,7 +35,7 @@ it("returns a real worksheet DOCX through the route without network access", asy
   );
   const entries = unzipSync(new Uint8Array(await response.arrayBuffer()));
   const body = strFromU8(entries["word/document.xml"]!);
-  expect(body).toContain("Question 1 (2 marks)");
+  expect(body).toContain("Solve the equation");
   expect(body).toContain('w:pStyle w:val="Heading1"');
   expect(network).not.toHaveBeenCalled();
 });

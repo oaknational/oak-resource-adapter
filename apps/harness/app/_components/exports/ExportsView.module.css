@@ -1,3 +1,7 @@
+.artifactFeedback:not(:empty) {
+  margin-top: 0.75rem;
+}
+
 .exportModes {
   margin: 1.25rem 0;
 }

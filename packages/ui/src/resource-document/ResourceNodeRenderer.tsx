@@ -15,39 +15,18 @@ import {
   OakP,
   OakScreenReader,
   OakSpan,
-  parseColor,
 } from "@oaknational/oak-components";
-import { styled } from "styled-components";
 
 import { InlineContentRenderer } from "./InlineContentRenderer.js";
 import { TaskAccordion } from "./TaskAccordion.js";
-
-const AppliedTransformation = styled.div`
-  background: ${parseColor("bg-primary")};
-  border: 1px solid ${parseColor("border-neutral-lighter")};
-  border-left: 0.25rem solid ${parseColor("border-decorative2")};
-  border-radius: 0.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  padding: 1.5rem 1rem 1rem;
-  position: relative;
-`;
-
-const AppliedTransformationLabel = styled.span`
-  background: ${parseColor("bg-decorative2-very-subdued")};
-  border: 1px solid ${parseColor("border-decorative2")};
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  left: 0.75rem;
-  line-height: 1;
-  padding: 0.25rem 0.5rem;
-  position: absolute;
-  top: 0;
-  transform: translateY(-50%);
-`;
+import {
+  CodeBlock,
+  DefinitionList,
+  Figure,
+  ResponseSpace,
+  ScrollableRegion,
+  Table,
+} from "./styles.js";
 
 function Paragraph({ children }: Readonly<{ children: ReactNode }>) {
   return <OakP $whiteSpace="pre-wrap">{children}</OakP>;
@@ -78,92 +57,7 @@ function Notice({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const ResponseSpace = styled.div<{ $kind: "box" | "grid" | "lines"; $lines: number }>`
-  background-image: ${({ $kind, theme }) => {
-    const line = parseColor("border-neutral")({ theme });
-
-    if ($kind === "grid") {
-      return `linear-gradient(${line} 1px, transparent 1px), linear-gradient(90deg, ${line} 1px, transparent 1px)`;
-    }
-
-    if ($kind === "lines") {
-      return `repeating-linear-gradient(to bottom, transparent 0, transparent 1.75rem, ${line} 1.75rem, ${line} calc(1.75rem + 1px))`;
-    }
-
-    return "none";
-  }};
-  background-size: ${({ $kind }) => ($kind === "grid" ? "1.5rem 1.5rem" : "auto")};
-  border: ${({ $kind, theme }) =>
-    $kind === "box" ? `1px solid ${parseColor("border-neutral")({ theme })}` : "0"};
-  min-height: ${({ $lines }) => Math.max(4, $lines * 1.75)}rem;
-  width: 100%;
-`;
-
-const DefinitionList = styled.dl`
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-
-  dt {
-    font-weight: 700;
-  }
-
-  dd {
-    margin: 0.25rem 0 0;
-  }
-`;
-
-const Figure = styled.figure`
-  margin: 0;
-
-  img {
-    height: auto;
-    max-width: 100%;
-  }
-
-  figcaption {
-    margin-top: 0.5rem;
-  }
-`;
-
-const Table = styled.table`
-  border-collapse: collapse;
-  width: 100%;
-
-  th,
-  td {
-    border: 1px solid ${parseColor("border-neutral")};
-    min-width: 2rem;
-    padding: 0.5rem;
-  }
-
-  th {
-    text-align: left;
-  }
-
-  th:focus-visible,
-  td:focus-visible {
-    outline: 3px solid ${parseColor("border-primary")};
-    outline-offset: -3px;
-  }
-`;
-
-const ScrollableRegion = styled.div`
-  max-width: 100%;
-  overflow-x: auto;
-
-  &:focus-visible {
-    outline: 3px solid ${parseColor("border-primary")};
-    outline-offset: 2px;
-  }
-`;
-
-const CodeBlock = styled(ScrollableRegion).attrs({ as: "pre" })`
-  margin: 0;
-`;
-
 const CalloutLabels = {
-  "learning-objective": "Learning objective",
   instruction: "Instructions",
   note: "Note",
   warning: "Warning",
@@ -223,14 +117,23 @@ const headingFonts = {
 
 function Heading({
   children,
+  isTitle = false,
   level,
-}: Readonly<{ children: ReactNode; level: ContentHeadingLevel }>) {
+}: Readonly<{ children: ReactNode; isTitle?: boolean; level: ContentHeadingLevel }>) {
   return (
-    <OakHeading $font={headingFonts[level]} $ma="spacing-0" tag={`h${level}`}>
+    <OakHeading
+      $font={headingFonts[level]}
+      $ma="spacing-0"
+      // With the list's 24px gap, the designs' 32px after the worksheet title.
+      $mb={isTitle ? "spacing-8" : "spacing-0"}
+      tag={`h${level}`}
+    >
       {children}
     </OakHeading>
   );
 }
+
+type ContributionFrame = (contributionId: string, children: ReactNode) => ReactNode;
 
 /** Slots a capability fills in while the teacher works on the document. */
 export type ResourceDocumentDecorations = Readonly<{
@@ -239,15 +142,8 @@ export type ResourceDocumentDecorations = Readonly<{
    * start of a task.
    */
   renderAfterNode?: ((node: ResourceNode) => ReactNode) | undefined;
-  /** Placed inside the frame marking content one contribution added. */
-  renderContributionControls?: ((contributionId: string) => ReactNode) | undefined;
-  /**
-   * Returns a frame to wrap a node in, including the slots placed inside it.
-   * A framed question drops its own top rule.
-   */
-  frameNode?:
-    | ((node: ResourceNode) => ((children: ReactNode) => ReactNode) | undefined)
-    | undefined;
+  /** Wraps content one contribution added. */
+  frameContribution?: ContributionFrame | undefined;
 }>;
 
 /**
@@ -277,7 +173,6 @@ export function ResourceNodeListRenderer({
   renderBeforeNode?: ((node: ResourceNode) => ReactNode) | undefined;
 }>) {
   let currentHeadingLevel = parentHeadingLevel;
-
   return nodes.map((node, index) => {
     const nodeParentHeadingLevel = currentHeadingLevel;
     const nodeContributionId = contributionIdOf(node.extensions);
@@ -286,33 +181,24 @@ export function ResourceNodeListRenderer({
       currentHeadingLevel = headingLevel(node.level);
     }
 
-    const frame = decorations?.frameNode?.(node);
-    const nodeContent = (
+    const renderedNode = (
       <ResourceNodeRenderer
         assets={assets}
         decorations={decorations}
-        framed={frame !== undefined}
         leadingContent={index === 0 ? leadingContent : undefined}
         node={node}
         parentHeadingLevel={nodeParentHeadingLevel}
       />
     );
-    const renderedNode = frame ? frame(nodeContent) : nodeContent;
     const startsContribution =
       nodeContributionId !== undefined && nodeContributionId !== parentContributionId;
 
     return (
       <Fragment key={node.id}>
         {renderBeforeNode?.(node)}
-        {startsContribution ? (
-          <AppliedTransformation>
-            <AppliedTransformationLabel>Added support</AppliedTransformationLabel>
-            {renderedNode}
-            {decorations?.renderContributionControls?.(nodeContributionId)}
-          </AppliedTransformation>
-        ) : (
-          renderedNode
-        )}
+        {startsContribution && decorations?.frameContribution
+          ? decorations.frameContribution(nodeContributionId, renderedNode)
+          : renderedNode}
         {placesOwnTrailingSlot(node) ? null : decorations?.renderAfterNode?.(node)}
       </Fragment>
     );
@@ -359,13 +245,11 @@ function FigureNode({
 function QuestionNode({
   assets,
   decorations,
-  framed,
   node,
   parentHeadingLevel,
 }: Readonly<{
   assets: readonly Asset[];
   decorations?: ResourceDocumentDecorations | undefined;
-  framed: boolean;
   node: Extract<ResourceNode, { type: "question" }>;
   parentHeadingLevel: ParentHeadingLevel;
 }>) {
@@ -380,11 +264,7 @@ function QuestionNode({
   const opensWithParagraph = node.children[0]?.type === "paragraph";
 
   return (
-    <OakBox
-      $borderColor="border-neutral-lighter"
-      $bt={framed ? "border-solid-none" : "border-solid-s"}
-      $pt={framed ? "spacing-0" : "spacing-16"}
-    >
+    <OakBox $borderColor="border-neutral-lighter" $bt="border-solid-s" $pt="spacing-16">
       <OakScreenReader
         as={`h${questionHeadingLevel}` as const}
       >{`${label}${marks}`}</OakScreenReader>
@@ -427,14 +307,12 @@ function QuestionNode({
 export function ResourceNodeRenderer({
   assets,
   decorations,
-  framed = false,
   leadingContent,
   node,
   parentHeadingLevel,
 }: Readonly<{
   assets: readonly Asset[];
   decorations?: ResourceDocumentDecorations | undefined;
-  framed?: boolean;
   leadingContent?: ReactNode;
   node: ResourceNode;
   parentHeadingLevel: ParentHeadingLevel;
@@ -483,7 +361,7 @@ export function ResourceNodeRenderer({
     }
     case resourceVocabulary.nodes.heading.nodeType:
       return (
-        <Heading level={headingLevel(node.level)}>
+        <Heading isTitle={node.level === 1} level={headingLevel(node.level)}>
           <InlineContentRenderer content={node.content} />
         </Heading>
       );
@@ -495,6 +373,15 @@ export function ResourceNodeRenderer({
         </Paragraph>
       );
     case resourceVocabulary.nodes.callout.nodeType:
+      if (node.role === "learning-objective") return null;
+      if (node.role === "instruction") {
+        return (
+          <Paragraph>
+            <strong>{CalloutLabels[node.role]}: </strong>
+            <InlineContentRenderer content={node.content} />
+          </Paragraph>
+        );
+      }
       return (
         <OakBox
           $background="bg-neutral"
@@ -513,7 +400,6 @@ export function ResourceNodeRenderer({
         <QuestionNode
           assets={assets}
           decorations={decorations}
-          framed={framed}
           node={node}
           parentHeadingLevel={parentHeadingLevel}
         />

@@ -2,6 +2,7 @@
 
 import { useOakMaterial, type OakMaterialState } from "./useOakMaterial";
 import shared from "../shared/shared.module.css";
+import page from "./LessonScenarioView.module.css";
 import styles from "./OakMaterialPanel.module.css";
 import type { OakMaterialPart } from "@oaknational/resource-adapter-dev-api-contracts";
 import type { LessonScenario } from "../../scenario-types";
@@ -45,10 +46,12 @@ export function OakMaterialPanel({ scenario }: Readonly<{ scenario: LessonScenar
 
   return (
     <section aria-labelledby="oak-material-heading" className={styles.oakMaterial}>
-      <div className={shared.sectionHeadingRow}>
+      <div className={page.sectionHeadingRow}>
         <div>
           <p className={shared.eyebrow}>Oak lesson material</p>
-          <h2 id="oak-material-heading">What Oak publishes for this lesson</h2>
+          <h2 className={shared.sectionHeading} id="oak-material-heading">
+            What Oak publishes for this lesson
+          </h2>
         </div>
         <div className={styles.materialAction}>
           <button

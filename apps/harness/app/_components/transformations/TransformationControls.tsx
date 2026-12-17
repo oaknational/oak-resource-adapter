@@ -221,7 +221,7 @@ export function TransformationControls({
         <fieldset className={shared.primaryActions}>
           <legend className={shared.visuallyHidden}>Transformation actions</legend>
           <button
-            className={shared.primaryButton}
+            className={`${shared.button} ${shared.primaryButton}`}
             disabled={!canSubmit || requestState !== "idle"}
             onClick={() => void runSelected()}
             type="button"
@@ -229,6 +229,7 @@ export function TransformationControls({
             {requestState === "run" ? "Running…" : "Run transformation"}
           </button>
           <button
+            className={shared.button}
             disabled={!canSubmit || requestState !== "idle"}
             onClick={() => void previewSelected()}
             type="button"
@@ -236,12 +237,17 @@ export function TransformationControls({
             {requestState === "preview" ? "Preparing…" : "Preview prompt"}
           </button>
         </fieldset>
-        <fieldset className={shared.historyActions}>
+        <fieldset className={styles.historyActions}>
           <legend className={shared.visuallyHidden}>Document history</legend>
-          <button disabled={historyDepth === 0} onClick={undo} type="button">
+          <button
+            className={shared.button}
+            disabled={historyDepth === 0}
+            onClick={undo}
+            type="button"
+          >
             Undo
           </button>
-          <button onClick={reset} type="button">
+          <button className={shared.button} onClick={reset} type="button">
             Reset
           </button>
         </fieldset>

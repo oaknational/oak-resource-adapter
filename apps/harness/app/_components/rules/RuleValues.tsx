@@ -27,7 +27,9 @@ export function WithCode({ text }: Readonly<{ text: string }>) {
   text.split("`").forEach((part, position) => {
     segments.push(
       position % 2 === 1 ? (
-        <code key={offset}>{part}</code>
+        <code className={styles.code} key={offset}>
+          {part}
+        </code>
       ) : (
         <span key={offset}>{part}</span>
       ),

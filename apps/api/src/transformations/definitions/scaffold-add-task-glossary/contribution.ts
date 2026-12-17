@@ -1,5 +1,6 @@
 import {
   definePreparedContribution,
+  helpLead,
   type TransformationContribution,
 } from "../../contributions/contribution";
 import {
@@ -7,7 +8,7 @@ import {
   definedTermsSchema,
 } from "../../contributions/definition-list";
 
-const LEAD = "Helpful vocabulary";
+const LEAD = helpLead("Try using these definitions to understand the task:");
 
 export const taskGlossaryContribution: TransformationContribution = {
   prepare: (context) =>

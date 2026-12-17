@@ -16,6 +16,7 @@ const emailAddress = process.env.E2E_CLERK_USER_EMAIL as string;
 export const scaffoldingLessons = {
   applyingASuggestion:
     "explain-how-the-quotient-is-affected-when-the-divisor-is-equal-to-the-dividend",
+  focusNotObscured: "subordination-with-because",
   generatingSuggestions: "the-river-nile",
   moderationFailing: "what-greek-myths-can-tell-us-about-ancient-greece",
   moderationGuidance: "using-trace-tables",
@@ -24,15 +25,31 @@ export const scaffoldingLessons = {
   openingTheDrawer: "forming-ions-for-ionic-bonding",
 } as const;
 
-export async function downloadWorksheetXml(page: Page, button: Locator) {
-  await expect(button).toBeEnabled();
-  await button.focus();
+const worksheetMenuItems = {
+  scaffolded: "Scaffolded_worksheet.docx",
+  original: "Original_worksheet.docx",
+} as const;
+
+export async function downloadWorksheetXml(
+  page: Page,
+  drawer: Locator,
+  variant: keyof typeof worksheetMenuItems = "scaffolded",
+) {
+  await drawer.getByRole("button", { name: "Download worksheet", exact: true }).click();
+  const menuItem = drawer.getByRole("menuitem", {
+    name: worksheetMenuItems[variant],
+    exact: true,
+  });
+  await expect(menuItem).toBeEnabled();
+  await menuItem.focus();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    button.press("Enter"),
+    menuItem.press("Enter"),
   ]);
   expect(await download.failure()).toBeNull();
-  expect(download.suggestedFilename()).toMatch(/\.docx$/);
+  expect(download.suggestedFilename()).toMatch(
+    variant === "original" ? /-original\.docx$/ : /\.docx$/,
+  );
   const file = await download.path();
   if (file === null) throw new Error("The DOCX download has no local file.");
   const xml = unzipSync(await readFile(file))["word/document.xml"];
@@ -57,7 +74,7 @@ export async function expectRenderedWorksheet(drawer: Locator, title: string) {
 export async function expectSuggestionsReady(drawer: Locator) {
   const failure = drawer.getByRole("heading", { name: "We couldn't find scaffolds" });
   const ready = drawer.getByRole("status").filter({
-    hasText: /There (are|is) .+ suggested scaffolds?\. Review and accept/,
+    hasText: /(ready below|more to review)\./,
   });
   await expect(ready.or(failure).first()).toBeVisible({ timeout: 30_000 });
   await expect(failure).toHaveCount(0);

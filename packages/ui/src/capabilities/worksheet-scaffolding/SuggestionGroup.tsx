@@ -1,34 +1,19 @@
 "use client";
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback } from "react";
 import {
+  OakBox,
   OakFlex,
   OakLI,
   OakLink,
+  OakLoadingSpinner,
   OakP,
   OakSmallSecondaryButton,
   OakUL,
 } from "@oaknational/oak-components";
 import type { WorksheetScaffoldingState } from "@oaknational/resource-adapter-contracts/internal";
 
-import { VisibleLoadingSpinner } from "../../VisibleLoadingSpinner.js";
-
 type ScaffoldSuggestion = WorksheetScaffoldingState["suggestions"][number];
-
-export function QuestionCard({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <OakFlex
-      $background="bg-primary"
-      $ba="border-solid-s"
-      $borderColor="border-neutral-lighter"
-      $borderRadius="border-radius-m2"
-      $flexDirection="column"
-      $pa="spacing-20"
-    >
-      {children}
-    </OakFlex>
-  );
-}
 
 export function groupSuggestionsByTarget(
   suggestions: WorksheetScaffoldingState["suggestions"],
@@ -76,26 +61,28 @@ function scaffoldOptionsFor(suggestion: ScaffoldSuggestion): ScaffoldOption[] {
   }));
 }
 
-// Applying removes the chosen button, so focus moves to the progress marker.
-function LocalProgress() {
+// Kept mounted so screen readers announce the progress it gains. Starting work
+// removes the control that was clicked, so focus moves to the progress marker.
+export function ScaffoldProgress({ isWorking }: Readonly<{ isWorking: boolean }>) {
   const focusOnMount = useCallback((node: HTMLDivElement | null) => {
     node?.focus();
   }, []);
 
   return (
-    <OakFlex
-      $alignItems="center"
-      $gap="spacing-8"
-      aria-live="polite"
-      ref={focusOnMount}
-      tabIndex={-1}
-    >
-      <VisibleLoadingSpinner
-        aria-hidden="true"
-        data-testid="worksheet-scaffolding-local-spinner"
-      />
-      <OakP $font="body-3">Working on it&hellip;</OakP>
-    </OakFlex>
+    <OakBox $position="relative" $zIndex="in-front" role="status">
+      {isWorking && (
+        <OakFlex $alignItems="center" $gap="spacing-8" ref={focusOnMount} tabIndex={-1}>
+          <OakFlex $alignItems="center" $justifyContent="center" $width="spacing-24">
+            <OakLoadingSpinner
+              $width="spacing-20"
+              aria-hidden="true"
+              data-testid="worksheet-scaffolding-local-spinner"
+            />
+          </OakFlex>
+          <OakP $font="body-3">Working on it&hellip;</OakP>
+        </OakFlex>
+      )}
+    </OakBox>
   );
 }
 
@@ -115,37 +102,28 @@ export function SuggestionGroup({
   suggestions: readonly ScaffoldSuggestion[];
 }>) {
   const isApplyingHere = suggestions.some(({ id }) => id === applyingSuggestionId);
-  const options = suggestions
-    .filter(({ id }) => id !== applyingSuggestionId)
-    .flatMap(scaffoldOptionsFor);
-
   return (
-    <OakFlex
-      $flexDirection="column"
-      $gap="spacing-12"
-      aria-label="Suggested scaffolds"
-      role="group"
-    >
-      {isApplyingHere && <LocalProgress />}
-      <OakUL
-        $alignItems="center"
-        $display="flex"
-        $flexWrap="wrap"
-        $gap="spacing-12"
-        $reset
-      >
-        {options.map((option) => (
-          <OakLI key={option.key}>
-            <OakSmallSecondaryButton
-              disabled={disabled || applyDisabled}
-              iconName="ai"
-              onClick={() => onApply(option.suggestionId, option.params)}
-            >
-              {option.label}
-            </OakSmallSecondaryButton>
-          </OakLI>
-        ))}
-        {!isApplyingHere && (
+    <OakBox aria-label="Suggested scaffolds" role="group">
+      <ScaffoldProgress isWorking={isApplyingHere} />
+      {!isApplyingHere && (
+        <OakUL
+          $alignItems="center"
+          $display="flex"
+          $flexWrap="wrap"
+          $gap="spacing-8"
+          $reset
+        >
+          {suggestions.flatMap(scaffoldOptionsFor).map((option) => (
+            <OakLI key={option.key}>
+              <OakSmallSecondaryButton
+                disabled={disabled || applyDisabled}
+                iconName="ai"
+                onClick={() => onApply(option.suggestionId, option.params)}
+              >
+                {option.label}
+              </OakSmallSecondaryButton>
+            </OakLI>
+          ))}
           <OakLI>
             <OakLink
               $font="body-3"
@@ -157,11 +135,11 @@ export function SuggestionGroup({
               type="button"
               variant="secondary"
             >
-              No scaffold required
+              Not needed
             </OakLink>
           </OakLI>
-        )}
-      </OakUL>
-    </OakFlex>
+        </OakUL>
+      )}
+    </OakBox>
   );
 }

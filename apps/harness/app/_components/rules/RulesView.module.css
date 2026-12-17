@@ -2,7 +2,12 @@
   overflow-wrap: anywhere;
 }
 
-.rules a {
+.rules h3,
+.rules h4 {
+  font-weight: 600;
+}
+
+.sectionNav a {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -185,7 +190,7 @@
   margin-top: 0.125rem;
 }
 
-.rules code {
+.code {
   background: #f1f1f1;
   border-radius: 0.25rem;
   font-size: 0.85em;

@@ -30,56 +30,85 @@
           ]
         },
         {
-          "id": "task-a-instruction",
-          "layout": {
-            "keepWithNext": true
-          },
-          "type": "callout",
-          "role": "instruction",
-          "content": [
-            {
-              "type": "text",
-              "text": "Fill in the missing numbers."
-            }
-          ]
-        },
-        {
           "id": "question-1",
           "type": "question",
           "label": "1",
           "children": [
             {
-              "id": "unstable:paragraph-complete-1-1-times-square-and-1-div-1-square",
+              "id": "question-1-text",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Complete "
-                },
-                {
-                  "type": "math",
-                  "value": "1 = 1 \\times \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": " and "
-                },
-                {
-                  "type": "math",
-                  "value": "1 \\div 1 = \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": "."
+                  "text": "Fill in the missing numbers."
                 }
               ]
             },
             {
-              "id": "question-1-response",
-              "type": "responseSpace",
-              "kind": "box"
+              "id": "question-1-a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "1 = 1 \\times \\square",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-1-b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "1 \\div 1 = \\square",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-1-c",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "3 = 3 \\times \\square",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-1-d",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "3 \\div 3 = \\square",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-1-e",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "5 = 5 \\times \\square",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-1-f",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "5 \\div 5 = \\square",
+                  "display": false
+                }
+              ]
             }
           ]
         },
@@ -89,170 +118,158 @@
           "label": "2",
           "children": [
             {
-              "id": "unstable:paragraph-complete-3-3-times-square-and-3-div-3-square",
+              "id": "question-2-text",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Complete "
-                },
-                {
-                  "type": "math",
-                  "value": "3 = 3 \\times \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": " and "
-                },
-                {
-                  "type": "math",
-                  "value": "3 \\div 3 = \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": "."
+                  "text": "Fill in the missing numbers."
                 }
               ]
             },
             {
-              "id": "question-2-response",
-              "type": "responseSpace",
-              "kind": "box"
+              "id": "question-2-a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "7 \\div \\square = 1",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-2-b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "\\square \\div 4 = 1",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-2-c",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "8 \\div 8 = \\square",
+                  "display": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "task-b",
+      "type": "task",
+      "children": [
+        {
+          "id": "task-b-heading",
+          "type": "heading",
+          "level": 2,
+          "content": [
+            {
+              "type": "text",
+              "text": "Task B: When the number of groups is equal to the dividend"
             }
           ]
         },
         {
           "id": "question-3",
           "type": "question",
-          "label": "3",
+          "label": "1",
           "children": [
             {
-              "id": "unstable:paragraph-complete-5-5-times-square-and-5-div-5-square",
+              "id": "question-3-text",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Complete "
-                },
-                {
-                  "type": "math",
-                  "value": "5 = 5 \\times \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": " and "
-                },
-                {
-                  "type": "math",
-                  "value": "5 \\div 5 = \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": "."
+                  "text": "Fill in the missing numbers."
                 }
               ]
             },
             {
-              "id": "question-3-response",
-              "type": "responseSpace",
-              "kind": "box"
+              "id": "question-3-a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "\\square \\times 5 = 5",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-3-b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "\\square \\times 1 = 5",
+                  "display": false
+                }
+              ]
+            },
+            {
+              "id": "question-3-c",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "\\square \\times 5 = 0",
+                  "display": false
+                }
+              ]
             }
           ]
         },
         {
           "id": "question-4",
           "type": "question",
-          "label": "4",
+          "label": "2",
           "children": [
             {
-              "id": "unstable:paragraph-complete-7-div-square-1",
+              "id": "question-4-text",
               "type": "paragraph",
               "content": [
                 {
                   "type": "text",
-                  "text": "Complete "
-                },
-                {
-                  "type": "math",
-                  "value": "7 \\div \\square = 1",
-                  "display": false
-                },
+                  "text": "Add your own dividend and divisor to complete this equation."
+                }
+              ]
+            },
+            {
+              "id": "question-4-explain",
+              "type": "paragraph",
+              "content": [
                 {
                   "type": "text",
-                  "text": "."
+                  "text": "Explain your thinking."
+                }
+              ]
+            },
+            {
+              "id": "question-4-equation",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "math",
+                  "value": "\\square \\div \\square = 1",
+                  "display": false
                 }
               ]
             },
             {
               "id": "question-4-response",
               "type": "responseSpace",
-              "kind": "box"
-            }
-          ]
-        },
-        {
-          "id": "question-5",
-          "type": "question",
-          "label": "5",
-          "children": [
-            {
-              "id": "unstable:paragraph-complete-square-div-4-1",
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "Complete "
-                },
-                {
-                  "type": "math",
-                  "value": "\\square \\div 4 = 1",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": "."
-                }
-              ]
-            },
-            {
-              "id": "question-5-response",
-              "type": "responseSpace",
-              "kind": "box"
-            }
-          ]
-        },
-        {
-          "id": "question-6",
-          "type": "question",
-          "label": "6",
-          "children": [
-            {
-              "id": "unstable:paragraph-complete-8-div-8-square",
-              "type": "paragraph",
-              "content": [
-                {
-                  "type": "text",
-                  "text": "Complete "
-                },
-                {
-                  "type": "math",
-                  "value": "8 \\div 8 = \\square",
-                  "display": false
-                },
-                {
-                  "type": "text",
-                  "text": "."
-                }
-              ]
-            },
-            {
-              "id": "question-6-response",
-              "type": "responseSpace",
-              "kind": "box"
+              "kind": "lines",
+              "lines": 4
             }
           ]
         }

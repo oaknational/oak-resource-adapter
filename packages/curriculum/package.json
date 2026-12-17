@@ -27,13 +27,13 @@
   "dependencies": {
     "@oaknational/oak-curriculum-schema": "2.17.0",
     "@oaknational/resource-adapter-logger": "workspace:*",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
-    "@vitest/coverage-v8": "^5.1.0",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

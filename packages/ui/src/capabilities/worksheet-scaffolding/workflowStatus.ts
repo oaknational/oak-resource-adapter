@@ -28,29 +28,43 @@ export const PREPARING_SCAFFOLDS_STATUS = {
   tone: "working",
 } as const satisfies WorkflowStatus;
 
-function suggestedSentence(count: number): string {
-  if (count === 0) {
-    return "There are no suggested scaffolds.";
-  }
-  if (count === 1) {
-    return "There is one suggested scaffold. Review and accept to add it to a practice task.";
-  }
-  return `There are ${count} suggested scaffolds. Review and accept to add scaffolds to practice tasks.`;
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-function addedSentence(count: number): string {
-  if (count === 0) {
-    return "";
-  }
-  return count === 1
-    ? "One scaffold has been added."
-    : `${count} scaffolds have been added.`;
+export type ScaffoldCounts = Readonly<{ added: number; toReview: number }>;
+
+/** A scaffold under review is in the document but still waits on the teacher. */
+export function scaffoldCounts(
+  state: WorksheetScaffoldingState,
+  suggestedCount: number,
+  contributionCount: number,
+): ScaffoldCounts {
+  const underReview = state.pendingReview === null ? 0 : 1;
+  return {
+    added: Math.max(contributionCount - underReview, 0),
+    toReview: suggestedCount + underReview,
+  };
 }
 
-function scaffoldStatusMessage(suggestedCount: number, addedCount: number): string {
-  return [suggestedSentence(suggestedCount), addedSentence(addedCount)]
-    .filter((sentence) => sentence !== "")
-    .join(" ");
+function scaffoldStatusMessage({ added, toReview }: ScaffoldCounts): string {
+  if (added > 0) {
+    const more = toReview > 0 ? `, ${toReview} more to review` : "";
+    return `${plural(added, "scaffold")} added${more}.`;
+  }
+  return toReview === 1
+    ? "One suggestion is ready below. Add it if your pupils need it, then download the worksheet."
+    : `${toReview} suggestions are ready below. Add the ones your pupils need, then download the worksheet.`;
+}
+
+export function scaffoldTally({ added, toReview }: ScaffoldCounts): string {
+  return `${plural(added, "scaffold")} added · ${toReview} to review`;
+}
+
+export function startAgainMessage(added: number, hasPendingReview: boolean): string {
+  if (added === 0) return "This removes the scaffold you're reviewing.";
+  const removed = `This removes ${plural(added, "added scaffold")}`;
+  return hasPendingReview ? `${removed} and the one you're reviewing.` : `${removed}.`;
 }
 
 /** One entry per job kind, so a new kind cannot silently lose its progress status. */
@@ -77,6 +91,8 @@ const BUSY_STATUSES = {
     tone: "working",
   },
 } as const satisfies Record<WorksheetScaffoldingJobKind, WorkflowStatus>;
+
+export const APPLYING_SCAFFOLD_STATUS = BUSY_STATUSES["suggestions.apply"];
 
 const localDateTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -109,7 +125,7 @@ export function failureMessage(
   }: Readonly<{ canTryAgain: boolean; hasPendingReview: boolean }>,
 ): string {
   if (kind === "transformations.retry" && hasPendingReview) {
-    return "You can retry again, accept this version, undo it, or start again.";
+    return "You can try another version, add this one to the worksheet, undo it, or start again.";
   }
   if (
     canTryAgain &&
@@ -138,7 +154,7 @@ export function foundNoScaffolds(
 export function readyStatus(
   state: WorksheetScaffoldingState,
   suggestedCount: number,
-  addedCount: number,
+  contributionCount: number,
   hasLocalProgress: boolean,
 ): WorkflowStatus | null {
   // A spinner beside the chosen suggestion reports that application itself, so the
@@ -153,9 +169,11 @@ export function readyStatus(
   if (state.job?.status === "failed") {
     return null;
   }
-  if (suggestedCount > 0 || addedCount > 0) {
+  if (suggestedCount > 0 || contributionCount > 0) {
     return {
-      message: scaffoldStatusMessage(suggestedCount, addedCount),
+      message: scaffoldStatusMessage(
+        scaffoldCounts(state, suggestedCount, contributionCount),
+      ),
       tone: "info",
     };
   }

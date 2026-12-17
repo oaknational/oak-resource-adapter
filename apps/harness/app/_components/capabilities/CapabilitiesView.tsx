@@ -225,7 +225,7 @@ export function CapabilitiesView({ lessonId }: Readonly<{ lessonId: string }>) {
   }, []);
 
   return (
-    <article className={shared.capabilities}>
+    <article className={`${shared.page} ${styles.view}`}>
       <p className={shared.eyebrow}>Registry browser</p>
       <h1>Capabilities</h1>
       <p>

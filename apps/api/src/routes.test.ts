@@ -19,12 +19,12 @@ import {
 import {
   OPTIONS as modelInvokeOptions,
   POST as postModelInvoke,
-} from "../app/dev/ai/invoke/route";
-import { GET as getJobStatus } from "../app/dev/jobs/[id]/route";
+} from "../app/dev/ai/invoke/route.dev";
+import { GET as getJobStatus } from "../app/dev/jobs/[id]/route.dev";
 import {
   OPTIONS as testJobOptions,
   POST as postTestJob,
-} from "../app/dev/jobs/test-echo/route";
+} from "../app/dev/jobs/test-echo/route.dev";
 import { invokeDevSmokeText } from "./ai/dev-invoker";
 import * as capabilities from "./capabilities/service";
 import { requestAuthenticator } from "./authentication";

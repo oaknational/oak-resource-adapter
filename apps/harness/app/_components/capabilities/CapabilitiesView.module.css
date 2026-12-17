@@ -1,3 +1,8 @@
+.view h3,
+.view h4 {
+  font-weight: 600;
+}
+
 .capabilityList,
 .capabilityTransformationList {
   list-style: none;

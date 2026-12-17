@@ -1,4 +1,4 @@
-const maxFilenameStem = 100;
+export const maxFilenameStem = 100;
 const trimmedEdge = new Set(["_", "-"]);
 
 function filenameStem(title: string, disallowed: RegExp): string {

@@ -8,7 +8,7 @@ import { storageEnvironment } from "../environment";
 import { personalFixture } from "./personal-fixture";
 
 export function personalFixturesEnabled() {
-  if (!devRoutesEnabled() || process.env.VERCEL_ENV === "production") return false;
+  if (!devRoutesEnabled()) return false;
   const target = process.env.VERCEL_TARGET_ENV;
   if (target && !["development", "preview", "staging"].includes(target)) return false;
   if (process.env.VERCEL_ENV === "preview")

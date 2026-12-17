@@ -9,7 +9,9 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/London
-    open-pull-requests-limit: 5
+    # Group and security PRs count towards this, and Dependabot drops PRs over
+    # it without warning.
+    open-pull-requests-limit: 10
     cooldown:
       default-days: 7
       exclude:
@@ -31,6 +33,9 @@ updates:
       # together: vitest with @vitest/*, and @google-cloud/cloud-sql-connector
       # with google-auth-library. Push the partner's bump onto one PR and close
       # the other.
+      # Storybook's packages share one version, so their majors must land together.
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
       npm:
         patterns: ["*"]
         exclude-patterns: ["@oaknational/oak-agent-skills"]
@@ -41,7 +46,8 @@ updates:
         exclude-patterns: ["@oaknational/oak-agent-skills"]
 
   - package-ecosystem: github-actions
-    directory: /
+    # The second entry covers the composite actions' own pinned actions.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
       day: monday

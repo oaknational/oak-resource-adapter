@@ -55,7 +55,7 @@ export function RulesView() {
   }, []);
 
   return (
-    <article className={`${shared.capabilities} ${styles.rules}`}>
+    <article className={`${shared.page} ${styles.rules}`}>
       <h1>ORA rules</h1>
       <p>These determine what is offered to teachers.</p>
 

@@ -16,6 +16,7 @@ afterEach(() => {
 
 describe("buildExternalAccountOptions", () => {
   const options = buildExternalAccountOptions({
+    projectId: "oak",
     serviceAccount,
     workloadIdentityProvider: provider,
   });

@@ -1,13 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   OakFlex,
-  OakIcon,
+  OakLink,
   OakP,
-  OakPrimaryButton,
-  OakSecondaryButton,
-  parseColor,
+  OakScreenReader,
+  OakSmallPrimaryButton,
+  OakSmallSecondaryButton,
+  OakTagFunctional,
 } from "@oaknational/oak-components";
 import { styled } from "styled-components";
 
@@ -15,47 +16,111 @@ import type { ContentGuidance } from "@oaknational/resource-adapter-contracts/in
 
 import { ActionRow } from "./styles.js";
 
-const ReviewDisclosure = styled.button`
-  align-items: center;
-  background: none;
-  border: 0;
-  color: ${parseColor("text-link-active")};
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  font-weight: 700;
-  gap: 0.5rem;
-  min-height: 1.5rem;
-  padding: 0;
-  text-align: left;
-  text-decoration: underline;
-
-  &:focus-visible {
-    outline: 0.1875rem solid ${parseColor("border-inverted")};
-    outline-offset: 0.125rem;
-  }
-`;
-
-const ReviewChevron = styled(OakIcon)<{ $isOpen: boolean }>`
-  flex: 0 0 auto;
-  transform: rotate(${({ $isOpen }) => ($isOpen ? "180deg" : "0deg")});
-  transition: transform 0.2s ease;
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-`;
-
-const ContentGuidanceBadge = styled.p`
+const ReviewDisclosure = styled(OakLink<"button">)`
   align-self: flex-start;
-  background: ${parseColor("bg-decorative5-very-subdued")};
-  border: 1px solid ${parseColor("border-decorative5-stronger")};
-  border-radius: 0.5rem;
-  color: ${parseColor("text-primary")};
-  line-height: 1.4;
-  margin: 0;
-  padding: 0.25rem 0.5rem;
+
+  && {
+    text-decoration: none;
+  }
+
+  &&:hover {
+    text-decoration: underline;
+  }
 `;
+
+function ScaffoldTitle({
+  name,
+  tag,
+}: Readonly<{ name: string | undefined; tag: ReactNode }>) {
+  return (
+    <OakFlex $alignItems="center" $flexWrap="wrap" $gap="spacing-12">
+      {tag}
+      {name !== undefined && <OakP $font="body-2-bold">{name}</OakP>}
+    </OakFlex>
+  );
+}
+
+export function ScaffoldingSuggestion({
+  children,
+  name,
+}: Readonly<{ children: ReactNode; name: string | undefined }>) {
+  return (
+    <OakFlex
+      $background="bg-decorative3-very-subdued"
+      $ba="border-solid-s"
+      $borderColor="border-decorative3-stronger"
+      $borderRadius="border-radius-m2"
+      $flexDirection="column"
+      $gap="spacing-32"
+      $pa="spacing-16"
+    >
+      <ScaffoldTitle
+        name={name}
+        tag={
+          <OakTagFunctional
+            $background="bg-decorative3-main"
+            $borderRadius="border-radius-s"
+            label="Suggested by Aila"
+            useSpan
+          />
+        }
+      />
+      {children}
+    </OakFlex>
+  );
+}
+
+export function AddedScaffold({
+  children,
+  disabled,
+  frameRef,
+  name,
+  onRemove,
+}: Readonly<{
+  children: ReactNode;
+  disabled: boolean;
+  frameRef: (node: HTMLDivElement | null) => void;
+  name: string | undefined;
+  onRemove: () => void;
+}>) {
+  return (
+    <OakFlex
+      $background="bg-decorative1-very-subdued"
+      $ba="border-solid-s"
+      $borderColor="border-success"
+      $borderRadius="border-radius-m2"
+      $flexDirection="column"
+      $gap="spacing-24"
+      $pa="spacing-16"
+      ref={frameRef}
+      tabIndex={-1}
+    >
+      <ScaffoldTitle
+        name={name}
+        tag={
+          <OakTagFunctional
+            $background="bg-decorative1-main"
+            $borderRadius="border-radius-s"
+            label="Added to worksheet"
+            useSpan
+          />
+        }
+      />
+      {children}
+      <OakFlex>
+        <OakLink
+          $font="body-3"
+          disabled={disabled}
+          element="button"
+          onClick={onRemove}
+          type="button"
+        >
+          Remove<OakScreenReader> scaffold</OakScreenReader>
+        </OakLink>
+      </OakFlex>
+    </OakFlex>
+  );
+}
 
 export function PendingReviewControls({
   contentGuidance,
@@ -78,48 +143,59 @@ export function PendingReviewControls({
   const panelId = useId();
 
   return (
-    <OakFlex $flexDirection="column" $gap="spacing-12">
+    <OakFlex $flexDirection="column" $gap="spacing-32">
       {contentGuidance.length > 0 && (
-        <ContentGuidanceBadge>
+        <OakFlex
+          $alignSelf="flex-start"
+          $background="bg-decorative5-very-subdued"
+          $ba="border-solid-s"
+          $borderColor="border-decorative5-stronger"
+          $borderRadius="border-radius-m2"
+          $display="block"
+          $ma="spacing-0"
+          $ph="spacing-8"
+          $pv="spacing-4"
+          as="p"
+        >
           <strong>Content guidance:</strong>{" "}
           {contentGuidance.map(({ label }) => label).join(", ")}
-        </ContentGuidanceBadge>
+        </OakFlex>
       )}
-      <div>
+      <OakFlex $flexDirection="column" $gap="spacing-8">
         <ReviewDisclosure
+          $font="body-2-bold"
           aria-controls={panelId}
           aria-expanded={isOpen}
+          element="button"
+          iconName={isOpen ? "chevron-up" : "chevron-down"}
+          isTrailingIcon
           onClick={() => setIsOpen((open) => !open)}
           type="button"
         >
           How this can support your pupils
-          <ReviewChevron
-            $height="spacing-24"
-            $isOpen={isOpen}
-            $width="spacing-24"
-            alt=""
-            aria-hidden="true"
-            iconName="chevron-down"
-          />
         </ReviewDisclosure>
-      </div>
-      <OakP hidden={!isOpen} id={panelId}>
-        {reason}
-      </OakP>
+        <OakP hidden={!isOpen} id={panelId}>
+          {reason}
+        </OakP>
+      </OakFlex>
       <ActionRow>
-        <OakSecondaryButton disabled={disabled} iconName="arrow-left" onClick={onUndo}>
-          Undo
-        </OakSecondaryButton>
-        <OakSecondaryButton
+        <OakSmallPrimaryButton disabled={disabled} iconName="tick" onClick={onAccept}>
+          Add to worksheet
+        </OakSmallPrimaryButton>
+        <OakSmallSecondaryButton
           disabled={disabled || retryDisabled}
           iconName="retake"
           onClick={onRetry}
         >
-          Retry
-        </OakSecondaryButton>
-        <OakPrimaryButton disabled={disabled} onClick={onAccept}>
-          Accept
-        </OakPrimaryButton>
+          Try another
+        </OakSmallSecondaryButton>
+        <OakSmallSecondaryButton
+          disabled={disabled}
+          iconName="arrow-left"
+          onClick={onUndo}
+        >
+          Undo
+        </OakSmallSecondaryButton>
       </ActionRow>
     </OakFlex>
   );

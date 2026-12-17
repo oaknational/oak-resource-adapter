@@ -25,6 +25,7 @@ export type ReadyWorkflow = Readonly<{
   value: WorksheetScaffoldingState;
   applyingSuggestion: ApplyingSuggestion | null;
   actionIsPending: boolean;
+  preparingFirstSuggestions: boolean;
   refreshedResourceDocumentId: string | null;
 }>;
 
@@ -67,7 +68,7 @@ export function documentUpdateIsBusy(state: WorksheetScaffoldingState): boolean 
   );
 }
 
-export function suggestionGenerationIsBusy(state: WorksheetScaffoldingState): boolean {
+function suggestionGenerationIsBusy(state: WorksheetScaffoldingState): boolean {
   return state.job?.kind === "suggestions.generate" && jobIsBusy(state);
 }
 
@@ -107,6 +108,8 @@ function received(
       ? (ready?.applyingSuggestion ?? null)
       : null,
     actionIsPending: documentUpdateIsBusy(value) && (ready?.actionIsPending ?? false),
+    preparingFirstSuggestions:
+      suggestionGenerationIsBusy(value) && (ready?.preparingFirstSuggestions ?? true),
     refreshedResourceDocumentId: ready?.refreshedResourceDocumentId ?? null,
   };
 }

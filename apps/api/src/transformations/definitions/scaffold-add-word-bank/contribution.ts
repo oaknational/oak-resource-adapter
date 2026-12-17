@@ -1,5 +1,6 @@
 import {
   definePreparedContribution,
+  helpLead,
   requireSupportLevel,
 } from "../../contributions/contribution";
 import {
@@ -11,7 +12,7 @@ import {
 import type { TransformationContribution } from "../../contributions/contribution";
 import type { SupportLevel } from "../../support-level";
 
-const LEAD = "Vocabulary you could include:";
+const LEAD = helpLead("Try using these words:");
 
 function schemaFor(supportLevel: SupportLevel): DefinitionListSchema {
   switch (supportLevel) {

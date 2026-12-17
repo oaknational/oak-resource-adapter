@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import {
+  getResourceNodeById,
   getResourceNodesByType,
   type ResourceDocument,
 } from "@oaknational/resource-document";
@@ -191,9 +192,7 @@ describe("worksheet scaffolding suggestions", () => {
         transformationKind: RECALL,
       })
       .apply({ questions: ["What is perspective?"] });
-    expect(
-      getResourceNodesByType(revisedWorksheet, "question").map(({ id }) => id),
-    ).toContain(promptQuestionId);
+    expect(getResourceNodeById(revisedWorksheet, promptQuestionId)).toBeDefined();
 
     const wordBank = {
       kind: "scaffold-add-word-bank",

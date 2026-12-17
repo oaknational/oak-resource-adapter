@@ -3,6 +3,7 @@
 import { OakLoadingSpinner } from "@oaknational/oak-components";
 
 import { LessonAiPanel } from "../shared/LessonAiPanel";
+import { LessonDetails } from "./LessonDetails";
 import { LessonMetadata } from "./LessonMetadata";
 import { OakMaterialPanel } from "./OakMaterialPanel";
 import { ScenarioLayout } from "../shared/ScenarioLayout";
@@ -41,7 +42,7 @@ export function LessonScenarioView({
         label="Lesson scenarios"
         selectedId={scenario.id}
       >
-        <article className={shared.lesson}>
+        <article className={shared.page}>
           <header className={styles.pageHeader}>
             <p className={shared.eyebrow}>Lesson page demo</p>
             <h1 className={styles.pageTitle}>Try ORA: What teachers will see on OWA</h1>
@@ -77,6 +78,11 @@ export function LessonScenarioView({
               />
             )}
           </div>
+          <LessonDetails
+            key={`${lesson.programmeSlug}/${lesson.lessonSlug}`}
+            lessonSlug={lesson.lessonSlug}
+            programmeSlug={lesson.programmeSlug}
+          />
           <LessonMetadata scenario={scenario} />
           <OakMaterialPanel scenario={scenario} />
           <WorksheetPanel scenario={scenario} />

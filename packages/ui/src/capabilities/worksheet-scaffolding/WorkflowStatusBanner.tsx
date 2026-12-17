@@ -7,17 +7,29 @@ import {
   OakInlineBanner,
   OakP,
   OakScreenReader,
+  parseColor,
 } from "@oaknational/oak-components";
 import { styled } from "styled-components";
 
+import { stickySlotOffset, useStickyBelowSlot } from "../../StickySlot.js";
 import { VisibleLoadingSpinner } from "../../VisibleLoadingSpinner.js";
 import type { WorkflowStatus } from "./workflowStatus.js";
 
-export const StickyWorkflowStatus = styled.div`
+const StickyArea = styled.div`
   position: sticky;
-  top: 0;
+  top: ${stickySlotOffset};
   z-index: 1;
+  display: grid;
+  gap: 0.5rem;
+  background: ${parseColor("bg-primary")};
+`;
 
+/** Sticks below the summary bar, and counts in the space the dialog keeps clear for focus. */
+export function StickyWorkflowStatus({ children }: Readonly<{ children: ReactNode }>) {
+  return <StickyArea ref={useStickyBelowSlot()}>{children}</StickyArea>;
+}
+
+export const WorkflowAlert = styled.div`
   &:focus {
     outline: none;
   }
