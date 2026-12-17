@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * - `unusable-identity`: the caller asked with a blank slug.
  * - `not-found`: Oak publishes nothing for this identity.
@@ -18,35 +16,27 @@ export type CurriculumErrorCode =
   | "unusable-identity"
   | "upstream-unavailable";
 
+export type CurriculumDiagnostics = Readonly<{
+  httpStatus?: number;
+  validationIssues?: readonly string[];
+  hasuraCode?: string;
+  hasuraPath?: string;
+}>;
+
 export class CurriculumError extends Error {
   readonly code: CurriculumErrorCode;
+  readonly diagnostics: CurriculumDiagnostics;
 
-  constructor(message: string, options: ErrorOptions & { code: CurriculumErrorCode }) {
+  constructor(
+    message: string,
+    options: ErrorOptions & {
+      code: CurriculumErrorCode;
+      diagnostics?: CurriculumDiagnostics;
+    },
+  ) {
     super(message, options);
     this.name = "CurriculumError";
     this.code = options.code;
+    this.diagnostics = options.diagnostics ?? {};
   }
-}
-
-/**
- * A Zod failure means the response did not match the schema; anything else
- * unrecognised is treated as the upstream being unavailable, because a `fetch`
- * can fail in ways no runtime documents.
- */
-export function toCurriculumError(error: unknown): CurriculumError {
-  if (error instanceof CurriculumError) {
-    return error;
-  }
-
-  if (error instanceof z.ZodError) {
-    return new CurriculumError("Oak answered in a shape this package cannot read.", {
-      cause: error,
-      code: "malformed-response",
-    });
-  }
-
-  return new CurriculumError(
-    error instanceof Error ? error.message : "Oak failed in an unrecognised way.",
-    { cause: error, code: "upstream-unavailable" },
-  );
 }

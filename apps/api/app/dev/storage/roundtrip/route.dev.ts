@@ -1,5 +1,5 @@
 import type { StorageRoundTripResponse } from "@oaknational/resource-adapter-dev-api-contracts";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import {
   ArtifactStorageRoundTripError,
   roundTripArtifactStorage,
@@ -43,7 +43,10 @@ export async function POST(request: NextRequest): Promise<Response> {
       ...(await roundTripArtifactStorage(environment)),
     };
   } catch (error) {
-    log.error(error, { report: true });
+    log.error(redactedError(error, new Error("Storage round trip failed.")), {
+      report: true,
+      context: { environment },
+    });
 
     body = {
       status: "failed",

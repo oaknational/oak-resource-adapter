@@ -1,6 +1,7 @@
 import { start } from "workflow/api";
 import type { UsageLimitReached } from "@oaknational/resource-adapter-contracts/internal";
 import { JobStatus, type Job } from "@oaknational/resource-adapter-db";
+import { raLogger } from "@oaknational/resource-adapter-logger";
 
 import { runJob } from "../../workflows/run-job";
 import { createModelJobLimiter, type UsageLimiter } from "../usage/limiter";
@@ -12,6 +13,8 @@ import {
   recordWorkflowRun,
 } from "./job-repository";
 import { parseJobInput, type RegisteredJobRequest } from "./registry";
+
+const log = raLogger("usage");
 
 export type EnqueueDependencies = {
   createOrGet: typeof createOrGetJob;
@@ -72,7 +75,7 @@ async function admit(
   if (admitted !== null) {
     return { existing: admitted };
   }
-  console.warn("Usage limit reached", {
+  log.warn("Usage limit reached", {
     ...("adaptationId" in request.input
       ? { adaptationId: request.input.adaptationId }
       : {}),

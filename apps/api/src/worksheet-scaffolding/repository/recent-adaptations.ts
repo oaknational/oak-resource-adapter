@@ -6,7 +6,7 @@ import {
   ResourceDocumentOrigin,
   transformationAttempts,
 } from "@oaknational/resource-adapter-db";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import { contributionIdsInDocument } from "@oaknational/resource-document";
 import { safeParseResourceDocument } from "@oaknational/resource-document/parse";
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
@@ -77,10 +77,10 @@ export async function findResumableAdaptation(
   const read = safeParseResourceDocument(row.document);
   if (!read.success) {
     // Throwing here would stop the teacher opening the lesson at all.
-    log.error(
-      new Error(`Adaptation ${row.id} cannot be resumed.`, { cause: read.error }),
-      { report: true },
-    );
+    log.error(redactedError(read.error, new Error("Adaptation cannot be resumed.")), {
+      report: true,
+      context: { adaptationId: row.id, code: read.error.code },
+    });
     return null;
   }
   const scaffoldCount = contributionIdsInDocument(read.data).length;

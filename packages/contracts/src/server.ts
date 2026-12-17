@@ -11,6 +11,7 @@ import {
   type ResourceAdapterCapabilityAvailabilityRequest,
   type ResourceAdapterCapabilityAvailabilityResponse,
 } from "./v1.js";
+import { formatServerError } from "./server-error.js";
 import type { ResourceAdapterAuthenticatedTeacher } from "./authentication.js";
 
 export type { ResourceAdapterAuthenticatedTeacher } from "./authentication.js";
@@ -39,7 +40,9 @@ export type ResourceAdapterApiContextHost = Readonly<{
   capabilities: ResourceAdapterCapabilitiesService;
 }>;
 
-const t_host = initTRPC.context<ResourceAdapterApiContextHost>().create();
+const t_host = initTRPC
+  .context<ResourceAdapterApiContextHost>()
+  .create({ errorFormatter: formatServerError });
 
 const versionedProcedure = t_host.procedure.use(({ ctx, next }) => {
   if (ctx.apiContractVersion !== resourceAdapterApiContractVersionV1) {

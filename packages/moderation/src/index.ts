@@ -1,5 +1,6 @@
 export {
   MODERATION_CATEGORIES,
+  isModerationCategory,
   type ModerationCategory,
   type ModerationScore,
   type ModerationScores,

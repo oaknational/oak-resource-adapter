@@ -62,11 +62,10 @@ contract through `getOriginalResourceDocument(locator)` from the private
 
 ## Errors
 
-Everything resolves or rejects with a `CurriculumError`; each `code` is described
-on [`CurriculumErrorCode`](../packages/curriculum/src/errors.ts). `not-found` and
-`unavailable-resource` are ordinary answers and are not reported to Sentry;
-everything else is. No log or Sentry event carries the API key, a resource location
-or file contents.
+The lesson and resource readers treat the [error codes](../packages/curriculum/src/errors.ts)
+`not-found` and `unavailable-resource` as ordinary answers. When a job requires
+lesson material, the step reports failures after retries run out. Keep raw
+errors, API keys, resource locations and file contents out of logs and Sentry.
 
 Curriculum requests time out after 5 seconds and resource reads after 15, the
 latter for each of the two hops a read makes.
