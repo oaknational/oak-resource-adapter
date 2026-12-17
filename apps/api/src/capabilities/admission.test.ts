@@ -6,6 +6,7 @@ import type { LessonEligibilityFacts } from "@oaknational/resource-adapter-curri
 import type { EligibilityContextReader } from "./service";
 import { lessonFacts } from "../rules/test-facts";
 import { admitToCapability } from "./admission";
+import { createInMemoryFeatureFlags } from "../feature-flags/in-memory";
 
 vi.mock("../teacher-access/resolver", () => ({
   teacherAccessResolver: {
@@ -63,6 +64,21 @@ const adaptableWith =
   });
 
 describe("admitToCapability", () => {
+  it("reports a pause rather than an unavailable capability", async () => {
+    await expect(
+      admitToCapability(
+        request,
+        teacher,
+        adaptableWith(unrestricted),
+        undefined,
+        createInMemoryFeatureFlags({
+          "capabilities-worksheet-scaffolding": true,
+          "model-invocation-paused": true,
+        }),
+      ),
+    ).resolves.toEqual({ outcome: "modelInvocationPaused" });
+  });
+
   it("admits a teacher to an eligible capability, with its resource type", async () => {
     await expect(
       admitToCapability(request, teacher, adaptableWith(unrestricted)),

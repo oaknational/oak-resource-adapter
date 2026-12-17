@@ -377,7 +377,7 @@ describe("opening worksheet scaffolding", () => {
     expect(dependencies.enqueue).not.toHaveBeenCalled();
   });
 
-  it.each(["needsSetup", "needsTerms"] as const)(
+  it.each(["needsSetup", "needsTerms", "modelInvocationPaused"] as const)(
     "returns %s instead of resuming, reopening or starting work",
     async (outcome) => {
       const repository = stubRepository({
@@ -406,6 +406,52 @@ describe("opening worksheet scaffolding", () => {
       expect(dependencies.enqueue).not.toHaveBeenCalled();
     },
   );
+
+  describe("while model invocation is paused", () => {
+    const paused = () =>
+      vi.fn().mockResolvedValue({ outcome: "modelInvocationPaused" });
+
+    it("keeps the worksheet a teacher asked to start again", async () => {
+      const repository = stubRepository();
+      const dependencies = stubDependencies({
+        admitToCapability: paused(),
+        enqueue: vi.fn().mockResolvedValue({ outcome: "modelInvocationPaused" }),
+        repository,
+      });
+
+      await expect(
+        openWorksheetScaffolding(
+          { lesson, replacing: { adaptationId: ADAPTATION_ID, requestId: REQUEST_ID } },
+          teacher,
+          dependencies,
+        ),
+      ).resolves.toMatchObject({
+        outcome: "reopened",
+        state: {
+          adaptationId: ADAPTATION_ID,
+          modelWorkBlocked: { kind: "model_invocation_paused" },
+        },
+      });
+      expect(repository.replaceAdaptationWithSourceDocument).not.toHaveBeenCalled();
+      expect(dependencies.readSourceDocument).not.toHaveBeenCalled();
+    });
+
+    it("reports the pause without spending a confirmed adaptation", async () => {
+      const dependencies = stubDependencies({ admitToCapability: paused() });
+
+      await expect(
+        openWorksheetScaffolding(
+          { lesson, spendConfirmed: true },
+          teacher,
+          dependencies,
+        ),
+      ).resolves.toEqual({ outcome: "modelInvocationPaused" });
+      expect(dependencies.enqueue).not.toHaveBeenCalled();
+      expect(
+        dependencies.repository.createAdaptationWithSourceDocument,
+      ).not.toHaveBeenCalled();
+    });
+  });
 
   it("neither resumes nor reopens work on a lesson that is no longer eligible", async () => {
     const repository = stubRepository({
@@ -1462,7 +1508,7 @@ describe("work that collides with a job already running on the head", () => {
   });
 });
 
-describe("model work refused at a usage limit", () => {
+describe("model work refused at a usage limit or pause", () => {
   const modelWorkBlocked = {
     kind: "model_jobs_24h",
     retryAt: "2026-02-04T09:00:00.000Z",
@@ -1529,6 +1575,18 @@ describe("model work refused at a usage limit", () => {
         dependencies,
       ),
     ).resolves.toMatchObject({ modelWorkBlocked });
+  });
+
+  it("reports a pause in place of a limit", async () => {
+    const dependencies = stubDependencies({
+      enqueue: vi.fn().mockResolvedValue({ outcome: "modelInvocationPaused" }),
+    });
+
+    await expect(
+      getWorksheetScaffoldingState(ADAPTATION_ID, teacher, dependencies),
+    ).resolves.toMatchObject({
+      modelWorkBlocked: { kind: "model_invocation_paused" },
+    });
   });
 });
 

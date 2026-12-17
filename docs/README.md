@@ -42,7 +42,8 @@ How the service works:
 - [Teacher access](TEACHER_ACCESS.md): who gets full access, the monthly
   allowance for everyone else, and how staff grant exceptions.
 - [Feature flags](FEATURE_FLAGS.md): how flags are named, owned, defaulted and
-  retired, and why they control rollout rather than authorisation.
+  retired, how to pause ORA or stage a capability's launch, and why flags
+  control rollout rather than authorisation.
 - [Model invocation](MODEL_INVOCATION.md): how generation code reaches an AI
   model without naming one, through roles, transports and recorders.
 - [Moderation](MODERATION.md): how ORA calls the Oak AI Moderation Service,

@@ -24,10 +24,11 @@ Access control belongs in `authentication.ts` and in the
 
 Two practical rules:
 
-- We only evaluate a flag after auth has passed. The PostHog adapter needs a
-  `teacherId`.
+- A flag is evaluated against the teacher's ID. A signed-out caller is
+  evaluated as `signed-out`, with the person property `signed_in` false.
 - If PostHog fails, evaluation returns `false` and we log the error. That keeps
-  behaviour on the safe/default path.
+  behaviour on the safe/default path, which for
+  `capabilities-worksheet-scaffolding` means no teacher is offered it.
 
 ## Naming
 
@@ -69,14 +70,43 @@ export const featureFlagCatalogue = {
 - `purpose`: what the flag is guarding.
 - `owner`: one GitHub handle (not a team alias), responsible for rollout and
   cleanup.
-- `default`: fallback when PostHog is not used. Keep this `false`.
+- `default`: fallback when PostHog is not used. Keep this `false`; flags that
+  must be on in development go in `developmentFlags` in
+  `apps/api/src/feature-flags/service.ts`.
 
 ## Adding a flag
 
 1. Register the key in `apps/api/src/feature-flags/catalogue.ts` with its
    `purpose`, `owner`, and a `false` default.
 2. Create the flag in PostHog under the same key before the code reading it
-   ships. A key absent from PostHog evaluates `false`.
+   ships. A key absent from PostHog evaluates `false`. Create it in every
+   PostHog project ORA reads.
+
+## Pausing ORA
+
+Turn `model-invocation-paused` on for 100% of users in the production PostHog
+project. Within 30 seconds:
+
+- no teacher is offered a capability, and signed-out `available` is false;
+- the dialog says Adapt with AI is unavailable right now, and starts no model
+  job; one already open keeps its worksheet and downloads;
+- jobs already running finish;
+- labs teaching materials are still listed.
+
+Turn it off to resume.
+
+## Rolling out a capability
+
+`capabilities-worksheet-scaffolding` offers worksheet scaffolding. Outside
+production it stays at 100%, or scaffolding disappears there.
+
+To stage a launch, give the flag one release condition: `signed_in` equals
+`true`, rolled out to a percentage. PostHog hashes the teacher's ID, so each
+teacher gets the same answer every time, and raising the percentage only adds
+teachers. Signed-out callers stay out until the full launch, otherwise a
+teacher could create an account from ORA's prompt and then not be offered ORA.
+
+To launch fully, replace the condition with 100% of all users.
 
 ## Retiring a flag
 
@@ -94,8 +124,15 @@ the old path until code removal is deployed.
 
 The in-memory implementation is used unless `NODE_ENV=production` or
 `USE_POSTHOG=true`, so developing either side of a flag needs no PostHog
-credentials. `POSTHOG_API_KEY` and `POSTHOG_HOST` (defaulting to the EU host)
+credentials. It turns on `developmentFlags` and leaves the rest at their
+catalogue default. `POSTHOG_API_KEY` and `POSTHOG_HOST` (defaulting to the EU host)
 configure the adapter when it is used.
+
+With `POSTHOG_SECRET_KEY` set, the adapter evaluates flags in process and
+reloads their definitions when a request finds them 30 seconds old. While a
+reload fails, it asks PostHog on every check instead. Without the key,
+every evaluation is a request to PostHog and a change applies from the next
+request.
 
 `FEATURE_FLAG_TRANSPORT=in-memory` keeps the in-memory implementation even when
 `NODE_ENV=production`, which is what serving a `next build` does. The browser

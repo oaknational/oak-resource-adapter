@@ -11,6 +11,8 @@ import type {
 } from "@oaknational/resource-adapter-contracts";
 import type { ResourceAdapterAuthenticatedTeacher } from "@oaknational/resource-adapter-contracts/server";
 
+import { getFeatureFlagService } from "../feature-flags/service";
+import type { FeatureFlagServiceType, FeatureFlagTarget } from "../feature-flags/types";
 import { lessonRefusal, type LessonRefusal } from "../lesson-rules";
 import { readLessonFacts } from "../curriculum/read-lesson-facts";
 import { firstRefusal, type RuleRefusal } from "../rules/rule";
@@ -102,10 +104,36 @@ export const readEligibilityContext: EligibilityContextReader = async (lesson) =
   }),
 });
 
+export type CapabilityFlags = Pick<FeatureFlagServiceType, "getEnabledFlags">;
+
+type FlaggedDefinitions = Readonly<{
+  modelInvocationPaused: boolean;
+  definitions: readonly CapabilityDefinition[];
+}>;
+
+async function flaggedDefinitions(
+  flags: CapabilityFlags,
+  target: FeatureFlagTarget,
+): Promise<FlaggedDefinitions> {
+  const enabled = await flags.getEnabledFlags(target);
+  if (enabled.includes("model-invocation-paused")) {
+    return { modelInvocationPaused: true, definitions: [] };
+  }
+  const definitions: readonly CapabilityDefinition[] =
+    Object.values(capabilityDefinitions);
+  return {
+    modelInvocationPaused: false,
+    definitions: definitions.filter(
+      ({ featureFlag }) => featureFlag === undefined || enabled.includes(featureFlag),
+    ),
+  };
+}
+
 export type LessonOffer =
-  | Readonly<{ outcome: "needsSetup" }>
+  | Readonly<{ outcome: "needsSetup"; definitions: readonly CapabilityDefinition[] }>
   | Readonly<{
       outcome: "ready";
+      modelInvocationPaused: boolean;
       teacher: TeacherAccess;
       capabilities: readonly ResourceAdapterCapability[];
       context: EligibilityContext;
@@ -114,23 +142,24 @@ export type LessonOffer =
 /** The rules every signed-in lesson entry point applies. */
 export async function resolveLessonOffer(
   lesson: LessonContext,
-  teacherId: string,
+  target: ResourceAdapterAuthenticatedTeacher,
   readContext: EligibilityContextReader = readEligibilityContext,
   access: Pick<TeacherAccessResolver, "resolve"> = teacherAccessResolver,
+  flags: CapabilityFlags = getFeatureFlagService(),
 ): Promise<LessonOffer> {
-  const teacher = await access.resolve(teacherId);
+  const [teacher, { modelInvocationPaused, definitions }] = await Promise.all([
+    access.resolve(target.teacherId),
+    flaggedDefinitions(flags, target),
+  ]);
   if (!teacher.onboarded) {
-    return { outcome: "needsSetup" };
+    return { outcome: "needsSetup", definitions };
   }
   const context = await readContext(lesson);
   return {
     outcome: "ready",
+    modelInvocationPaused,
     teacher,
-    capabilities: evaluateCapabilities(
-      Object.values(capabilityDefinitions),
-      context,
-      teacher,
-    ).capabilities,
+    capabilities: evaluateCapabilities(definitions, context, teacher).capabilities,
     context,
   };
 }
@@ -150,16 +179,16 @@ export async function getCapabilities(
   target: ResourceAdapterAuthenticatedTeacher,
   readContext: EligibilityContextReader = readEligibilityContext,
   access: Pick<TeacherAccessResolver, "resolve"> = teacherAccessResolver,
+  flags: CapabilityFlags = getFeatureFlagService(),
 ): Promise<ResourceAdapterCapabilitiesResponse> {
-  const offer = await resolveLessonOffer(lesson, target.teacherId, readContext, access);
+  const offer = await resolveLessonOffer(lesson, target, readContext, access, flags);
   if (offer.outcome === "needsSetup") {
     const context = await readContext(lesson);
     return {
       account: { state: "needsSetup" },
       capabilities: [],
       available: isAvailable(
-        evaluateCapabilities(Object.values(capabilityDefinitions), context, undefined)
-          .capabilities,
+        evaluateCapabilities(offer.definitions, context, undefined).capabilities,
         supportedCapabilityIds,
       ),
       teachingMaterials: teachingMaterialsFor(context),
@@ -181,13 +210,13 @@ export async function getCapabilities(
 export async function hasCapabilities(
   { supportedCapabilityIds, ...lesson }: ResourceAdapterCapabilityAvailabilityRequest,
   readContext: EligibilityContextReader = readEligibilityContext,
+  flags: CapabilityFlags = getFeatureFlagService(),
 ): Promise<ResourceAdapterCapabilityAvailabilityResponse> {
-  const context = await readContext(lesson);
-  const { capabilities } = evaluateCapabilities(
-    Object.values(capabilityDefinitions),
-    context,
-    undefined,
-  );
+  const [context, { definitions }] = await Promise.all([
+    readContext(lesson),
+    flaggedDefinitions(flags, null),
+  ]);
+  const { capabilities } = evaluateCapabilities(definitions, context, undefined);
   return {
     available: isAvailable(capabilities, supportedCapabilityIds),
     teachingMaterials: teachingMaterialsFor(context),

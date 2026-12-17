@@ -133,7 +133,10 @@ const termsStateSchema = z.object({
 const worksheetScaffoldingStateSchema = z.object({
   adaptationId: z.string(),
   modelWorkBlocked: z.nullable(
-    z.object({ kind: z.literal("model_jobs_24h"), retryAt: z.iso.datetime() }),
+    z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("model_jobs_24h"), retryAt: z.iso.datetime() }),
+      z.object({ kind: z.literal("model_invocation_paused") }),
+    ]),
   ),
   resourceDocumentId: z.uuid(),
   downloadAvailability: worksheetDownloadAvailabilitySchema,
@@ -189,6 +192,7 @@ const worksheetScaffoldingStateSchema = z.object({
 const worksheetScaffoldingEntrySchema = z.discriminatedUnion("outcome", [
   z.object({ outcome: z.literal("needsSetup") }),
   z.object({ outcome: z.literal("needsTerms") }),
+  z.object({ outcome: z.literal("modelInvocationPaused") }),
   z.object({
     allowance: limitedTeacherAllowanceSchema,
     outcome: z.literal("needsSpendConfirmation"),

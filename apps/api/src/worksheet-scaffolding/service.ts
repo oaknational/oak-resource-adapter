@@ -9,7 +9,6 @@ import {
   type WorksheetScaffoldingState,
   type WorksheetScaffoldingDismissRequest,
   type WorksheetScaffoldingRetrySuggestionsRequest,
-  type UsageLimitReached,
   type ContentGuidance,
   type WithheldScaffold,
 } from "@oaknational/resource-adapter-contracts/internal";
@@ -175,10 +174,17 @@ async function isSupersededRetryFailure(
 async function enqueueUnlessAlreadyRunning(
   enqueue: WorksheetScaffoldingDependencies["enqueue"],
   ...request: Parameters<WorksheetScaffoldingDependencies["enqueue"]>
-): Promise<UsageLimitReached<"model_jobs_24h"> | null> {
+): Promise<WorksheetScaffoldingState["modelWorkBlocked"]> {
   try {
     const result = await enqueue(...request);
-    return result.outcome === "usageLimitReached" ? result.usageLimit : null;
+    switch (result.outcome) {
+      case "enqueued":
+        return null;
+      case "modelInvocationPaused":
+        return { kind: "model_invocation_paused" };
+      case "usageLimitReached":
+        return result.usageLimit;
+    }
   } catch (error) {
     if (!(error instanceof ConcurrencyConflictError)) {
       throw error;

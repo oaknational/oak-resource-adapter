@@ -16,6 +16,7 @@ locals {
       DATABASE_URL                                       = var.database_url_production
       OPENAI_API_KEY                                     = var.openai_api_key_production
       POSTHOG_API_KEY                                    = var.posthog_api_key_production
+      POSTHOG_SECRET_KEY                                 = var.posthog_secret_key_production
     }
 
     api_preview = {
@@ -24,6 +25,7 @@ locals {
       DATABASE_URL                                       = var.database_url_staging
       OPENAI_API_KEY                                     = var.openai_api_key_staging
       POSTHOG_API_KEY                                    = var.posthog_api_key_staging
+      POSTHOG_SECRET_KEY                                 = var.posthog_secret_key_staging
     }
 
     api_staging = {}
@@ -41,6 +43,7 @@ locals {
       E2E_CLERK_USER_EMAIL                               = var.e2e_clerk_user_email
       OPENAI_API_KEY                                     = var.openai_api_key_development
       POSTHOG_API_KEY                                    = var.posthog_api_key_development
+      POSTHOG_SECRET_KEY                                 = var.posthog_secret_key_development
     }
   }
 

@@ -13,6 +13,16 @@ export const featureFlagCatalogue = {
     owner: "@jbr90",
     default: false,
   },
+  "model-invocation-paused": {
+    purpose: "Stops ORA offering capabilities and starting model jobs.",
+    owner: "@neil-hughes",
+    default: false,
+  },
+  "capabilities-worksheet-scaffolding": {
+    purpose: "Offers worksheet scaffolding to a teacher.",
+    owner: "@neil-hughes",
+    default: false,
+  },
 } as const satisfies Readonly<Record<string, FeatureFlagCatalogueEntry>>;
 
 export type FeatureFlagKey = keyof typeof featureFlagCatalogue;
