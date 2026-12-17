@@ -477,7 +477,6 @@ describe("ResourceDocumentRenderer", () => {
   it("opens a worksheet with the Oak header and rules the title off", () => {
     renderDocument(document);
     const header = screen.getByText("Worksheet").parentElement!;
-    expect(header).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByText("Name:")).not.toBeInTheDocument();
     const title = screen.getByRole("heading", { level: 3, name: "Practice" });
     expect(header.compareDocumentPosition(title)).toBe(

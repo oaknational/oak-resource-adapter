@@ -8,7 +8,6 @@ export function WorksheetHeader() {
       $alignItems="center"
       $gap="spacing-8"
       $justifyContent="flex-end"
-      aria-hidden
     >
       <OakIcon iconHeight="spacing-48" iconName="worksheet" iconWidth="spacing-48" />
       <OakSpan $font="body-3-bold">Worksheet</OakSpan>
