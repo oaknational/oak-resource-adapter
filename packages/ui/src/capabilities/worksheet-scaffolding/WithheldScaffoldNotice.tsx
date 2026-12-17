@@ -6,6 +6,7 @@ import type { WithheldSafetyResult } from "@oaknational/resource-adapter-contrac
 
 import { ScaffoldNotice, type ScaffoldNoticeTone } from "./ScaffoldNotice.js";
 import { ActionRow } from "./styles.js";
+import { SCAFFOLD_UNAVAILABLE_TITLE } from "./workflowStatus.js";
 
 const RESULTS: Readonly<
   Record<WithheldSafetyResult, Readonly<{ reason: string; tone: ScaffoldNoticeTone }>>
@@ -50,7 +51,7 @@ export function WithheldScaffoldNotice({
             </ActionRow>
           )
         }
-        leadIn="We can't show this scaffold"
+        leadIn={SCAFFOLD_UNAVAILABLE_TITLE}
         message={
           keepsEarlierVersion
             ? `${reason} Your earlier version is still here for you to review.`

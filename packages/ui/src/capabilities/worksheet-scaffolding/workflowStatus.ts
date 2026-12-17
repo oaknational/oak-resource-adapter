@@ -109,6 +109,8 @@ function modelJobLimitStatus({
   };
 }
 
+export const SCAFFOLD_UNAVAILABLE_TITLE = "We can't show this scaffold";
+
 const FAILURE_TITLES = {
   "suggestions.apply": "We couldn't apply that scaffold",
   "suggestions.generate": "We couldn't find scaffolds",
@@ -139,7 +141,7 @@ export function failureNotice(
     return {
       message:
         "Something went wrong. Try again, or start again from your original worksheet.",
-      title: "We can't show this scaffold",
+      title: SCAFFOLD_UNAVAILABLE_TITLE,
     };
   }
   if (canTryAgain) {
