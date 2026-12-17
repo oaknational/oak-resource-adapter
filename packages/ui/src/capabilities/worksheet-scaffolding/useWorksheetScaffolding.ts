@@ -43,6 +43,44 @@ function openAction(lessonKey: string, replacing: ReplacementRequest | null): st
   return `${lessonKey}:${replacing?.requestId ?? ""}`;
 }
 
+function observeEntry(
+  entry: WorksheetScaffoldingEntry,
+  replacing: ReplacementRequest | null,
+  analytics: ReturnType<typeof createWorksheetAnalyticsTracker>,
+  track: TrackAnalyticsEvent,
+): void {
+  if (
+    entry.outcome === "needsSpendConfirmation" ||
+    entry.outcome === "usageLimitReached"
+  ) {
+    analytics.observeAllowance(entry.allowance);
+  }
+  if (entry.outcome === "opened" || entry.outcome === "reopened") {
+    const { adaptationId, modelWorkBlocked } = entry.state;
+    const startAgainRefused =
+      replacing !== null && modelWorkBlocked?.kind === "model_invocation_paused";
+    if (!startAgainRefused) {
+      track({
+        name: "Adaptation Started",
+        componentType: "resource_adapter_dialog",
+        adaptationId,
+        accessTier: entry.allowance.tier,
+        startMode: entry.outcome === "opened" ? "new" : "reopened",
+      });
+    }
+    analytics.observeUsageLimit(modelWorkBlocked, {
+      adaptationId,
+      requestAction: "open",
+    });
+  }
+  if (entry.outcome === "usageLimitReached") {
+    analytics.observeUsageLimit(entry.usageLimit, {
+      requestAction: "open",
+      ...(replacing === null ? {} : { adaptationId: replacing.adaptationId }),
+    });
+  }
+}
+
 function useLatestRef<T>(value: T) {
   const ref = useRef(value);
   useEffect(() => {
@@ -194,36 +232,7 @@ export function useWorksheetScaffolding({
           return;
         }
         dispatch({ type: "opened", entry });
-        if (
-          entry.outcome === "needsSpendConfirmation" ||
-          entry.outcome === "usageLimitReached"
-        ) {
-          analytics.observeAllowance(entry.allowance);
-        }
-        if (entry.outcome === "opened" || entry.outcome === "reopened") {
-          const { adaptationId: openedAdaptationId, modelWorkBlocked } = entry.state;
-          const startAgainRefused =
-            replacing !== null && modelWorkBlocked?.kind === "model_invocation_paused";
-          if (!startAgainRefused) {
-            trackRef.current({
-              name: "Adaptation Started",
-              componentType: "resource_adapter_dialog",
-              adaptationId: openedAdaptationId,
-              accessTier: entry.allowance.tier,
-              startMode: entry.outcome === "opened" ? "new" : "reopened",
-            });
-          }
-          analytics.observeUsageLimit(modelWorkBlocked, {
-            adaptationId: openedAdaptationId,
-            requestAction: "open",
-          });
-        }
-        if (entry.outcome === "usageLimitReached") {
-          analytics.observeUsageLimit(entry.usageLimit, {
-            requestAction: "open",
-            ...(replacing === null ? {} : { adaptationId: replacing.adaptationId }),
-          });
-        }
+        observeEntry(entry, replacing, analytics, trackRef.current);
       },
       (error: unknown) => {
         if (cancelled) return;

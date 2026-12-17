@@ -68,6 +68,36 @@ async function createWithinAllowance(
   return rechecked === "unlimited" ? create("unlimited") : created;
 }
 
+async function resumeOrReopen(
+  lesson: WorksheetScaffoldingOpenRequest["lesson"],
+  target: ResourceAdapterAuthenticatedTeacher,
+  dependencies: WorksheetScaffoldingDependencies,
+): Promise<WorksheetScaffoldingEntryOutcome | null> {
+  const recentAdaptationsOfLesson = {
+    capabilityId: CAPABILITY.id,
+    lesson,
+    notBefore: dependencies.resumableCutoff(RESUMABLE_WINDOW_DAYS),
+    teacherId: target.teacherId,
+  };
+  const resumable = await dependencies.repository.findResumableAdaptation(
+    recentAdaptationsOfLesson,
+  );
+  if (resumable !== null) {
+    return {
+      outcome: "resumable",
+      resumable: {
+        adaptationId: resumable.id,
+        pendingScaffoldCount: resumable.pendingScaffoldCount,
+        scaffoldCount: resumable.scaffoldCount,
+        updatedAt: resumable.updatedAt.toISOString(),
+      },
+    };
+  }
+
+  const reopened = await reopen(recentAdaptationsOfLesson, target, dependencies);
+  return reopened === null ? null : { outcome: "reopened", state: reopened };
+}
+
 async function keepWhilePaused(
   adaptationId: string,
   target: ResourceAdapterAuthenticatedTeacher,
@@ -134,30 +164,9 @@ async function enter(
   const { locator } = admission;
 
   if (replacing === undefined) {
-    const recentAdaptationsOfLesson = {
-      capabilityId: CAPABILITY.id,
-      lesson,
-      notBefore: dependencies.resumableCutoff(RESUMABLE_WINDOW_DAYS),
-      teacherId: target.teacherId,
-    };
-    const resumable = await repository.findResumableAdaptation(
-      recentAdaptationsOfLesson,
-    );
-    if (resumable !== null) {
-      return {
-        outcome: "resumable",
-        resumable: {
-          adaptationId: resumable.id,
-          pendingScaffoldCount: resumable.pendingScaffoldCount,
-          scaffoldCount: resumable.scaffoldCount,
-          updatedAt: resumable.updatedAt.toISOString(),
-        },
-      };
-    }
-
-    const reopened = await reopen(recentAdaptationsOfLesson, target, dependencies);
-    if (reopened !== null) {
-      return { outcome: "reopened", state: reopened };
+    const recent = await resumeOrReopen(lesson, target, dependencies);
+    if (recent !== null) {
+      return recent;
     }
   }
 
