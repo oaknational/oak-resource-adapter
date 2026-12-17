@@ -2,6 +2,7 @@ import type {
   SupportLevel,
   TeacherAllowance,
   UsageLimitKind,
+  WithheldSafetyResult,
   WorksheetScaffoldingJobKind,
 } from "@oaknational/resource-adapter-contracts/internal";
 
@@ -109,8 +110,14 @@ export type CapabilityAnalyticsEvent =
   | Readonly<{
       name: "Adapted Resource Downloaded" | "Original Resource Downloaded";
       adaptationId: string;
-      componentType: "download_button" | "download_menu_item";
+      componentType: "download_menu_item";
       format: "docx";
+      lessonSlug: string;
+      subjectSlug: string;
+      keyStageSlug: string;
+      yearGroupSlug: string;
+      /** A list because Avo shares Resource Type with OWA's multi-resource downloads. */
+      resourceType: readonly ["worksheet"];
     }>
   | Readonly<{
       name: "Transformation Preview Displayed";
@@ -119,6 +126,23 @@ export type CapabilityAnalyticsEvent =
       attemptId: string;
       transformationKind: string;
       supportLevel?: SupportLevel;
+    }>
+  | Readonly<{
+      name: "Content Guidance Displayed";
+      componentType: "resource_adapter_dialog";
+      adaptationId: string;
+      attemptId: string;
+      transformationKind: string;
+      moderationCategories: readonly string[];
+    }>
+  | Readonly<{
+      name: "Scaffold Withheld";
+      componentType: "resource_adapter_dialog";
+      adaptationId: string;
+      attemptId: string;
+      transformationKind: string;
+      safetyResult: WithheldSafetyResult;
+      moderationCategories: readonly string[];
     }>
   | (Readonly<{
       name: "Adaptation Request Failed";
@@ -138,6 +162,11 @@ export type CapabilityAnalyticsEvent =
       componentType: "resource_adapter_dialog";
       allowanceLimit: number;
       allowanceRemaining: number;
+    }>
+  | Readonly<{
+      name: "Resource Adapter Terms Accepted";
+      componentType: "accept_terms_button";
+      termsVersion: number;
     }>
   | Readonly<{
       name: "Resource Adapter Closed";
@@ -163,6 +192,7 @@ type LessonAiMenuEvent =
     }>
   | Readonly<{
       name: "Teaching Materials Selected";
+      componentType: "lesson_ai_menu_item";
       teachingMaterialType: TeachingMaterial["analyticsType"];
     }>
   | Readonly<{ name: "About Oak AI Selected"; componentType: "lesson_ai_menu_item" }>

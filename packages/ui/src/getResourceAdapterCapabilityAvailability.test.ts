@@ -9,6 +9,7 @@ const lesson = {
   title: "Adding fractions",
   subjectSlug: "maths",
   keyStageSlug: "ks2",
+  yearGroupSlug: "year-6",
   availableResources: ["worksheet"] as const,
 };
 

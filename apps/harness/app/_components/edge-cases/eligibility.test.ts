@@ -111,6 +111,7 @@ describe("loadEligibility", () => {
   const lesson = {
     availableResources: ["worksheet" as const],
     keyStageSlug: "ks3",
+    yearGroupSlug: "year-7",
     lessonSlug: "latitude-and-longitude",
     programmeSlug: "geography-secondary-ks3",
     subjectSlug: "geography",

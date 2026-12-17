@@ -401,6 +401,7 @@ const requests: ReadonlyArray<readonly [string, z.ZodType, unknown]> = [
         keyStageSlug: "ks2",
         subjectSlug: "english",
         title: "Adopting different perspectives",
+        yearGroupSlug: "year-6",
       },
       teacher: { inCopyrightRegion: true },
     },

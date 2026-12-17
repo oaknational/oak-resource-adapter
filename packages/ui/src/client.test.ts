@@ -38,6 +38,7 @@ describe("createResourceAdapterClient", () => {
       title: "test",
       subjectSlug: "test",
       keyStageSlug: "test",
+      yearGroupSlug: "test",
       availableResources: [],
     });
 
@@ -73,6 +74,7 @@ describe("createResourceAdapterClient", () => {
       title: "test",
       subjectSlug: "test",
       keyStageSlug: "test",
+      yearGroupSlug: "test",
       availableResources: [],
     });
 

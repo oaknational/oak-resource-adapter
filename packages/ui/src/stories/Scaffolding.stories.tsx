@@ -158,6 +158,8 @@ export const WithheldScaffold: Story = {
         suggestions: [sentenceStarterSuggestion],
         withheld: {
           attemptId: "attempt-withheld",
+          kind: "scaffold-add-sentence-starters",
+          moderationCategories: ["u/sensitive-content"],
           safetyResult: "highly-sensitive",
           targetBlockId: "question-1",
         },
@@ -172,6 +174,8 @@ export const WithheldAsToxic: Story = {
       worksheet({
         withheld: {
           attemptId: "attempt-withheld",
+          kind: "scaffold-add-word-bank",
+          moderationCategories: ["t/encourages-harmful-behaviour"],
           safetyResult: "toxic",
           targetBlockId: null,
         },
@@ -186,6 +190,8 @@ export const WithheldKeepingEarlierVersion: Story = {
       ...reviewing,
       withheld: {
         attemptId: "attempt-withheld",
+        kind: "scaffold-add-word-bank",
+        moderationCategories: ["u/sensitive-content"],
         safetyResult: "highly-sensitive",
         targetBlockId: "question-1",
       },
