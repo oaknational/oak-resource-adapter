@@ -1,4 +1,4 @@
-import type { ResourceNode } from "@oaknational/resource-document";
+import type { ResourceDocument, ResourceNode } from "@oaknational/resource-document";
 import { parseResourceDocument } from "@oaknational/resource-document/parse";
 import { strFromU8 } from "fflate";
 import { describe, expect, it, vi } from "vitest";
@@ -824,7 +824,8 @@ describe("DOCX synthetic node semantics", () => {
     const valid = parseResourceDocument(document);
     const before = structuredClone(valid);
     const { files, body } = unpack(await generateDocx(valid, { embedFigures: false }));
-    expect(select(body, "w:tbl").map((table) => rows(table).length)).toEqual([4, 6]);
+    const [, ...responseTables] = select(body, "w:tbl");
+    expect(responseTables.map((table) => rows(table).length)).toEqual([4, 6]);
     for (const bytes of Object.values(files))
       expect(strFromU8(bytes)).not.toMatch(/(?:APPENDED|REPLACEMENT)_ANSWER_SECRET/);
     expect(valid).toEqual(before);
@@ -1242,21 +1243,24 @@ describe("DOCX scaffolds and worksheet styles", () => {
     expect(find(scaffoldStyle, "w:pBdr")).toHaveLength(1);
   });
 
-  it("sizes the title and task headings, and rules off the title", async () => {
-    const { part } = unpack(
-      await generateDocx(worksheetFixture(), { embedFigures: false }),
-    );
-    const style = (id: string) =>
-      find(part("word/styles.xml"), "w:style").filter(
-        (node) => attributes(node)["w:styleId"] === id,
-      );
+  it("sizes the title and task headings, and rules off the title of generic documents only", async () => {
+    const styles = async (document: ResourceDocument) => {
+      const { part } = unpack(await generateDocx(document, { embedFigures: false }));
+      return (id: string) =>
+        find(part("word/styles.xml"), "w:style").filter(
+          (node) => attributes(node)["w:styleId"] === id,
+        );
+    };
+    const worksheet = await styles(worksheetFixture());
+    const generic = await styles(documentWith([]));
 
-    expect(attributes(one(style("Heading1"), "w:sz"))["w:val"]).toBe("36");
-    expect(attributes(one(style("Heading2"), "w:sz"))["w:val"]).toBe("32");
-    expect(attributes(one(style("Heading1"), "w:bottom"))).toMatchObject({
+    expect(attributes(one(worksheet("Heading1"), "w:sz"))["w:val"]).toBe("36");
+    expect(attributes(one(worksheet("Heading2"), "w:sz"))["w:val"]).toBe("32");
+    expect(find(worksheet("Heading1"), "w:pBdr")).toHaveLength(0);
+    expect(attributes(one(generic("Heading1"), "w:bottom"))).toMatchObject({
       "w:val": "single",
       "w:sz": "24",
     });
-    expect(find(style("Heading2"), "w:pBdr")).toHaveLength(0);
+    expect(find(generic("Heading2"), "w:pBdr")).toHaveLength(0);
   });
 });

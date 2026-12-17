@@ -478,6 +478,7 @@ assert.deepEqual(validateResourceDocumentInvariants(document), []);
     "useTermsGate.js",
     "resource-document/ResourceDocumentRenderer.js",
     "resource-document/TaskAccordion.js",
+    "resource-document/WorksheetHeader.js",
     "capabilities/workflowRegistry.js",
     "capabilities/worksheet-scaffolding/WorksheetScaffoldingWorkflow.js",
     "capabilities/worksheet-scaffolding/WorksheetDownload.js",
