@@ -162,6 +162,19 @@ describe("worksheet template", () => {
     expect(running).toEqual(["Calculate 3 × 4\tWorksheet"]);
   });
 
+  it("keeps question headings below a metadata-title Heading 1", async () => {
+    const question = {
+      id: "q1",
+      type: "question" as const,
+      children: [{ ...heading("Inside question"), id: "inner" }, body],
+    };
+    const { blocks } = await exported(worksheetWith([question], "Metadata title"));
+    const styleOf = (value: string) =>
+      paragraphStyle(blocks.find((block) => text(block) === value)!);
+    expect(styleOf("Metadata title")).toBe("Heading1");
+    expect(styleOf("Inside question")).toBe("Heading2");
+  });
+
   it("shows the running header after page one and the licence, page number and logo on every page", async () => {
     const {
       part,

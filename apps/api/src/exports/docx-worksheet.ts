@@ -2,7 +2,6 @@ import type { InlineContent, ResourceDocument } from "@oaknational/resource-docu
 
 import { xmlText } from "./docx-inline";
 import {
-  headingLevel,
   pageProperties,
   type Block,
   type ProfileOutput,
@@ -54,7 +53,8 @@ async function renderWorksheetBody(
     : [worksheetTitleParagraph(worksheetTitle(document))];
   const rest = await renderNodes(document.content.slice(title ? 1 : 0), {
     ...context,
-    parentHeading: title ? headingLevel(0, title.level) : 0,
+    // The title, rendered or generated, is Heading 1; question headings sit below it.
+    parentHeading: 1,
   });
   return [worksheetHeader(), ...titleBlocks, titleUnderlineParagraph(), ...rest];
 }
