@@ -1,7 +1,11 @@
 # Repository instructions
 
 Follow the repository conventions in [docs](docs/README.md), including
-[comments and documentation](docs/COMMENTS_AND_DOCUMENTATION.md).
+[comments and documentation](docs/COMMENTS_AND_DOCUMENTATION.md). Development
+notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); commit and release
+conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+@docs/COMMENTS_AND_DOCUMENTATION.md
 
 ## Validation
 

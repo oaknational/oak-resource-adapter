@@ -27,6 +27,8 @@ updates:
       - dependency-name: "@portabletext/react"
         update-types: ["version-update:semver-major"]
     groups:
+      oak-agent-skills:
+        patterns: ["@oaknational/oak-agent-skills"]
       # Majors arrive as separate PRs, which splits two pairs that must move
       # together: vitest with @vitest/*, and @google-cloud/cloud-sql-connector
       # with google-auth-library. Push the partner's bump onto one PR and close
@@ -36,10 +38,12 @@ updates:
         patterns: ["storybook", "@storybook/*"]
       npm:
         patterns: ["*"]
+        exclude-patterns: ["@oaknational/oak-agent-skills"]
         update-types: [minor, patch]
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
+        exclude-patterns: ["@oaknational/oak-agent-skills"]
 
   - package-ecosystem: github-actions
     # The second entry covers the composite actions' own pinned actions.
