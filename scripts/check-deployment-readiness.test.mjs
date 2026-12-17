@@ -175,6 +175,7 @@ for (const [check, code] of [
   ["moderationConfiguration", "MISSING_MODERATION_API_URL"],
   ["moderationConfiguration", "UNKNOWN_MODERATION_TRANSPORT"],
   ["moderationConfiguration", "DETERMINISTIC_MODERATION_FORBIDDEN"],
+  ["artifactStorage", "ARTIFACT_STORAGE_EMULATOR_HOST_OVERRIDE"],
 ]) {
   test(`allows only the ${check} pairing for ${code}`, async () => {
     const deps = dependencies(() =>

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   POST as postMaterial,
   OPTIONS as materialOptions,
-} from "../../app/dev/oak-material/route";
+} from "../../app/dev/oak-material/route.dev";
 import { getDevLessonMaterial } from "./dev-service";
 vi.mock("./dev-service");
 

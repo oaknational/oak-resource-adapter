@@ -42,12 +42,18 @@ export function createTranscriptSummaryGenerator(
     });
 
     if (result.outcome !== "SUCCESS") {
-      log.error(
-        `Transcript summary unavailable: Reason ${result.outcome}, Details: ${JSON.stringify(result.meta)}`,
-        {
-          report: true,
+      const { invocationId, providerResponseId, usage } = result.meta;
+      log.error(new Error(`Transcript summary unavailable: ${result.outcome}.`), {
+        report: true,
+        fingerprint: ["transcript-summary", result.outcome],
+        context: {
+          invocationId,
+          providerResponseId,
+          inputTokens: usage?.inputTokens,
+          outputTokens: usage?.outputTokens,
+          totalTokens: usage?.totalTokens,
         },
-      );
+      });
       return undefined;
     }
 

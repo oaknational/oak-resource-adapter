@@ -1,7 +1,18 @@
+import { setErrorReporter } from "@oaknational/resource-adapter-logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { claimJob, completeJob, failJob } from "@/jobs/job-repository";
 import { claimJobStep, completeJobStep, failJobStep } from "./job-lifecycle-steps";
+
+vi.mock("workflow", async (original) => ({
+  ...(await original<typeof import("workflow")>()),
+  getStepMetadata: () => ({
+    attempt: 1,
+    maxAttempts: 4,
+    stepId: "step",
+    stepName: "failJobStep",
+  }),
+}));
 
 vi.mock("@/jobs/job-repository", () => ({
   claimJob: vi.fn(),
@@ -50,13 +61,35 @@ describe("job lifecycle steps", () => {
     });
   });
 
+  it("reports unsupported kinds without duplicating failed executor reports", async () => {
+    const report = vi.fn();
+    setErrorReporter(report);
+    await failJobStep("job", "run", {
+      code: "job_execution_failed",
+      message: "Execution failed.",
+    });
+    expect(report).not.toHaveBeenCalled();
+    await failJobStep("job", "run", {
+      code: "unsupported_job_kind",
+      message: "Unsupported kind.",
+    });
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Error),
+      {
+        jobId: "job",
+        workflowRunId: "run",
+      },
+      undefined,
+    );
+  });
+
   it("rejects an invalid failure without touching the repository", async () => {
     await expect(
       failJobStep("job-1", "wrun_test", {
         code: "",
         message: "missing code",
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("validation failed");
 
     expect(failJobMock).not.toHaveBeenCalled();
   });

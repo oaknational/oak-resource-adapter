@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   OPTIONS as moderationOptions,
   POST as postModeration,
-} from "../../app/dev/moderation/moderate/route";
+} from "../../app/dev/moderation/moderate/route.dev";
 import { ModerationNotConfiguredError, runModerationSmokeCase } from "./dev-service";
 
 vi.mock("./dev-service", async (importOriginal) => ({

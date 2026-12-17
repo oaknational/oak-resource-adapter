@@ -1,3 +1,5 @@
+import { raLogger } from "@oaknational/resource-adapter-logger";
+import { isModerationCategory } from "@oaknational/resource-adapter-moderation";
 import {
   contributionIdsInDocument,
   getResourceNodeById,
@@ -5,6 +7,7 @@ import {
 } from "@oaknational/resource-document";
 
 import { createApplicationModelInvoker } from "../ai/application-invoker";
+import { JobInvariantError } from "../jobs/domain";
 import { getJob } from "../jobs/job-repository";
 import type { ScaffoldSubject } from "../moderation/deterministic-moderator";
 import { createApplicationModerator } from "../moderation/moderation-configuration";
@@ -19,7 +22,7 @@ import {
   generateSuggestions,
   suggestionMaterialRequirements,
 } from "../suggestions/service";
-import { resolveApplicationMaterial } from "../transformations/application-material-resolver";
+import { resolveJobMaterial } from "../transformations/application-material-resolver";
 import {
   executeRegisteredTransformation,
   type ResolveTransformationMaterial,
@@ -30,6 +33,7 @@ import {
   type RegisteredTransformationKind,
 } from "../transformations/registry";
 import type { AppliedTransformationSummary } from "../transformations/types";
+import type { TransformationRun } from "../transformations/execute";
 import { removeAdditiveContribution } from "../transformations/remove-additive-contribution";
 import { dismissTransformationsAt } from "../transformations/dismissal";
 import { executeAcceptedDocumentOperation } from "../transformations/operations/execute-document-operation";
@@ -44,6 +48,8 @@ import * as scaffoldingRepository from "./repository";
 import type { GeneratedOutput } from "./repository";
 import { retryTarget } from "./retry-target";
 import { asParams } from "./stored-params";
+
+const log = raLogger("moderation");
 
 const REVISED_RESOURCE = "revised-resource";
 
@@ -92,7 +98,7 @@ const defaultDependencies: WorksheetScaffoldingJobDependencies = {
   readFacts: readLessonFacts,
   readJob: getJob,
   repository: scaffoldingRepository,
-  resolveMaterial: resolveApplicationMaterial,
+  resolveMaterial: resolveJobMaterial,
 };
 
 function lessonOf(
@@ -109,7 +115,9 @@ export async function executeRemoveTransformation(
 ): Promise<void> {
   const job = await dependencies.readJob(jobId);
   if (job?.kind !== removeTransformationJob.kind) {
-    throw new Error("The removal job does not exist or has the wrong kind.");
+    throw new JobInvariantError(
+      "The removal job does not exist or has the wrong kind.",
+    );
   }
   const input = removeTransformationJob.input.parse(job.input);
   await executeAcceptedDocumentOperation({
@@ -129,7 +137,9 @@ export async function executeRemoveTransformation(
           input.contributionId,
         ))
       ) {
-        throw new Error("The contribution is not accepted on this document.");
+        throw new JobInvariantError(
+          "The contribution is not accepted on this document.",
+        );
       }
     },
   });
@@ -138,9 +148,16 @@ export async function executeRemoveTransformation(
 function revisedOutputPosition(kind: RegisteredTransformationKind): number {
   const position = transformationDefinitions[kind].outputs.indexOf(REVISED_RESOURCE);
   if (position < 0) {
-    throw new Error(`${kind} does not produce a revised resource.`);
+    throw new JobInvariantError(`${kind} does not produce a revised resource.`);
   }
   return position;
+}
+
+function appliedOutputs(run: TransformationRun, action: "accepted" | "retried") {
+  if (run.outcome === "APPLIED") return run.outputs;
+
+  const outcome = run.outcome === "UNUSABLE" ? `UNUSABLE (${run.reason})` : run.outcome;
+  throw new JobInvariantError(`The ${action} transformation ended with ${outcome}.`);
 }
 
 async function appliedTransformationHistory(
@@ -169,12 +186,16 @@ export async function executeGenerateSuggestions(
   const { repository } = dependencies;
   const job = await dependencies.readJob(jobId);
   if (job?.kind !== generateSuggestionsJob.kind) {
-    throw new Error("The suggestion job does not exist or has the wrong kind.");
+    throw new JobInvariantError(
+      "The suggestion job does not exist or has the wrong kind.",
+    );
   }
   const input = generateSuggestionsJob.input.parse(job.input);
   const head = await repository.getAdaptationHead(input.adaptationId);
   if (head?.storedDocument.id !== input.resourceDocumentId) {
-    throw new Error("The suggestion job no longer targets the adaptation head.");
+    throw new JobInvariantError(
+      "The suggestion job no longer targets the adaptation head.",
+    );
   }
 
   let attempt = await repository.getAttemptForJob(jobId);
@@ -251,7 +272,9 @@ async function moderateAndStore(
 ): Promise<void> {
   const revised = input.outputs[input.revisedPosition];
   if (revised === undefined) {
-    throw new Error("The transformation did not produce a revised resource.");
+    throw new JobInvariantError(
+      "The transformation did not produce a revised resource.",
+    );
   }
   const moderated = await moderateScaffold(dependencies.createModerator(), {
     adaptationId: input.adaptationId,
@@ -264,6 +287,14 @@ async function moderateAndStore(
     await dependencies.repository.completeWithheldAttempt({
       attemptId: input.attemptId,
       moderation: moderated.moderation,
+    });
+    const { result, categories } = moderated.moderation;
+    const known = categories.filter(isModerationCategory);
+    log.warn("Scaffold withheld by moderation", {
+      attemptId: input.attemptId,
+      result,
+      categories: known,
+      unrecognisedCategoryCount: categories.length - known.length,
     });
     return;
   }
@@ -298,14 +329,16 @@ async function resolveAcceptedSuggestion(
 
   const head = await repository.getAdaptationHead(input.adaptationId);
   if (head === null) {
-    throw new Error("The worksheet scaffolding adaptation does not exist.");
+    throw new JobInvariantError("The worksheet scaffolding adaptation does not exist.");
   }
   const suggestion = await repository.getOpenSuggestion(
     input.suggestionId,
     head.storedDocument.id,
   );
   if (suggestion === null || !isRegisteredTransformationKind(suggestion.kind)) {
-    throw new Error("The suggestion is unavailable or has an unknown transformation.");
+    throw new JobInvariantError(
+      "The suggestion is unavailable or has an unknown transformation.",
+    );
   }
 
   return repository.acceptSuggestion({
@@ -325,7 +358,7 @@ export async function executeApplySuggestion(
   const { repository } = dependencies;
   const job = await dependencies.readJob(jobId);
   if (job?.kind !== applySuggestionJob.kind) {
-    throw new Error(
+    throw new JobInvariantError(
       "The suggestion application job does not exist or has the wrong kind.",
     );
   }
@@ -338,7 +371,9 @@ export async function executeApplySuggestion(
     !isRegisteredTransformationKind(transformation.kind) ||
     suggestion.kind !== transformation.kind
   ) {
-    throw new Error("The accepted suggestion does not match this application job.");
+    throw new JobInvariantError(
+      "The accepted suggestion does not match this application job.",
+    );
   }
   const params = transformationDefinitions[transformation.kind].params.parse(
     asParams(transformation.params),
@@ -364,16 +399,13 @@ export async function executeApplySuggestion(
       resolveMaterial: dependencies.resolveMaterial,
     },
   );
-  if (run.outcome !== "APPLIED") {
-    throw new Error(`The accepted transformation ended with ${run.outcome}.`);
-  }
 
   await moderateAndStore(dependencies, {
     adaptationId: input.adaptationId,
     attemptId: attempt.id,
     contributionId: transformation.id,
     expectedHeadId: sourceDocument.id,
-    outputs: run.outputs,
+    outputs: appliedOutputs(run, "accepted"),
     revisedPosition,
     subject: {
       attemptNumber: attempt.attemptNumber,
@@ -391,7 +423,7 @@ export async function executeRetryTransformation(
   const job = await dependencies.readJob(jobId);
 
   if (job?.kind !== retryTransformationJob.kind) {
-    throw new Error("The retry job does not exist or has the wrong kind.");
+    throw new JobInvariantError("The retry job does not exist or has the wrong kind.");
   }
   const input = retryTransformationJob.input.parse(job.input);
   const existingAttempt = await repository.getAttemptForJob(jobId);
@@ -403,7 +435,7 @@ export async function executeRetryTransformation(
   }
   const head = await repository.getAdaptationHead(input.adaptationId);
   if (head?.storedDocument.id !== input.resourceDocumentId) {
-    throw new Error("The retry no longer targets the adaptation head.");
+    throw new JobInvariantError("The retry no longer targets the adaptation head.");
   }
   const target = await retryTarget(repository, {
     adaptationId: input.adaptationId,
@@ -412,11 +444,13 @@ export async function executeRetryTransformation(
     pending: await repository.getPendingReview(head.storedDocument.id),
   });
   if (target === null) {
-    throw new Error("The retry no longer targets a transformation it can rerun.");
+    throw new JobInvariantError(
+      "The retry no longer targets a transformation it can rerun.",
+    );
   }
   const { pendingAttemptId, transformation } = target;
   if (!isRegisteredTransformationKind(transformation.kind)) {
-    throw new Error("The retry targets an unknown transformation.");
+    throw new JobInvariantError("The retry targets an unknown transformation.");
   }
 
   const attempt =
@@ -429,7 +463,7 @@ export async function executeRetryTransformation(
     transformation.id,
   );
   if (sourceDocument === null) {
-    throw new Error("The transformation input for the retry is missing.");
+    throw new JobInvariantError("The transformation input for the retry is missing.");
   }
 
   const params = transformationDefinitions[transformation.kind].params.parse(
@@ -451,9 +485,6 @@ export async function executeRetryTransformation(
       resolveMaterial: dependencies.resolveMaterial,
     },
   );
-  if (run.outcome !== "APPLIED") {
-    throw new Error(`The retried transformation ended with ${run.outcome}.`);
-  }
 
   await moderateAndStore(dependencies, {
     adaptationId: input.adaptationId,
@@ -463,7 +494,7 @@ export async function executeRetryTransformation(
     ...(pendingAttemptId === undefined
       ? {}
       : { expectedPendingAttemptId: pendingAttemptId }),
-    outputs: run.outputs,
+    outputs: appliedOutputs(run, "retried"),
     revisedPosition,
     subject: {
       attemptNumber: attempt.attemptNumber,
@@ -479,7 +510,9 @@ export async function executeDismissTransformations(
 ): Promise<void> {
   const job = await dependencies.readJob(jobId);
   if (job?.kind !== dismissTransformationsJob.kind) {
-    throw new Error("The dismissal job does not exist or has the wrong kind.");
+    throw new JobInvariantError(
+      "The dismissal job does not exist or has the wrong kind.",
+    );
   }
   const input = dismissTransformationsJob.input.parse(job.input);
   await executeAcceptedDocumentOperation({
@@ -497,7 +530,9 @@ export async function executeDismissTransformations(
         input.targetBlockId !== null &&
         getResourceNodeById(document, input.targetBlockId) === undefined
       ) {
-        throw new Error("The dismissal target is not present in this document.");
+        throw new JobInvariantError(
+          "The dismissal target is not present in this document.",
+        );
       }
     },
   });

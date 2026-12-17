@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { raLogger } from "@oaknational/resource-adapter-logger";
+import { raLogger, redactedError } from "@oaknational/resource-adapter-logger";
 import {
   isArtifactNotFound,
   readArtifact,
@@ -88,8 +88,16 @@ export async function downloadArtifact(
             } else controller.enqueue(chunk.value);
           } catch (error) {
             cleanup();
-            if (!request.signal.aborted) log.error(error, { report: true });
-            controller.error(error);
+            const failure = redactedError(
+              error,
+              new Error("Artifact download stream failed."),
+            );
+            if (!request.signal.aborted)
+              log.error(failure, {
+                report: true,
+                context: { artifactId: artifact.id },
+              });
+            controller.error(failure);
           }
         },
         async cancel(reason) {
@@ -112,7 +120,10 @@ export async function downloadArtifact(
     stream?.destroy();
     if (isArtifactNotFound(error))
       return Response.json({ error: "Not found" }, { status: 404, headers });
-    if (!request.signal.aborted) log.error(error, { report: true });
+    if (!request.signal.aborted)
+      log.error(redactedError(error, new Error("Could not open artifact download.")), {
+        report: true,
+      });
     return Response.json(
       { error: "The file could not be downloaded." },
       { status: 500, headers },

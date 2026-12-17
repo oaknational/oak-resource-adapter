@@ -50,8 +50,8 @@ its group:
 | `FAILED` outcome    | n/a                 | The job step throws, Workflow retries it, then the job fails with Try again |
 
 The result and the codes are stored on `transformation_attempts`. A scaffold
-with no text throws rather than passing. Neither the text nor the service's
-reply is logged or put in an error message.
+with no text fails before the service call. Keep the text and the raw reply
+out of logs and error messages.
 
 ### Deterministic moderation
 

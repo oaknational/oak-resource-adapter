@@ -67,8 +67,10 @@ const CalloutLabels = {
 type ContentHeadingLevel = 3 | 4 | 5 | 6;
 type ParentHeadingLevel = 2 | ContentHeadingLevel;
 
-function assertNever(value: never): never {
-  throw new Error(`Unsupported resource node type: ${JSON.stringify(value)}`);
+/** The node's content may reach the host's error reporting, so only its type is named. */
+function unsupportedNode(node: never): never {
+  const { type } = node as { type?: unknown };
+  throw new Error(`Unsupported resource node type: ${String(type)}`);
 }
 
 function inlineText(content: InlineContent): string {
@@ -468,7 +470,7 @@ export function ResourceNodeRenderer({
         </Notice>
       );
     default:
-      return assertNever(node);
+      return unsupportedNode(node);
   }
 }
 

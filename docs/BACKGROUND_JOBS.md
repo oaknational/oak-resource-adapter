@@ -43,7 +43,7 @@ A job that invokes a model counts towards its teacher's rolling allowance:
 `USAGE_LIMIT_MODEL_JOBS_PER_24H` jobs in a rolling 24 hours, or 100 when unset. The
 limit is checked only when an enqueue would insert a row, so a replay or a
 request that collides with running work is never refused. A refused enqueue
-writes nothing and returns `usageLimitReached`, which the worksheet state carries as
+writes no job and returns `usageLimitReached`, which the worksheet state carries as
 `modelWorkBlocked`. Its `kind` identifies the policy (`model_jobs_24h`) and
 `retryAt` is when another job may fit, not when the whole allowance resets.
 A teacher can have their own limit in place of the default: see
@@ -68,10 +68,10 @@ in [database](DATABASE.md).
 3. Register the definition in `registry.ts`. The `kind` remains a string in
    PostgreSQL while the registry gives application code a discriminated union.
 4. Add its executor to the typed map in `workflows/run-job.ts`.
-5. Put work with side effects in `"use step"` functions. Steps can represent a
-   real pipeline; they do not require child job rows. External writes must use
-   an idempotency key that remains stable across retries (normally Workflow's
-   step ID).
+5. Put work with side effects in `"use step"` functions and wrap each step's
+   body in `withStepFailureReporting(jobId, ...)`.
+   Steps can represent a real pipeline without child job rows. External writes
+   must use an idempotency key stable across retries (normally the step ID).
 6. Persist durable output in its proper domain table and relationship.
 
 Unknown kinds fail safely rather than being guessed or silently accepted.
@@ -101,4 +101,5 @@ when that contract is designed.
 
 Every route under `/dev` returns 404 unless `ENABLE_DEV_ROUTES` is `1`, `true`,
 `yes` or `on`, so the smoke test above needs it in your `.env`. Anything else,
-including `0` and `false`, leaves them closed.
+including `0` and `false`, leaves them closed. Production builds leave the routes
+out, and a production deployment refuses them whatever the flag says.

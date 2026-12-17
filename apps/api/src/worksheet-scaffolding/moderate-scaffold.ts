@@ -1,6 +1,7 @@
 import {
   isWithheldSafetyResult,
   safetyResultOf,
+  type ModerationFailureReason,
 } from "@oaknational/resource-adapter-moderation";
 import {
   contributedNodes,
@@ -8,11 +9,21 @@ import {
   type ResourceDocument,
 } from "@oaknational/resource-document";
 
+import { JobInvariantError } from "../jobs/domain";
 import type {
   ScaffoldModerator,
   ScaffoldSubject,
 } from "../moderation/deterministic-moderator";
 import type { ShownModeration, WithheldModeration } from "./repository";
+
+export class ScaffoldModerationError extends Error {
+  readonly reason: ModerationFailureReason;
+
+  constructor(reason: ModerationFailureReason) {
+    super(`Moderating the generated scaffold failed: ${reason}.`);
+    this.reason = reason;
+  }
+}
 
 export type ScaffoldModeration =
   | Readonly<{ shown: true; moderation: ShownModeration }>
@@ -38,7 +49,7 @@ export async function moderateScaffold(
     input.document.assets,
   );
   if (content === "") {
-    throw new Error("The generated scaffold has no text to moderate.");
+    throw new JobInvariantError("The generated scaffold has no text to moderate.");
   }
 
   const outcome = await moderator.moderate({
@@ -47,7 +58,7 @@ export async function moderateScaffold(
     subject: input.subject,
   });
   if (outcome.outcome === "FAILED") {
-    throw new Error(`Moderating the generated scaffold failed: ${outcome.reason}.`);
+    throw new ScaffoldModerationError(outcome.reason);
   }
 
   const result = safetyResultOf(outcome);

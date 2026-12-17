@@ -1187,9 +1187,8 @@ describeWithDatabase("worksheet scaffolding repository integration", () => {
         findResumableAdaptation(resumableQuery(teacherId)),
       ).resolves.toBeNull();
       expect(consoleError).toHaveBeenCalledWith(
-        expect.objectContaining({
-          cause: expect.objectContaining({ code: "invalid_document" }),
-        }),
+        new Error("Adaptation cannot be resumed."),
+        { adaptationId, code: "invalid_document" },
       );
       consoleError.mockRestore();
     });

@@ -58,7 +58,8 @@ failed API build never leaves the staging harness pointing at it.
 
 1. Applies migrations to the production database.
 2. Deploys with `--skip-domain`, so the deployment exists but holds no traffic.
-3. Checks `/health`, `/health/ready`, and a tRPC probe that must answer 412.
+3. Checks `/health`, `/health/ready`, a tRPC probe that must answer 412, and a
+   `/dev` route that must answer 404.
 4. Promotes it onto the production domain.
 
 A failure at any point leaves the live deployment untouched. The project also

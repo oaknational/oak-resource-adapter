@@ -1,10 +1,9 @@
-/** Set together or not at all; the presence of the provider selects this path. */
 export type FederatedIdentity = {
+  projectId: string;
   serviceAccount: string;
   workloadIdentityProvider: string;
 };
 
-/** `incomplete` is a provider with no account to impersonate. */
 export type IdentityConfiguration =
   | { kind: "application-default" }
   | { kind: "federated"; identity: FederatedIdentity }
@@ -14,6 +13,11 @@ export function readBucketName(): string | null {
   return process.env.RESOURCE_ARTIFACTS_BUCKET?.trim() || null;
 }
 
+// The SDK honours this override even when the client has real credentials.
+export function hasStorageEmulatorHost(): boolean {
+  return process.env.STORAGE_EMULATOR_HOST !== undefined;
+}
+
 export function readIdentityConfiguration(): IdentityConfiguration {
   const workloadIdentityProvider = process.env.GCP_WORKLOAD_IDENTITY_PROVIDER?.trim();
 
@@ -21,30 +25,32 @@ export function readIdentityConfiguration(): IdentityConfiguration {
     return { kind: "application-default" };
   }
 
-  const serviceAccount = process.env.GCP_SERVICE_ACCOUNT?.trim();
+  const serviceAccount = process.env.GCP_SERVICE_ACCOUNT?.trim() ?? "";
+  const projectId = /^[^@\s]+@([a-z][a-z\d-]*)\.iam\.gserviceaccount\.com$/.exec(
+    serviceAccount,
+  )?.[1];
 
-  if (!serviceAccount) {
+  if (!projectId) {
     return { kind: "incomplete" };
   }
 
   return {
     kind: "federated",
-    identity: { serviceAccount, workloadIdentityProvider },
+    identity: { projectId, serviceAccount, workloadIdentityProvider },
   };
 }
 
 /**
  * Returns null where application default credentials apply, which is locally.
  *
- * @throws when a provider is set with no account to impersonate.
+ * @throws when a provider is set without an account that names its project.
  */
 export function readFederatedIdentity(): FederatedIdentity | null {
   const configuration = readIdentityConfiguration();
 
   if (configuration.kind === "incomplete") {
     throw new Error(
-      "GCP_SERVICE_ACCOUNT is required when GCP_WORKLOAD_IDENTITY_PROVIDER is set. " +
-        "Impersonating a service account by OIDC needs both.",
+      "GCP_SERVICE_ACCOUNT must be a service account email of the form NAME@PROJECT_ID.iam.gserviceaccount.com.",
     );
   }
 

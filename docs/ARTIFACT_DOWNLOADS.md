@@ -47,7 +47,8 @@ against [fake-gcs-server](https://github.com/fsouza/fake-gcs-server) 1.56.1. CI 
 it on port 4443 and creates `resource-adapter-e2e`. To use an equivalent local
 emulator, set `RESOURCE_ARTIFACTS_EMULATOR_ORIGIN=http://127.0.0.1:4443` and
 `RESOURCE_ARTIFACTS_BUCKET=resource-adapter-e2e` on both the API and browser test
-processes.
+processes. Leave `STORAGE_EMULATOR_HOST` unset. The SDK can send credentials
+to that endpoint.
 
 ## The shared download fixture
 
@@ -59,8 +60,8 @@ prefix and its database records from any cleanup:
 ```
 
 `pnpm db:seed:dev` ([database](DATABASE.md#commands)) restores the local database
-records against the existing object and never writes to the bucket. It needs GCP
-application-default credentials (`gcloud auth application-default login`), plus
+records against the existing object and never writes to the bucket. It needs
+[local storage credentials and a project ID](DEVELOPMENT.md#local-storage), plus
 `RESOURCE_ARTIFACT_DOWNLOAD_FIXTURE_ID`, `CLERK_SECRET_KEY` and
 `E2E_CLERK_USER_EMAIL` to resolve the owning teacher. A conflicting ID, owner or
 file is an error rather than an overwrite.

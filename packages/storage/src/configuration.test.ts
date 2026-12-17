@@ -43,7 +43,11 @@ describe("readIdentityConfiguration", () => {
 
     expect(readIdentityConfiguration()).toEqual({
       kind: "federated",
-      identity: { serviceAccount, workloadIdentityProvider: provider },
+      identity: {
+        projectId: "oak",
+        serviceAccount,
+        workloadIdentityProvider: provider,
+      },
     });
   });
 

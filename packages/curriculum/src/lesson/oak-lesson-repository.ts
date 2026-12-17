@@ -7,7 +7,8 @@ import {
   type ResolvedOakCurriculumConfig,
 } from "../config.js";
 import { distinctSorted } from "../distinct-sorted.js";
-import { CurriculumError, toCurriculumError } from "../errors.js";
+import { curriculumErrorForLog, toCurriculumError } from "../diagnostics.js";
+import { CurriculumError } from "../errors.js";
 import { executeHasuraQuery } from "../hasura.js";
 import { lessonNotFound, validateLessonIdentity } from "./lesson-identity.js";
 import {
@@ -52,6 +53,7 @@ const eligibilityFactsResponseSchema = z.object({
 
 export function createOakLessonRepository(
   config: OakCurriculumConfig,
+  { reportFailures = true } = {},
 ): LessonRepository {
   const resolvedConfig = resolveOakCurriculumConfig(config);
 
@@ -63,8 +65,13 @@ export function createOakLessonRepository(
         return await fetchLesson(resolvedConfig, identity);
       } catch (error) {
         const curriculumError = toCurriculumError(error);
-        if (curriculumError.code !== "not-found") {
-          log.error({ identity, error: curriculumError }, { report: true });
+        if (reportFailures && curriculumError.code !== "not-found") {
+          const { lessonSlug, programmeSlug } = identity;
+          log.error(curriculumErrorForLog(curriculumError), {
+            report: true,
+            context: { lessonSlug, programmeSlug, ...curriculumError.diagnostics },
+            fingerprint: ["curriculum", curriculumError.code],
+          });
         }
         throw curriculumError;
       }
@@ -165,10 +172,11 @@ export function createOakLessonEligibilityFactsReader(config: OakCurriculumConfi
         return null;
       }
       if (new Set(data.restrictionLevels.map((row) => JSON.stringify(row))).size > 1) {
-        log.warn(
-          { identity, rows: data.restrictionLevels },
-          "restriction rows disagree",
-        );
+        log.warn("Restriction rows disagree", {
+          lessonSlug: identity.lessonSlug,
+          programmeSlug: identity.programmeSlug,
+          rowCount: data.restrictionLevels.length,
+        });
       }
       return {
         lessonUid: requestedProgrammeRow.lesson_uid,

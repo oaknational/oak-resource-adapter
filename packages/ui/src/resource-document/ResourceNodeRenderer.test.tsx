@@ -105,6 +105,16 @@ describe("vocabulary renderer coverage", () => {
         ).toBeNull();
     },
   );
+  it("names only the type of a node it cannot render, never its content", () => {
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const node = { id: "new", type: "fromTheFuture", text: "Generated scaffold" };
+
+    expect(() => renderNode(node as unknown as ResourceNode)).toThrow(
+      new Error("Unsupported resource node type: fromTheFuture"),
+    );
+    expect(JSON.stringify(errors.mock.calls)).not.toContain(node.text);
+  });
+
   it("gives a table real header cells and labels its answer blanks", () => {
     renderNode(examples.table);
     expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(

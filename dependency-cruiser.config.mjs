@@ -210,6 +210,8 @@ export default {
           "[.](?:spec|test)[.](?:[cm]?[jt]s|[jt]sx)$",
           "[.]test-support[.](?:[cm]?[jt]s|[jt]sx)$",
           "[.]d[.]ts$",
+          "[.]stories[.]tsx$",
+          "^packages/ui/src/stories/",
         ],
       },
       to: {
