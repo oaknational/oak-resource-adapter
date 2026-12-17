@@ -1230,7 +1230,11 @@ describe("accepting a suggestion", () => {
 
     await expect(
       enqueueSuggestionApplication(
-        { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          suggestionId: SUGGESTION_ID,
+        },
         teacher,
         dependencies,
       ),
@@ -1247,7 +1251,11 @@ describe("accepting a suggestion", () => {
 
     await expect(
       enqueueSuggestionApplication(
-        { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          suggestionId: SUGGESTION_ID,
+        },
         teacher,
         dependencies,
       ),
@@ -1265,7 +1273,11 @@ describe("accepting a suggestion", () => {
     });
 
     await enqueueSuggestionApplication(
-      { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        suggestionId: SUGGESTION_ID,
+      },
       teacher,
       dependencies,
     );
@@ -1273,7 +1285,7 @@ describe("accepting a suggestion", () => {
     expect(dependencies.enqueue).toHaveBeenCalledWith(
       expect.objectContaining({
         idempotencyKey: expect.stringMatching(
-          new RegExp(`^apply:${SUGGESTION_ID}:1:[\\w-]{16}$`),
+          new RegExp(`^apply:${SUGGESTION_ID}:1:[\\w-]{16}:${REQUEST_ID}$`),
         ),
       }),
     );
@@ -1283,7 +1295,11 @@ describe("accepting a suggestion", () => {
     const dependencies = stubDependencies();
 
     await enqueueSuggestionApplication(
-      { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        suggestionId: SUGGESTION_ID,
+      },
       teacher,
       dependencies,
     );
@@ -1292,7 +1308,7 @@ describe("accepting a suggestion", () => {
       expect.objectContaining({
         concurrencyKey: `adaptation:${ADAPTATION_ID}:head:${DOCUMENT_ID}`,
         idempotencyKey: expect.stringMatching(
-          new RegExp(`^apply:${SUGGESTION_ID}:0:[\\w-]{16}$`),
+          new RegExp(`^apply:${SUGGESTION_ID}:0:[\\w-]{16}:${REQUEST_ID}$`),
         ),
         input: expect.objectContaining({ resourceDocumentId: DOCUMENT_ID }),
       }),
@@ -1303,13 +1319,18 @@ describe("accepting a suggestion", () => {
     const dependencies = stubDependencies();
 
     await enqueueSuggestionApplication(
-      { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        suggestionId: SUGGESTION_ID,
+      },
       teacher,
       dependencies,
     );
     await enqueueSuggestionApplication(
       {
         adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
         params: { supportLevel: "low" },
         suggestionId: SUGGESTION_ID,
       },
@@ -1327,7 +1348,11 @@ describe("accepting a suggestion", () => {
     const dependencies = stubDependencies();
 
     await enqueueSuggestionApplication(
-      { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        suggestionId: SUGGESTION_ID,
+      },
       teacher,
       dependencies,
     );
@@ -1339,7 +1364,11 @@ describe("accepting a suggestion", () => {
     const dependencies = stubDependencies();
 
     await enqueueSuggestionApplication(
-      { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        suggestionId: SUGGESTION_ID,
+      },
       teacher,
       dependencies,
     );
@@ -1358,6 +1387,7 @@ describe("accepting a suggestion", () => {
       enqueueSuggestionApplication(
         {
           adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
           params: { supportLevel: "enormous" },
           suggestionId: SUGGESTION_ID,
         },
@@ -1385,6 +1415,7 @@ describe("accepting a suggestion", () => {
       enqueueSuggestionApplication(
         {
           adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
           params: { supportLevel: "mid" },
           suggestionId: SUGGESTION_ID,
         },
@@ -1490,7 +1521,11 @@ describe("model work refused at a usage limit", () => {
 
     await expect(
       enqueueSuggestionApplication(
-        { adaptationId: ADAPTATION_ID, suggestionId: SUGGESTION_ID },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          suggestionId: SUGGESTION_ID,
+        },
         teacher,
         dependencies,
       ),
@@ -1760,14 +1795,18 @@ describe("reviewing an applied scaffold", () => {
     });
 
     const state = await enqueueWorksheetScaffoldingRemoval(
-      { adaptationId: ADAPTATION_ID, contributionId: TRANSFORMATION_ID },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        contributionId: TRANSFORMATION_ID,
+      },
       teacher,
       dependencies,
     );
 
     expect(dependencies.enqueue).toHaveBeenCalledWith({
       concurrencyKey: `adaptation:${ADAPTATION_ID}:head:${DOCUMENT_ID}`,
-      idempotencyKey: `remove:${DOCUMENT_ID}:${TRANSFORMATION_ID}`,
+      idempotencyKey: `remove:${DOCUMENT_ID}:${TRANSFORMATION_ID}:${REQUEST_ID}`,
       input: {
         adaptationId: ADAPTATION_ID,
         contributionId: TRANSFORMATION_ID,
@@ -1786,14 +1825,18 @@ describe("reviewing an applied scaffold", () => {
     const dependencies = stubDependencies();
 
     await enqueueWorksheetScaffoldingDismissal(
-      { adaptationId: ADAPTATION_ID, targetBlockId: question.id },
+      {
+        adaptationId: ADAPTATION_ID,
+        requestId: REQUEST_ID,
+        targetBlockId: question.id,
+      },
       teacher,
       dependencies,
     );
 
     expect(dependencies.enqueue).toHaveBeenCalledWith({
       concurrencyKey: `adaptation:${ADAPTATION_ID}:head:${DOCUMENT_ID}`,
-      idempotencyKey: `dismiss:${DOCUMENT_ID}:${question.id}`,
+      idempotencyKey: `dismiss:${DOCUMENT_ID}:${REQUEST_ID}`,
       input: {
         adaptationId: ADAPTATION_ID,
         resourceDocumentId: DOCUMENT_ID,
@@ -1873,7 +1916,11 @@ describe("reviewing an applied scaffold", () => {
 
     await expect(
       enqueueWorksheetScaffoldingRemoval(
-        { adaptationId: ADAPTATION_ID, contributionId: TRANSFORMATION_ID },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          contributionId: TRANSFORMATION_ID,
+        },
         teacher,
         dependencies,
       ),
@@ -1892,7 +1939,11 @@ describe("reviewing an applied scaffold", () => {
 
     await expect(
       enqueueWorksheetScaffoldingRemoval(
-        { adaptationId: ADAPTATION_ID, contributionId: TRANSFORMATION_ID },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          contributionId: TRANSFORMATION_ID,
+        },
         teacher,
         dependencies,
       ),
@@ -1911,7 +1962,11 @@ describe("reviewing an applied scaffold", () => {
 
     await expect(
       enqueueWorksheetScaffoldingRemoval(
-        { adaptationId: ADAPTATION_ID, contributionId: TRANSFORMATION_ID },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          contributionId: TRANSFORMATION_ID,
+        },
         teacher,
         dependencies,
       ),
@@ -1923,7 +1978,7 @@ describe("reviewing an applied scaffold", () => {
     const dependencies = stubDependencies();
 
     await enqueueWorksheetScaffoldingDismissal(
-      { adaptationId: ADAPTATION_ID, targetBlockId: null },
+      { adaptationId: ADAPTATION_ID, requestId: REQUEST_ID, targetBlockId: null },
       teacher,
       dependencies,
     );
@@ -1948,7 +2003,7 @@ describe("reviewing an applied scaffold", () => {
 
     await expect(
       enqueueWorksheetScaffoldingDismissal(
-        { adaptationId: ADAPTATION_ID, targetBlockId: null },
+        { adaptationId: ADAPTATION_ID, requestId: REQUEST_ID, targetBlockId: null },
         teacher,
         dependencies,
       ),
@@ -1988,7 +2043,11 @@ describe("reviewing an applied scaffold", () => {
 
     await expect(
       enqueueWorksheetScaffoldingDismissal(
-        { adaptationId: ADAPTATION_ID, targetBlockId: "missing" },
+        {
+          adaptationId: ADAPTATION_ID,
+          requestId: REQUEST_ID,
+          targetBlockId: "missing",
+        },
         teacher,
         dependencies,
       ),

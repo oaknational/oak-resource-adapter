@@ -1,5 +1,7 @@
 import {
   getDatabaseClient,
+  JobStatus,
+  jobs,
   resourceDocuments,
   suggestedTransformations,
   transformationAttempts,
@@ -10,9 +12,11 @@ import type {
   SafetyResult,
   WithheldSafetyResult,
 } from "@oaknational/resource-adapter-moderation";
-import { and, eq, isNotNull, isNull, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, type SQLWrapper } from "drizzle-orm";
 import type { ResourceDocument } from "@oaknational/resource-document";
 import { parseResourceDocument } from "@oaknational/resource-document/parse";
+
+import { JobNotRunningError } from "../../jobs/job-repository";
 
 export const PRIMARY_SOURCE = "primary_source";
 
@@ -50,14 +54,45 @@ export function moderationColumns(moderation: AttemptModeration | undefined) {
       };
 }
 
-export function markAttemptComplete(
+/**
+ * Locks the attempt's job row until the transaction ends and throws unless it is
+ * still running, so a run that outlives its deadline writes nothing. The lock
+ * makes a concurrent time-out wait rather than interleave with the write.
+ */
+export async function lockRunningJob(
+  transaction: Transaction,
+  attemptId: string,
+): Promise<void> {
+  // Not a join with `{ of: jobs }`: Postgres rejects Drizzle's schema-qualified OF.
+  const [row] = await transaction
+    .select({ status: jobs.status })
+    .from(jobs)
+    .where(
+      inArray(
+        jobs.id,
+        transaction
+          .select({ jobId: transformationAttempts.jobId })
+          .from(transformationAttempts)
+          .where(eq(transformationAttempts.id, attemptId)),
+      ),
+    )
+    .for("update");
+  if (row?.status !== JobStatus.RUNNING) {
+    throw new JobNotRunningError(
+      `The job for attempt ${attemptId} is no longer running.`,
+    );
+  }
+}
+
+export async function markAttemptComplete(
   transaction: Transaction,
   attemptId: string,
   review: "accepted" | "pending" = "pending",
   moderation?: ShownModeration,
-) {
+): Promise<void> {
+  await lockRunningJob(transaction, attemptId);
   const completedAt = new Date();
-  return transaction
+  await transaction
     .update(transformationAttempts)
     .set({
       completedAt,

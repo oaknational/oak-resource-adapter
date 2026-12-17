@@ -577,6 +577,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
       apiBaseUrl,
       getToken: expect.any(Function),
       params: { supportLevel: "low" },
+      requestId: expect.any(String),
       suggestionId: "suggestion-1",
     });
   });
@@ -845,6 +846,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
       adaptationId: "adaptation-1",
       apiBaseUrl,
       getToken: expect.any(Function),
+      requestId: expect.any(String),
       targetBlockId: "question-1",
     });
   });
@@ -1781,6 +1783,7 @@ describe("WorksheetScaffoldingWorkflow", () => {
       apiBaseUrl,
       contributionId: "contribution-1",
       getToken: expect.any(Function),
+      requestId: expect.any(String),
     });
     expect(await screen.findByText("Removing scaffold")).toBeVisible();
   });

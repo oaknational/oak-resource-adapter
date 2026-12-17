@@ -463,7 +463,7 @@ export async function enqueueSuggestionApplication(
   );
 
   return enqueueOnHead(head, input, target, dependencies, {
-    idempotencyKey: applicationJobKey(suggestion, params),
+    idempotencyKey: applicationJobKey(suggestion, params, input.requestId),
     input: {
       adaptationId: input.adaptationId,
       params,
@@ -588,7 +588,11 @@ export async function enqueueWorksheetScaffoldingRemoval(
     return null;
   }
   return enqueueOnHead(head, input, target, dependencies, {
-    idempotencyKey: removalJobKey(head.storedDocument.id, input.contributionId),
+    idempotencyKey: removalJobKey(
+      head.storedDocument.id,
+      input.contributionId,
+      input.requestId,
+    ),
     input: {
       adaptationId: input.adaptationId,
       contributionId: input.contributionId,
@@ -614,7 +618,7 @@ export async function enqueueWorksheetScaffoldingDismissal(
     return null;
   }
   return enqueueOnHead(head, input, target, dependencies, {
-    idempotencyKey: dismissalJobKey(head.storedDocument.id, input.targetBlockId),
+    idempotencyKey: dismissalJobKey(head.storedDocument.id, input.requestId),
     input: {
       adaptationId: input.adaptationId,
       resourceDocumentId: head.storedDocument.id,

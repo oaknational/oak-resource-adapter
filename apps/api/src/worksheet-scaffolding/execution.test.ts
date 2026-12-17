@@ -17,17 +17,17 @@ import {
   NEXT_DOCUMENT_ID,
   SUGGESTION_ID,
   TRANSFORMATION_ID,
-  applyJob,
+  applyJob as queuedApplyJob,
   acceptedSuggestion,
-  generateJob,
+  generateJob as queuedGenerateJob,
   head,
   lessonReference,
   loadWorksheet,
   pendingReview,
   repositoryDefaults,
-  retryJob,
-  removeJob,
-  dismissJob,
+  retryJob as queuedRetryJob,
+  removeJob as queuedRemoveJob,
+  dismissJob as queuedDismissJob,
   storedAttempt,
   storedDocument,
   teacher,
@@ -42,8 +42,24 @@ import {
   type ResourceDocument,
 } from "@oaknational/resource-document";
 import type { ModerationOutcome } from "@oaknational/resource-adapter-moderation";
+import type { Job } from "@oaknational/resource-adapter-db";
+
+import { JobNotRunningError } from "../jobs/job-repository";
 
 beforeAll(loadWorksheet);
+
+// An executor only ever reads a job its run has claimed.
+const running = { status: "running" } as const;
+const applyJob = (overrides: Partial<Job> = {}) =>
+  queuedApplyJob({ ...running, ...overrides });
+const generateJob = (overrides: Partial<Job> = {}) =>
+  queuedGenerateJob({ ...running, ...overrides });
+const retryJob = (overrides: Partial<Job> = {}) =>
+  queuedRetryJob({ ...running, ...overrides });
+const removeJob = (overrides: Partial<Job> = {}) =>
+  queuedRemoveJob({ ...running, ...overrides });
+const dismissJob = (targetBlockId: string | null, overrides: Partial<Job> = {}) =>
+  queuedDismissJob(targetBlockId, { ...running, ...overrides });
 
 function stubRepository(
   overrides: Partial<WorksheetScaffoldingExecutionRepository> = {},
@@ -950,5 +966,36 @@ describe("the adaptation the job belongs to", () => {
     await executeGenerateSuggestions(JOB_ID, dependencies);
 
     expect(repository.getAdaptationHead).toHaveBeenCalledWith(ADAPTATION_ID);
+  });
+});
+
+describe("a job that a deadline has already failed", () => {
+  const timedOut = { failureCode: "job_timed_out", status: "failed" } as const;
+
+  it.each([
+    ["generating suggestions", () => generateJob(timedOut), executeGenerateSuggestions],
+    ["applying a suggestion", () => applyJob(timedOut), executeApplySuggestion],
+    ["retrying a scaffold", () => retryJob(timedOut), executeRetryTransformation],
+    ["removing a scaffold", () => removeJob(timedOut), executeRemoveTransformation],
+    [
+      "dismissing scaffolds",
+      () => dismissJob(null, timedOut),
+      executeDismissTransformations,
+    ],
+  ] as const)("stops %s before any work", async (_, job, execute) => {
+    const repository = stubRepository();
+    const dependencies = stubDependencies({
+      readJob: vi.fn().mockResolvedValue(job()),
+      repository,
+    });
+
+    await expect(execute(JOB_ID, dependencies)).rejects.toBeInstanceOf(
+      JobNotRunningError,
+    );
+    expect(dependencies.resolveMaterial).not.toHaveBeenCalled();
+    expect(dependencies.generate).not.toHaveBeenCalled();
+    expect(dependencies.executeTransformation).not.toHaveBeenCalled();
+    expect(dependencies.createInvoker).not.toHaveBeenCalled();
+    expect(repository.getAdaptationHead).not.toHaveBeenCalled();
   });
 });

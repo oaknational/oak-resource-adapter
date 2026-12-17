@@ -407,9 +407,13 @@ describe("Resource Adapter API contracts", () => {
       },
       {
         invoke: (caller: InternalCaller) =>
-          caller.worksheetScaffolding.applySuggestion({ adaptationId, suggestionId }),
+          caller.worksheetScaffolding.applySuggestion({
+            adaptationId,
+            requestId,
+            suggestionId,
+          }),
         name: "applySuggestion",
-        request: { adaptationId, suggestionId },
+        request: { adaptationId, requestId, suggestionId },
         service: "applySuggestion" as const,
       },
       {
@@ -424,9 +428,10 @@ describe("Resource Adapter API contracts", () => {
           caller.worksheetScaffolding.remove({
             adaptationId,
             contributionId: suggestionId,
+            requestId,
           }),
         name: "remove",
-        request: { adaptationId, contributionId: suggestionId },
+        request: { adaptationId, contributionId: suggestionId, requestId },
         service: "remove" as const,
       },
       {
@@ -451,10 +456,11 @@ describe("Resource Adapter API contracts", () => {
         invoke: (caller: InternalCaller) =>
           caller.worksheetScaffolding.dismiss({
             adaptationId,
+            requestId,
             targetBlockId: "question-1",
           }),
         name: "dismiss",
-        request: { adaptationId, targetBlockId: "question-1" },
+        request: { adaptationId, requestId, targetBlockId: "question-1" },
         service: "dismiss" as const,
       },
       {

@@ -6,9 +6,10 @@ import {
   jobs,
   type Job,
 } from "@oaknational/resource-adapter-db";
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { JobFailure, JobJsonValue } from "./domain";
+import { jobDefinitions } from "./registry";
 
 export class IdempotencyConflictError extends Error {
   override readonly name = "IdempotencyConflictError";
@@ -17,6 +18,27 @@ export class IdempotencyConflictError extends Error {
 export class ConcurrencyConflictError extends Error {
   override readonly name = "ConcurrencyConflictError";
 }
+
+/** Its job is no longer running, so the work stops or rolls back. */
+export class JobNotRunningError extends Error {
+  override readonly name = "JobNotRunningError";
+}
+
+export const JOB_TIMED_OUT: JobFailure = {
+  code: "job_timed_out",
+  message: "The background job did not finish before its deadline.",
+};
+
+const definitions = Object.values(jobDefinitions);
+const shortestDeadlineMs = Math.min(...definitions.map(({ deadlineMs }) => deadlineMs));
+
+// Uses the database clock, as `created_at` does. Unknown kinds get the shortest.
+const deadlineInterval = sql`(CASE ${jobs.kind} ${sql.join(
+  definitions.map(
+    ({ deadlineMs, kind }) => sql`WHEN ${kind} THEN ${sql.raw(String(deadlineMs))}`,
+  ),
+  sql` `,
+)} ELSE ${sql.raw(String(shortestDeadlineMs))} END) * interval '1 millisecond'`;
 
 export type ClaimedJob = { outcome: "claimed"; kind: string } | { outcome: "ignored" };
 
@@ -260,7 +282,10 @@ export async function failJob(
     );
 }
 
-/** Prefers work still in flight, so a stale failure never masks a running job. */
+/**
+ * Prefers work still in flight, so a stale failure never masks a running job.
+ * First fails in-flight jobs past their deadline, so a poll is what ends a stuck job.
+ */
 export async function getLatestJobForConcurrencyKey(
   concurrencyKey: string,
   kinds: readonly string[],
@@ -270,6 +295,21 @@ export async function getLatestJobForConcurrencyKey(
     inArray(jobs.kind, [...kinds]),
     eq(jobs.concurrencyKey, concurrencyKey),
   );
+  await database
+    .update(jobs)
+    .set({
+      completedAt: sql`now()`,
+      failureCode: JOB_TIMED_OUT.code,
+      failureMessage: JOB_TIMED_OUT.message,
+      status: JobStatus.FAILED,
+    })
+    .where(
+      and(
+        matchesConcurrencyKey,
+        inArray(jobs.status, [JobStatus.QUEUED, JobStatus.RUNNING]),
+        lt(jobs.createdAt, sql`now() - ${deadlineInterval}`),
+      ),
+    );
   const [activeJob] = await database
     .select()
     .from(jobs)
