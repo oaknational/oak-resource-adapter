@@ -6,7 +6,7 @@ not verified: needs a person, when it needs a browser or a person, such as a key
 
 ## Every interface
 
-- [ ] Meaningful images/charts have concise alt text; decorative ones marked decorative
+- [ ] Meaningful images/charts have concise alt text; decorative ones have empty alt text or are marked decorative
 - [ ] Real headings in order (no skipped levels, no bold-as-heading); logical reading order
 - [ ] Real lists and data tables (header cells set), not faked with styling/spacing
 - [ ] Information never conveyed by colour alone (paired with text/shape/label)
@@ -25,7 +25,7 @@ not verified: needs a person, when it needs a browser or a person, such as a key
 - [ ] Pointer targets ≥ 24×24 px (2.5.8); dragging has a tap alternative (2.5.7)
 - [ ] Gestures have a single-pointer alternative (2.5.1); actions complete on release or can be undone (2.5.2)
 - [ ] Focusing or changing a control never changes context unexpectedly, such as submitting an answer (3.2.1, 3.2.2)
-- [ ] Inputs have labels; errors identified in text with a fix suggested
+- [ ] Inputs have labels; errors identified in text and semantically associated with input, with a fix suggested
 - [ ] Correct/incorrect shown by text/icon, not colour alone
 - [ ] No redundant re-entry (3.3.7); no cognitive-puzzle login (3.3.8)
 - [ ] Status messages announced without moving focus (4.1.3)

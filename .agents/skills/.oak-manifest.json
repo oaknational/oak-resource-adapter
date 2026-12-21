@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "package": {
     "name": "@oaknational/oak-agent-skills",
-    "version": "0.4.0"
+    "version": "0.4.2"
   },
   "config": {
     "groups": [
@@ -17,8 +17,8 @@
     "oak-accessibility-review": {
       "source": "skills/shared/oak-accessibility-review",
       "files": {
-        "SKILL.md": "3ed79aded90751316d27fd240e6e03180bf060cf6f431880986c2a9b126f8bc6",
-        "references/accessibility-checklist.md": "5990c5ef0d757d82eb2e69b82a3c4ffa2ce525bc97f36bc777ff2fe8c8aff346",
+        "SKILL.md": "3d2b4015fe98ed3f3eb305d3ab33363b13e9487ee1d1b8cb89d2013961365aec",
+        "references/accessibility-checklist.md": "536c623be4dea060d762c035cd8162c687b3f122afbcfa2e6135c7076b11db7d",
         "references/sources.md": "2f97ffc86ad2ea24f046f1416dace62ed17527d4f48763a13ea13b6d9956f276",
         "references/wcag-2-2-aa.md": "f94a1fb9378ca35505dde0fe8f7a44582f706e498a8b324bf7a60923beca3b4f",
         "references/web-and-interactive.md": "ab5d8d5677ca8af67922aaf2deae9bdba4d1550ddd2a06ea3f391359124a39b3"
