@@ -147,6 +147,31 @@ that may remain.
 Storage has one live deployment round trip. Its harness UI tests mock the responses
 and run without Google credentials.
 
+## Reading a failed browser-test run
+
+A failed CI or deployment run uploads `playwright-evidence` or
+`playwright-evidence-deployment`. The screenshots and each test's
+`error-context.md` are in plain text. Traces record the test user's Clerk
+session and, against a deployment, Vercel's bypass cookie, so `test-results/` is
+uploaded only as `playwright-traces.tar.gz.age`, encrypted with
+[age](https://age-encryption.org) to
+[`.github/playwright-evidence.age.pub`](../.github/playwright-evidence.age.pub).
+
+The private key is `PLAYWRIGHT_EVIDENCE_AGE_KEY` in the Doppler `dev` config. To
+open a trace, with `age` installed (`brew install age`):
+
+```sh
+gh run download <run-id> --name playwright-evidence --dir evidence
+doppler secrets get PLAYWRIGHT_EVIDENCE_AGE_KEY --project oak-resource-adapter --config dev --plain |
+  age --decrypt --identity - evidence/playwright-traces.tar.gz.age |
+  tar -xz -C evidence
+pnpm exec playwright show-trace evidence/test-results/<test>/trace.zip
+```
+
+To rotate the key, run `age-keygen -pq=false`, replace the public key in the
+committed file and the private key in Doppler. Artifacts from before the
+rotation need the old key.
+
 ## Local storage
 
 To use the staging bucket locally, run `gcloud auth application-default login`.

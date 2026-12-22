@@ -94,7 +94,8 @@ export default defineConfig({
     {
       name: "setup",
       testMatch: /global\.setup\.ts/,
-      // Its requests carry the bypass secret.
+      // Its requests carry the bypass secret. Keep this off even though CI
+      // encrypts traces: anyone holding the decryption key could read it.
       use: { ...devices["Desktop Chrome"], trace: "off" },
     },
     {
