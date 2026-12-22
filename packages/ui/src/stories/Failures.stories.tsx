@@ -44,6 +44,23 @@ export const FairUsageLimit: Story = {
   },
 };
 
+export const ModelInvocationPaused: Story = {
+  args: {
+    state: ready(
+      worksheet({
+        document: documentWithWordBank,
+        downloadAvailability: "available",
+        modelWorkBlocked: { kind: "model_invocation_paused" },
+        suggestions: [sentenceStarterSuggestion],
+      }),
+    ),
+  },
+};
+
+export const PausedBeforeOpening: Story = {
+  args: { state: { status: "modelInvocationPaused" } },
+};
+
 export const CouldNotLoad: Story = {
   args: { state: { status: "error" } },
 };

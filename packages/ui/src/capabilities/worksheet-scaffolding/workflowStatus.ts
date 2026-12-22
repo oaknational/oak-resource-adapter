@@ -1,5 +1,4 @@
 import type {
-  UsageLimitReached,
   WorksheetScaffoldingJobKind,
   WorksheetScaffoldingState,
 } from "@oaknational/resource-adapter-contracts/internal";
@@ -21,6 +20,12 @@ export const NEEDS_SETUP_STATUS = {
   message: "Finish setting up your account to adapt this lesson.",
   title: "Your account isn't set up yet",
   tone: "neutral",
+} as const satisfies WorkflowStatus;
+
+export const MODEL_INVOCATION_PAUSED_STATUS = {
+  message: "Try adding scaffolds again later.",
+  title: "Adapt with AI is unavailable right now",
+  tone: "warning",
 } as const satisfies WorkflowStatus;
 
 export const PREPARING_SCAFFOLDS_STATUS = {
@@ -99,11 +104,14 @@ const localDateTime = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
 });
 
-function modelJobLimitStatus({
-  retryAt,
-}: UsageLimitReached<"model_jobs_24h">): WorkflowStatus {
+function modelWorkBlockedStatus(
+  blocked: NonNullable<WorksheetScaffoldingState["modelWorkBlocked"]>,
+): WorkflowStatus {
+  if (blocked.kind === "model_invocation_paused") {
+    return MODEL_INVOCATION_PAUSED_STATUS;
+  }
   return {
-    message: `You can add scaffolds again after ${localDateTime.format(new Date(retryAt))}.`,
+    message: `You can add scaffolds again after ${localDateTime.format(new Date(blocked.retryAt))}.`,
     title: "You've reached your fair usage limit",
     tone: "warning",
   };
@@ -179,7 +187,7 @@ export function readyStatus(
     return BUSY_STATUSES[state.job.kind];
   }
   if (state.modelWorkBlocked !== null) {
-    return modelJobLimitStatus(state.modelWorkBlocked);
+    return modelWorkBlockedStatus(state.modelWorkBlocked);
   }
   if (state.job?.status === "failed") {
     return null;

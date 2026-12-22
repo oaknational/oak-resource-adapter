@@ -68,6 +68,50 @@ async function createWithinAllowance(
   return rechecked === "unlimited" ? create("unlimited") : created;
 }
 
+async function resumeOrReopen(
+  lesson: WorksheetScaffoldingOpenRequest["lesson"],
+  target: ResourceAdapterAuthenticatedTeacher,
+  dependencies: WorksheetScaffoldingDependencies,
+): Promise<WorksheetScaffoldingEntryOutcome | null> {
+  const recentAdaptationsOfLesson = {
+    capabilityId: CAPABILITY.id,
+    lesson,
+    notBefore: dependencies.resumableCutoff(RESUMABLE_WINDOW_DAYS),
+    teacherId: target.teacherId,
+  };
+  const resumable = await dependencies.repository.findResumableAdaptation(
+    recentAdaptationsOfLesson,
+  );
+  if (resumable !== null) {
+    return {
+      outcome: "resumable",
+      resumable: {
+        adaptationId: resumable.id,
+        pendingScaffoldCount: resumable.pendingScaffoldCount,
+        scaffoldCount: resumable.scaffoldCount,
+        updatedAt: resumable.updatedAt.toISOString(),
+      },
+    };
+  }
+
+  const reopened = await reopen(recentAdaptationsOfLesson, target, dependencies);
+  return reopened === null ? null : { outcome: "reopened", state: reopened };
+}
+
+async function keepWhilePaused(
+  adaptationId: string,
+  target: ResourceAdapterAuthenticatedTeacher,
+  dependencies: WorksheetScaffoldingDependencies,
+): Promise<WorksheetScaffoldingEntryOutcome | null> {
+  const state = await getWorksheetScaffoldingState(adaptationId, target, dependencies);
+  return state === null
+    ? null
+    : {
+        outcome: "reopened",
+        state: { ...state, modelWorkBlocked: { kind: "model_invocation_paused" } },
+      };
+}
+
 /** Lesson entry checks current eligibility; calls by adaptation ID use stored work. */
 export async function openWorksheetScaffolding(
   request: WorksheetScaffoldingOpenRequest,
@@ -79,6 +123,7 @@ export async function openWorksheetScaffolding(
     outcome === null ||
     outcome.outcome === "needsSetup" ||
     outcome.outcome === "needsTerms" ||
+    outcome.outcome === "modelInvocationPaused" ||
     outcome.outcome === "needsSpendConfirmation"
   ) {
     return outcome;
@@ -94,6 +139,7 @@ async function enter(
   | WorksheetScaffoldingEntryOutcome
   | Readonly<{ outcome: "needsSetup" }>
   | Readonly<{ outcome: "needsTerms" }>
+  | Readonly<{ outcome: "modelInvocationPaused" }>
   | Readonly<{ outcome: "needsSpendConfirmation"; allowance: LimitedTeacherAllowance }>
   | null
 > {
@@ -104,6 +150,11 @@ async function enter(
     { capabilityId: CAPABILITY.id, lesson },
     target,
   );
+  if (admission.outcome === "modelInvocationPaused") {
+    return replacing === undefined
+      ? admission
+      : keepWhilePaused(replacing.adaptationId, target, dependencies);
+  }
   if (admission.outcome === "unavailable") {
     return null;
   }
@@ -113,30 +164,9 @@ async function enter(
   const { locator } = admission;
 
   if (replacing === undefined) {
-    const recentAdaptationsOfLesson = {
-      capabilityId: CAPABILITY.id,
-      lesson,
-      notBefore: dependencies.resumableCutoff(RESUMABLE_WINDOW_DAYS),
-      teacherId: target.teacherId,
-    };
-    const resumable = await repository.findResumableAdaptation(
-      recentAdaptationsOfLesson,
-    );
-    if (resumable !== null) {
-      return {
-        outcome: "resumable",
-        resumable: {
-          adaptationId: resumable.id,
-          pendingScaffoldCount: resumable.pendingScaffoldCount,
-          scaffoldCount: resumable.scaffoldCount,
-          updatedAt: resumable.updatedAt.toISOString(),
-        },
-      };
-    }
-
-    const reopened = await reopen(recentAdaptationsOfLesson, target, dependencies);
-    if (reopened !== null) {
-      return { outcome: "reopened", state: reopened };
+    const recent = await resumeOrReopen(lesson, target, dependencies);
+    if (recent !== null) {
+      return recent;
     }
   }
 

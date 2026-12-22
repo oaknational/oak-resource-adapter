@@ -5,6 +5,11 @@ import type { FeatureFlagServiceType } from "./types";
 
 export type { FeatureFlagServiceType } from "./types";
 
+/** Every PostHog project outside production rolls these out to 100%. */
+const developmentFlags = {
+  "capabilities-worksheet-scaffolding": true,
+} as const;
+
 export class FeatureFlagConfigurationError extends Error {
   constructor(message: string) {
     super(message);
@@ -26,11 +31,13 @@ function useInMemoryFlagsByRequest(): boolean {
 
 export function getFeatureFlagService(): FeatureFlagServiceType {
   if (useInMemoryFlagsByRequest()) {
-    return createInMemoryFeatureFlags();
+    return createInMemoryFeatureFlags(developmentFlags);
   }
 
   // Preview and staging also run in production mode and require PostHog keys.
   const usePostHog = process.env.USE_POSTHOG === "true" || isProductionMode();
 
-  return usePostHog ? new PostHogFeatureFlagAdapter() : createInMemoryFeatureFlags();
+  return usePostHog
+    ? new PostHogFeatureFlagAdapter()
+    : createInMemoryFeatureFlags(developmentFlags);
 }

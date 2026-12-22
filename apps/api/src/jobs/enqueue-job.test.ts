@@ -2,6 +2,7 @@ import type { Job } from "@oaknational/resource-adapter-db";
 import { setErrorReporter } from "@oaknational/resource-adapter-logger";
 import { describe, expect, it, vi } from "vitest";
 
+import { createInMemoryFeatureFlags } from "../feature-flags/in-memory";
 import { enqueueJob, type EnqueueDependencies } from "./enqueue-job";
 import { ConcurrencyConflictError } from "./job-repository";
 
@@ -35,6 +36,7 @@ function dependencies(
       job: queuedJob(),
     }),
     findExisting: vi.fn().mockResolvedValue(null),
+    flags: createInMemoryFeatureFlags(),
     markDispatchFailed: vi.fn().mockResolvedValue(undefined),
     recordRun: vi.fn().mockResolvedValue(undefined),
     startWorkflow: vi.fn().mockResolvedValue({ runId: "wrun_test" }),
@@ -170,6 +172,12 @@ describe("enqueueJob for a job that invokes a model", () => {
     check: vi.fn().mockResolvedValue({ allowed: false, usageLimit }),
   });
 
+  const paused = () => ({
+    isEnabled: vi.fn(
+      createInMemoryFeatureFlags({ "model-invocation-paused": true }).isEnabled,
+    ),
+  });
+
   it("counts a new job against the teacher who asked for it", async () => {
     const deps = dependencies();
 
@@ -201,6 +209,37 @@ describe("enqueueJob for a job that invokes a model", () => {
     expect(report).not.toHaveBeenCalled();
     expect(deps.createOrGet).not.toHaveBeenCalled();
     expect(deps.startWorkflow).not.toHaveBeenCalled();
+  });
+
+  it("refuses a new job while model invocation is paused", async () => {
+    using warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deps = dependencies({ flags: paused() });
+
+    await expect(enqueueJob(request, deps)).resolves.toEqual({
+      outcome: "modelInvocationPaused",
+    });
+    expect(deps.flags.isEnabled).toHaveBeenCalledWith("model-invocation-paused", {
+      teacherId: "user_test_teacher",
+    });
+    expect(warn).toHaveBeenCalledExactlyOnceWith("Model invocation paused", {
+      adaptationId,
+      kind: request.kind,
+    });
+    expect(deps.createOrGet).not.toHaveBeenCalled();
+    expect(deps.startWorkflow).not.toHaveBeenCalled();
+  });
+
+  it("returns a replayed job while paused rather than refusing it", async () => {
+    const existing = queuedJob({ status: "running", workflowRunId: "wrun_existing" });
+    const deps = dependencies({
+      findExisting: vi.fn().mockResolvedValue(existing),
+      flags: paused(),
+    });
+
+    await expect(enqueueJob(request, deps)).resolves.toEqual({
+      job: existing,
+      outcome: "enqueued",
+    });
   });
 
   it("returns a replayed job over the limit rather than refusing it", async () => {
@@ -268,8 +307,8 @@ describe("enqueueJob for a job that invokes a model", () => {
     expect(deps.startWorkflow).not.toHaveBeenCalled();
   });
 
-  it("never checks the limit for a job that invokes no model", async () => {
-    const deps = dependencies({ usage: overTheLimit() });
+  it("never refuses a job that invokes no model", async () => {
+    const deps = dependencies({ flags: paused(), usage: overTheLimit() });
 
     await expect(
       enqueueJob(

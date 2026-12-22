@@ -1,4 +1,5 @@
 import type {
+  ModelInvocationPaused,
   TeacherAllowance,
   UsageLimitReached,
   WorksheetScaffoldingState,
@@ -170,14 +171,14 @@ export function createWorksheetAnalyticsTracker(track: TrackAnalyticsEvent) {
   }
 
   function observeUsageLimit(
-    usageLimit: UsageLimitReached | null,
+    refusal: UsageLimitReached | ModelInvocationPaused | null,
     request: AdaptationRequest & Readonly<{ adaptationId?: string }>,
   ) {
-    if (usageLimit === null) return;
+    if (refusal === null || refusal.kind === "model_invocation_paused") return;
     track({
       name: "Usage Limit Reached",
       componentType: "resource_adapter_dialog",
-      limitKind: usageLimit.kind,
+      limitKind: refusal.kind,
       ...request,
     });
   }

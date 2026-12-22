@@ -33,6 +33,7 @@ export type WorkflowState =
   | Readonly<{ status: "idle" }>
   | Readonly<{ status: "loading" }>
   | Readonly<{ status: "needsSetup" }>
+  | Readonly<{ status: "modelInvocationPaused" }>
   | Readonly<{
       status: "choosing";
       resumable: WorksheetScaffoldingResumable;
@@ -118,8 +119,8 @@ function opened(
   state: WorkflowState,
   { entry }: Extract<WorkflowEvent, { type: "opened" }>,
 ): WorkflowState {
-  if (entry.outcome === "needsSetup") {
-    return { status: "needsSetup" };
+  if (entry.outcome === "needsSetup" || entry.outcome === "modelInvocationPaused") {
+    return { status: entry.outcome };
   }
   if (entry.outcome === "needsSpendConfirmation") {
     return { status: "allowanceNotice", allowance: entry.allowance };

@@ -135,6 +135,28 @@ variable "posthog_api_key_production" {
   default     = ""
 }
 
+# Project secret keys with feature flag read access, for local flag evaluation.
+variable "posthog_secret_key_development" {
+  description = "PostHog project secret key for local development"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "posthog_secret_key_staging" {
+  description = "PostHog project secret key for Preview and staging"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "posthog_secret_key_production" {
+  description = "PostHog project secret key for production"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 # One key per environment, so a leaked local key cannot spend staging's quota and
 # any one can be revoked without touching the others.
 variable "openai_api_key_development" {

@@ -40,6 +40,9 @@ import {
   type EligibilityContextReader,
 } from "./service";
 import { lessonFacts } from "../rules/test-facts";
+import { createInMemoryFeatureFlags } from "../feature-flags/in-memory";
+import type { FeatureFlagKey } from "../feature-flags/catalogue";
+import type { FeatureFlagTarget } from "../feature-flags/types";
 import { resourceInputsRule } from "./resource-inputs";
 import type { CapabilityDefinition } from "./types";
 import type { LessonContext } from "@oaknational/resource-adapter-contracts";
@@ -289,6 +292,86 @@ describe("getCapabilities", () => {
       ),
     ).rejects.toBe(error);
   });
+});
+
+describe("feature flags", () => {
+  const adaptable = resolverFor(["worksheet"], ["worksheet"]);
+  const rolledOut = { "capabilities-worksheet-scaffolding": true } as const;
+  const paused = createInMemoryFeatureFlags({
+    ...rolledOut,
+    "model-invocation-paused": true,
+  });
+
+  it.each([
+    ["while model invocation is paused", paused],
+    ["to a teacher outside the rollout", createInMemoryFeatureFlags()],
+  ])("offers no capability %s, but keeps the teaching materials", async (_, flags) => {
+    await expect(
+      getCapabilities(worksheetLesson, teacher, adaptable, undefined, flags),
+    ).resolves.toMatchObject({
+      available: false,
+      capabilities: [],
+      teachingMaterials: expect.arrayContaining(["additional-glossary"]),
+    });
+    await expect(
+      hasCapabilities(worksheetLesson, adaptable, flags),
+    ).resolves.toMatchObject({
+      available: false,
+      teachingMaterials: expect.arrayContaining(["additional-glossary"]),
+    });
+  });
+
+  it("reports nothing available to a teacher yet to set up while paused", async () => {
+    await expect(
+      getCapabilities(
+        worksheetLesson,
+        teacher,
+        adaptable,
+        accessResolving({
+          onboarded: false,
+          termsAccepted: false,
+          tier: "full",
+          inCopyrightRegion: true,
+        }),
+        paused,
+      ),
+    ).resolves.toMatchObject({ account: { state: "needsSetup" }, available: false });
+  });
+
+  it("evaluates a teacher's flags against their own ID", async () => {
+    const getEnabledFlags = vi.fn(
+      () => ["capabilities-worksheet-scaffolding"] as const,
+    );
+
+    const { capabilities } = await getCapabilities(
+      worksheetLesson,
+      teacher,
+      adaptable,
+      undefined,
+      { getEnabledFlags },
+    );
+
+    expect(capabilities).toMatchObject([{ id: "worksheetScaffolding" }]);
+    expect(getEnabledFlags).toHaveBeenCalledWith(teacher);
+  });
+
+  it.each([
+    [true, ["capabilities-worksheet-scaffolding"]],
+    [false, []],
+  ] as const)(
+    "reports availability %s to a signed-out caller with flags %j",
+    async (available, signedOutFlags) => {
+      const getEnabledFlags = vi.fn(
+        (target: FeatureFlagTarget): readonly FeatureFlagKey[] =>
+          target === null ? signedOutFlags : ["capabilities-worksheet-scaffolding"],
+      );
+
+      await expect(
+        hasCapabilities(worksheetLesson, adaptable, { getEnabledFlags }),
+      ).resolves.toMatchObject({ available });
+      expect(getEnabledFlags).toHaveBeenCalledWith(null);
+    },
+  );
 });
 
 describe("readEligibilityContext", () => {

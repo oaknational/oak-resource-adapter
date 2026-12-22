@@ -71,6 +71,7 @@ import {
 import {
   APPLYING_SCAFFOLD_STATUS,
   LOADING_STATUS,
+  MODEL_INVOCATION_PAUSED_STATUS,
   NEEDS_SETUP_STATUS,
   PREPARING_SCAFFOLDS_STATUS,
   failureNotice,
@@ -574,6 +575,16 @@ function WorkflowContent({
         onBack={workflowProps.onClose}
         onContinue={confirmSpend}
       />
+    );
+  }
+  if (state.status === "modelInvocationPaused") {
+    return (
+      <WorkflowFrame
+        frameRef={focusAfter.frame}
+        status={MODEL_INVOCATION_PAUSED_STATUS}
+      >
+        <WorkflowStatusBanner cta={null} status={MODEL_INVOCATION_PAUSED_STATUS} />
+      </WorkflowFrame>
     );
   }
   if (state.status === "needsSetup") {
