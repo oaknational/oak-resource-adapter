@@ -60,7 +60,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@oaknational/oak-agent-skills": "^0.4.0",
+    "@oaknational/oak-agent-skills": "^0.4.2",
     "@oaknational/resource-adapter-db": "workspace:*",
     "@oaknational/resource-adapter-dev-api-contracts": "workspace:*",
     "@playwright/test": "^1.65.2",

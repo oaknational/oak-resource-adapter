@@ -4,7 +4,7 @@ description: Builds and reviews interface code to meet WCAG 2.2 AA, with Oak's 7
 license: MIT
 metadata:
   owner: '@oaknational/skills-maintainers'
-  updated: '2026-11-25'
+  updated: '2026-12-18'
   source: oaknational/oak-ai-plugins@2a43cf1
 ---
 
