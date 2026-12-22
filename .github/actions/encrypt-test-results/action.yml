@@ -1,0 +1,28 @@
+name: Encrypt Playwright test results
+description: >-
+  Encrypts test-results/, traces included, to the key in
+  .github/playwright-evidence.age.pub as playwright-traces.tar.gz.age.
+
+runs:
+  using: composite
+  steps:
+    # Traces record the test user's Clerk session and, against a deployment,
+    # Vercel's bypass cookie. Artifacts on a public repository are readable by
+    # any signed-in GitHub user, so nothing from test-results/ beyond the
+    # screenshots and error-context.md may be uploaded unencrypted.
+    #
+    # Ubuntu's age predates post-quantum recipients, so the key is X25519.
+    - name: Encrypt test results
+      shell: bash
+      run: |
+        if [ ! -d test-results ]; then
+          echo "No test-results directory to encrypt."
+          exit 0
+        fi
+        if ! command -v age >/dev/null; then
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+        fi
+        tar -czf - test-results |
+          age --encrypt --recipients-file .github/playwright-evidence.age.pub \
+            --output playwright-traces.tar.gz.age
