@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@oaknational/resource-adapter-logger": "workspace:*",
-    "@vercel/oidc": "^5.0.2",
+    "@vercel/oidc": "^6.0.6",
     "zod": "^4.6.5"
   },
   "devDependencies": {
