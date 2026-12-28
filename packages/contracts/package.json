@@ -55,12 +55,12 @@
   },
   "dependencies": {
     "@oaknational/resource-document": "workspace:*",
-    "@trpc/server": "11.36.15",
+    "@trpc/server": "11.37.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }

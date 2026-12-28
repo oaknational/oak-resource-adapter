@@ -31,7 +31,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@google-cloud/cloud-sql-connector": "^1.13.1",
+    "@google-cloud/cloud-sql-connector": "^1.13.2",
     "@vercel/oidc": "^5.0.2",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
@@ -42,7 +42,7 @@
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
