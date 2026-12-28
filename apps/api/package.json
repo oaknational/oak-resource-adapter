@@ -18,7 +18,7 @@
     "type-check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/nextjs": "^7.15.0",
+    "@clerk/nextjs": "^7.15.3",
     "@oaknational/resource-adapter-ai": "workspace:*",
     "@oaknational/resource-adapter-contracts": "workspace:*",
     "@oaknational/resource-adapter-curriculum": "workspace:*",
@@ -29,17 +29,17 @@
     "@oaknational/resource-adapter-original-resource-documents": "workspace:*",
     "@oaknational/resource-adapter-storage": "workspace:*",
     "@oaknational/resource-document": "workspace:*",
-    "@sentry/nextjs": "^11.27.0",
-    "@trpc/server": "11.36.15",
-    "docx": "^9.16.2",
+    "@sentry/nextjs": "^11.28.0",
+    "@trpc/server": "11.37.2",
+    "docx": "^9.18.0",
     "drizzle-orm": "^0.45.4",
-    "image-size": "^2.3.0",
-    "next": "^16.5.1",
-    "openai": "7.74.1",
-    "posthog-node": "^6.10.0",
+    "image-size": "^2.4.0",
+    "next": "^16.5.3",
+    "openai": "7.80.0",
+    "posthog-node": "^6.13.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "workflow": "5.11.0",
+    "workflow": "5.13.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,7 +52,7 @@
     "fast-xml-validator": "^1.4.4",
     "fflate": "^0.8.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
